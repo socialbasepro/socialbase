@@ -1,6 +1,7 @@
+/* SocialBase - Social Friendly Dark Theme */
+/* Import Satoshi font for headings */
+@import url('https://api.fontshare.com/v2/css?f[]=satoshi@900,700,500,400&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
-
-
 
 @tailwind base;
 @tailwind components;
@@ -18,86 +19,65 @@
 
 @layer base {
   :root {
-    --background: 220 20% 7%;
-    --foreground: 210 20% 94%;
+    /* Twitter/X Dark Theme Colors */
+    --background: 0 0% 0%;
+    --foreground: 192 17% 97%;
 
-    --card: 220 18% 10%;
-    --card-foreground: 210 20% 94%;
+    --card: 214 23% 9%;
+    --card-foreground: 192 17% 97%;
 
-    --popover: 220 18% 10%;
-    --popover-foreground: 210 20% 94%;
+    --popover: 214 23% 9%;
+    --popover-foreground: 192 17% 97%;
 
-    --primary: 160 60% 42%;
+    --primary: 203 89% 53%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 14% 14%;
-    --secondary-foreground: 210 15% 85%;
+    --secondary: 192 17% 95%;
+    --secondary-foreground: 210 24% 6%;
 
-    --muted: 220 12% 13%;
-    --muted-foreground: 210 10% 55%;
+    --muted: 210 14% 20%;
+    --muted-foreground: 211 10% 46%;
 
-    --accent: 220 16% 15%;
-    --accent-foreground: 210 15% 92%;
+    --accent: 265 83% 67%;
+    --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 72% 52%;
+    --destructive: 358 79% 54%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 152 65% 44%;
+    --success: 152 69% 37%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 42 100% 50%;
-    --warning-foreground: 0 0% 100%;
+    --warning: 51 100% 50%;
+    --warning-foreground: 0 0% 0%;
 
-    --pending: 210 8% 50%;
+    --pending: 211 10% 46%;
 
-    --border: 220 12% 15%;
-    --input: 220 12% 15%;
-    --ring: 160 60% 42%;
+    --border: 210 14% 20%;
+    --input: 210 19% 14%;
+    --ring: 203 89% 53%;
 
-    --radius: 0.875rem;
+    --radius: 1rem;
 
-    --sidebar-background: 220 22% 5%;
-    --sidebar-foreground: 210 10% 55%;
-    --sidebar-primary: 160 60% 42%;
-    --sidebar-primary-foreground: 220 20% 5%;
-    --sidebar-accent: 220 18% 10%;
-    --sidebar-accent-foreground: 210 15% 92%;
-    --sidebar-border: 220 14% 12%;
-    --sidebar-ring: 160 60% 42%;
+    --sidebar-background: 0 0% 0%;
+    --sidebar-foreground: 192 17% 97%;
+    --sidebar-primary: 203 89% 53%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 214 23% 9%;
+    --sidebar-accent-foreground: 192 17% 97%;
+    --sidebar-border: 210 14% 20%;
+    --sidebar-ring: 203 89% 53%;
 
-    --font-heading: 'Inter', sans-serif;
+    --font-heading: 'Satoshi', 'Inter', sans-serif;
     --font-body: 'Inter', sans-serif;
 
     /* Premium tokens */
-    --glow-primary: 0 0 20px hsl(160 60% 42% / 0.15);
-    --glow-primary-strong: 0 0 40px hsl(160 60% 42% / 0.25);
-    --shadow-card: 0 1px 3px hsl(0 0% 0% / 0.2), 0 4px 16px hsl(0 0% 0% / 0.15);
-    --shadow-card-hover: 0 4px 12px hsl(0 0% 0% / 0.3), 0 8px 32px hsl(0 0% 0% / 0.2);
-    --shadow-elevated: 0 8px 32px hsl(0 0% 0% / 0.3), 0 16px 48px hsl(0 0% 0% / 0.15);
-    --glass-bg: hsl(220 18% 10% / 0.6);
-    --glass-border: hsl(210 15% 92% / 0.06);
-  }
-
-  .dark {
-    --background: 220 22% 5%;
-    --foreground: 210 20% 94%;
-    --card: 220 18% 8%;
-    --card-foreground: 210 20% 94%;
-    --popover: 220 18% 8%;
-    --popover-foreground: 210 20% 94%;
-    --primary: 160 60% 45%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 220 16% 12%;
-    --secondary-foreground: 210 15% 85%;
-    --muted: 220 14% 11%;
-    --muted-foreground: 210 10% 50%;
-    --accent: 220 16% 13%;
-    --accent-foreground: 210 15% 92%;
-    --destructive: 0 68% 45%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 220 14% 13%;
-    --input: 220 14% 13%;
-    --ring: 160 60% 45%;
+    --glow-primary: 0 0 30px rgba(29, 155, 240, 0.25);
+    --glow-primary-strong: 0 0 50px rgba(29, 155, 240, 0.4);
+    --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.4);
+    --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.5);
+    --shadow-elevated: 0 12px 40px rgba(0, 0, 0, 0.5);
+    --glass-bg: rgba(22, 24, 28, 0.8);
+    --glass-border: rgba(255, 255, 255, 0.08);
   }
 }
 
@@ -106,82 +86,126 @@
     @apply border-border;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
     font-family: var(--font-body);
     font-weight: 400;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   h1, h2, h3 {
     font-family: var(--font-heading);
-    font-weight: 600;
-    letter-spacing: -0.05em;
-    margin-bottom: 0.5rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
   }
 
   h4, h5, h6 {
     font-family: var(--font-heading);
-    font-weight: 500;
+    font-weight: 600;
     letter-spacing: -0.02em;
-    margin-bottom: 0.375rem;
   }
 
-  h1 + p, h2 + p, h3 + p, h4 + p, h5 + p, h6 + p {
-    margin-top: 0.25rem;
+  /* Selection color */
+  ::selection {
+    background: rgba(29, 155, 240, 0.3);
+    color: white;
+  }
+}
+
+@layer components {
+  /* Social-friendly pill buttons */
+  .btn-social {
+    @apply rounded-full font-semibold transition-all duration-200 active:scale-95;
   }
 
-  @media (max-width: 768px) {
-    h1 {
-      font-size: 1.5rem;
-      margin-bottom: 0.875rem;
-    }
-    h2 {
-      font-size: 1.25rem;
-      margin-bottom: 0.75rem;
-    }
-    h3 {
-      font-size: 1.125rem;
-      margin-bottom: 0.625rem;
-    }
-    h4, h5, h6 {
-      margin-bottom: 0.5rem;
-    }
-    h1 + p, h2 + p, h3 + p, h4 + p, h5 + p, h6 + p {
-      margin-top: 0.625rem;
-    }
-    p {
-      font-size: 0.9375rem;
-      line-height: 1.6;
-    }
+  .btn-social-primary {
+    @apply btn-social bg-primary text-white hover:bg-primary/90;
+    box-shadow: 0 0 20px rgba(29, 155, 240, 0.3);
+  }
+
+  .btn-social-primary:hover {
+    box-shadow: 0 0 30px rgba(29, 155, 240, 0.5);
+  }
+
+  .btn-social-secondary {
+    @apply btn-social bg-white text-black hover:bg-white/90;
+  }
+
+  .btn-social-ghost {
+    @apply btn-social bg-transparent text-white hover:bg-white/10;
+  }
+
+  .btn-social-outline {
+    @apply btn-social bg-transparent text-white border border-border hover:bg-white/5;
+  }
+
+  /* Feed-style card */
+  .feed-card {
+    @apply bg-card border-b border-border p-4 transition-colors duration-200;
+  }
+
+  .feed-card:hover {
+    @apply bg-white/[0.02];
+  }
+
+  /* Glass header */
+  .glass-header {
+    @apply backdrop-blur-xl bg-black/70 border-b border-white/5 sticky top-0 z-50;
+  }
+
+  /* Avatar styles */
+  .avatar-social {
+    @apply rounded-full border-2 border-background object-cover transition-transform duration-200;
+  }
+
+  .avatar-social:hover {
+    @apply scale-105;
+  }
+
+  .avatar-lg { @apply h-24 w-24 md:h-32 md:w-32; }
+  .avatar-md { @apply h-12 w-12; }
+  .avatar-sm { @apply h-8 w-8; }
+  .avatar-xs { @apply h-6 w-6; }
+
+  /* Notification badge */
+  .notification-badge {
+    @apply absolute -top-1 -right-1 h-5 min-w-5 px-1.5 flex items-center justify-center rounded-full bg-destructive text-white text-xs font-bold;
+  }
+
+  /* Stat pill */
+  .stat-pill {
+    @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-muted/50 text-sm;
+  }
+
+  /* Platform badges */
+  .badge-tiktok {
+    @apply bg-[#FF0050]/10 text-[#FF0050] border-[#FF0050]/30;
+  }
+  .badge-instagram {
+    @apply bg-[#E1306C]/10 text-[#E1306C] border-[#E1306C]/30;
+  }
+  .badge-youtube {
+    @apply bg-[#FF0000]/10 text-[#FF0000] border-[#FF0000]/30;
+  }
+  .badge-twitter {
+    @apply bg-primary/10 text-primary border-primary/30;
   }
 }
 
 @layer utilities {
-  .sidebar-gradient {
-    background: linear-gradient(180deg, hsl(220 22% 5%) 0%, hsl(220 24% 3%) 100%);
-  }
-
-  .card-hover {
-    @apply transition-all duration-300 ease-out;
-    &:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-card-hover);
-    }
-  }
-
-  .text-gradient {
-    background: linear-gradient(135deg, hsl(160 60% 42%), hsl(152 65% 50%));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
+  /* Glass effect */
   .glass {
     background: var(--glass-bg);
-    backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
     border: 1px solid var(--glass-border);
   }
 
+  /* Glow effects */
   .glow-primary {
     box-shadow: var(--glow-primary);
   }
@@ -190,50 +214,80 @@
     box-shadow: var(--glow-primary-strong);
   }
 
-  .premium-card {
-    @apply rounded-xl border border-border/60 bg-card;
-    box-shadow: var(--shadow-card);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    &:hover {
-      box-shadow: var(--shadow-card-hover);
-      border-color: hsl(var(--primary) / 0.15);
-      transform: translateY(-1px);
-    }
+  /* Card hover */
+  .card-hover {
+    @apply transition-all duration-300 ease-out;
   }
 
+  .card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  /* Premium card */
+  .premium-card {
+    @apply rounded-xl border border-border bg-card;
+    box-shadow: var(--shadow-card);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .premium-card:hover {
+    box-shadow: var(--shadow-card-hover);
+    border-color: rgba(29, 155, 240, 0.2);
+    transform: translateY(-1px);
+  }
+
+  /* Text gradient */
+  .text-gradient-primary {
+    background: linear-gradient(135deg, #1D9BF0, #7856FF);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Button glow effect */
   .btn-glow {
     position: relative;
     overflow: hidden;
-    &::after {
-      content: '';
-      position: absolute;
-      inset: -1px;
-      border-radius: inherit;
-      background: linear-gradient(135deg, hsl(160 60% 42% / 0.4), hsl(152 65% 50% / 0.1));
-      z-index: -1;
-      filter: blur(8px);
-      opacity: 0;
-      transition: opacity 0.3s;
-    }
-    &:hover::after {
-      opacity: 1;
-    }
   }
+
+  .btn-glow::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(29, 155, 240, 0.4), rgba(120, 86, 255, 0.2));
+    z-index: -1;
+    filter: blur(10px);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .btn-glow:hover::after {
+    opacity: 1;
+  }
+
+  /* Stagger animation for feed items */
+  .stagger-1 { animation-delay: 0.05s; }
+  .stagger-2 { animation-delay: 0.1s; }
+  .stagger-3 { animation-delay: 0.15s; }
+  .stagger-4 { animation-delay: 0.2s; }
+  .stagger-5 { animation-delay: 0.25s; }
 }
 
-/* Shimmer animation for loading states */
+/* Shimmer animation */
 @keyframes shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
 
 .shimmer {
-  background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.05), transparent);
+  background: linear-gradient(90deg, transparent, rgba(29, 155, 240, 0.05), transparent);
   background-size: 200% 100%;
   animation: shimmer 2s ease-in-out infinite;
 }
 
-/* Subtle pulse for active elements */
+/* Subtle pulse */
 @keyframes subtle-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.7; }
@@ -243,76 +297,124 @@
   animation: subtle-pulse 3s ease-in-out infinite;
 }
 
-/* ReactFlow Controls styling for dark theme */
+/* ReactFlow Controls dark styling */
 .react-flow__controls {
-  background: hsl(var(--card)) !important;
-  border: 1px solid hsl(var(--border)) !important;
-  border-radius: 0.75rem !important;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.3) !important;
+  background: #16181C !important;
+  border: 1px solid #2F3336 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important;
 }
+
 .react-flow__controls-button {
   background: transparent !important;
   border: none !important;
-  border-bottom: 1px solid hsl(var(--border)) !important;
-  fill: hsl(var(--foreground)) !important;
-  color: hsl(var(--foreground)) !important;
+  border-bottom: 1px solid #2F3336 !important;
+  fill: #F7F9F9 !important;
+  color: #F7F9F9 !important;
 }
+
 .react-flow__controls-button:hover {
-  background: hsl(var(--muted)) !important;
+  background: #2F3336 !important;
 }
+
 .react-flow__controls-button:last-child {
   border-bottom: none !important;
 }
+
 .react-flow__controls-button svg {
-  fill: hsl(var(--foreground)) !important;
+  fill: #F7F9F9 !important;
 }
 
-/* Recharts custom tooltip styling */
+/* Recharts custom tooltip */
 .recharts-default-tooltip {
-  background: hsl(var(--card) / 0.92) !important;
-  backdrop-filter: blur(12px) !important;
-  border: 1px solid hsl(var(--border)) !important;
-  border-radius: 16px !important;
+  background: rgba(22, 24, 28, 0.95) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid #2F3336 !important;
+  border-radius: 12px !important;
   padding: 12px 16px !important;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.3) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4) !important;
 }
+
 .recharts-default-tooltip .recharts-tooltip-label {
-  color: hsl(var(--foreground)) !important;
+  color: #F7F9F9 !important;
   font-weight: 600 !important;
   font-size: 13px !important;
-  margin-bottom: 6px !important;
 }
+
 .recharts-default-tooltip .recharts-tooltip-item {
-  color: hsl(var(--foreground)) !important;
+  color: #F7F9F9 !important;
   font-size: 12px !important;
-  padding: 2px 0 !important;
 }
+
 .recharts-default-tooltip .recharts-tooltip-item-name {
-  color: hsl(var(--muted-foreground)) !important;
-}
-.recharts-default-tooltip .recharts-tooltip-item-value {
-  color: hsl(var(--foreground)) !important;
-  font-weight: 600 !important;
+  color: #71767B !important;
 }
 
-/* Recharts bar hover cursor */
 .recharts-tooltip-cursor {
-  fill: rgba(200, 200, 200, 0.12) !important;
+  fill: rgba(255, 255, 255, 0.05) !important;
 }
 
-/* Native date input calendar icon */
+/* Native inputs dark mode */
 input[type="date"]::-webkit-calendar-picker-indicator {
   filter: invert(1);
 }
 
-/* Google Drive Picker rounded borders */
-.picker-dialog {
-  border-radius: 16px !important;
-  overflow: hidden !important;
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
-.picker-dialog-content {
-  border-radius: 16px !important;
+
+::-webkit-scrollbar-track {
+  background: transparent;
 }
-.picker-dialog-bg {
-  border-radius: 16px !important;
+
+::-webkit-scrollbar-thumb {
+  background: #2F3336;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3E4245;
+}
+
+/* Sidebar gradient */
+.sidebar-gradient {
+  background: linear-gradient(180deg, #000000 0%, #0A0A0A 100%);
+}
+
+/* Social-friendly hover states */
+.social-hover {
+  @apply transition-all duration-200;
+}
+
+.social-hover:hover {
+  @apply bg-white/5 -translate-y-0.5;
+}
+
+/* Notification dot animation */
+@keyframes notification-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.2); opacity: 0.8; }
+}
+
+.notification-pulse {
+  animation: notification-pulse 2s ease-in-out infinite;
+}
+
+/* Active nav indicator */
+.nav-active-indicator {
+  position: relative;
+}
+
+.nav-active-indicator::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 60%;
+  background: #1D9BF0;
+  border-radius: 0 3px 3px 0;
 }

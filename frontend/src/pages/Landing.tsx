@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   ArrowRight, Sparkles, CheckCircle2,
   BarChart3, Calendar, Target, Zap,
-  FileText, Share2, Eye, Layers,
+  FileText, Share2, Eye, Layers, Users, TrendingUp,
 } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import type { Language } from "@/i18n/translations";
@@ -30,8 +30,16 @@ const fadeUp = {
   hidden: { opacity: 0, y: 24 },
   visible: (i: number) => ({
     opacity: 1, y: 0,
-    transition: { duration: 0.5, delay: i * 0.1, ease: "easeOut" as const },
+    transition: { duration: 0.5, delay: i * 0.08, ease: "easeOut" as const },
   }),
+};
+
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1 },
+  },
 };
 
 export default function Landing() {
@@ -48,7 +56,6 @@ export default function Landing() {
     script.setAttribute("crossorigin", "*");
     document.body.appendChild(script);
     return () => {
-      // Cleanup Tawk.to when leaving landing
       script.remove();
       const tawkWidget = document.querySelector('[id^="tawk-"]');
       if (tawkWidget) tawkWidget.remove();
@@ -61,31 +68,32 @@ export default function Landing() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#fafafa] overflow-x-hidden font-body">
-      {/* ─── NAVBAR ─── */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-[#fafafa]/80 backdrop-blur-xl border-b border-black/[0.04]">
+    <div className="min-h-screen bg-background overflow-x-hidden">
+      {/* ─── NAVBAR (Glass Header) ─── */}
+      <nav className="glass-header fixed top-0 left-0 right-0 z-50" data-testid="landing-navbar">
         <div className="max-w-6xl mx-auto flex items-center justify-between px-4 sm:px-6 h-16">
-          <Link to="/">
-            <SocialbaseLogo size="md" variant="dark" />
+          <Link to="/" data-testid="logo-link">
+            <SocialbaseLogo size="md" variant="light" />
           </Link>
-          <div className="flex items-center gap-3 sm:gap-6">
+          <div className="flex items-center gap-3 sm:gap-4">
             {/* Language toggle */}
             <button
               onClick={() => setLanguage(language === "it" ? "en" : "it")}
-              className="flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-black/5 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:bg-white/5 transition-colors"
+              data-testid="language-toggle"
             >
               <span className="text-base">{language === "it" ? "🇮🇹" : "🇬🇧"}</span>
-              <span className="text-xs font-medium text-[#1a1a1a]/50 uppercase hidden sm:inline">{language}</span>
+              <span className="text-xs font-medium text-muted-foreground uppercase hidden sm:inline">{language}</span>
             </button>
             {user ? (
-              <Link to="/dashboard" className="flex items-center gap-2">
-                <Avatar className="h-9 w-9 border border-black/10">
+              <Link to="/dashboard" className="flex items-center gap-2 group" data-testid="dashboard-link">
+                <Avatar className="avatar-social avatar-sm border-primary/30 group-hover:border-primary transition-colors">
                   <AvatarImage src={user.user_metadata?.avatar_url} alt={user.user_metadata?.full_name || "Profile"} />
-                  <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
+                  <AvatarFallback className="bg-primary/20 text-primary text-xs font-bold">
                     {(user.user_metadata?.full_name || user.email || "U").charAt(0).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
-                <span className="text-sm font-medium text-[#1a1a1a] hidden sm:inline">
+                <span className="text-sm font-medium text-foreground hidden sm:inline">
                   {user.user_metadata?.full_name || t("landing.login")}
                 </span>
               </Link>
@@ -93,14 +101,15 @@ export default function Landing() {
               <>
                 <Link
                   to="/auth"
-                  className="text-sm text-[#1a1a1a]/60 hover:text-[#1a1a1a] font-medium transition-colors hidden sm:inline"
+                  className="text-sm text-muted-foreground hover:text-foreground font-medium transition-colors hidden sm:inline"
+                  data-testid="login-link"
                 >
                   {t("landing.login")}
                 </Link>
-                <Link to="/auth?tab=register">
-                  <Button size="sm" className="rounded-full px-4 sm:px-5 h-9 text-sm font-medium">
+                <Link to="/auth?tab=register" data-testid="signup-btn">
+                  <Button className="btn-social-primary px-5 h-9 text-sm">
                     {t("landing.start_free")}
-                    <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                    <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
                   </Button>
                 </Link>
               </>
@@ -110,86 +119,127 @@ export default function Landing() {
       </nav>
 
       {/* ─── HERO ─── */}
-      <section className="pt-28 pb-16 md:pt-40 md:pb-28 px-4 sm:px-6">
-        <div className="max-w-4xl mx-auto text-center">
+      <section className="pt-28 pb-16 md:pt-40 md:pb-28 px-4 sm:px-6 relative" data-testid="hero-section">
+        {/* Background glow */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-glow-primary opacity-30 pointer-events-none" />
+        
+        <div className="max-w-4xl mx-auto text-center relative z-10">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <div className="inline-flex items-center gap-2 bg-primary/[0.08] text-primary rounded-full px-4 py-1.5 mb-8">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span className="text-xs font-medium tracking-wide">{t("landing.hero_badge")}</span>
-            </div>
+            {/* Badge */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.5, delay: 0.1 }}
+              className="inline-flex items-center gap-2 bg-primary/10 text-primary rounded-full px-4 py-2 mb-8 border border-primary/20"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span className="text-sm font-medium">{t("landing.hero_badge")}</span>
+            </motion.div>
 
-            <h1 className="text-[clamp(2rem,5.5vw,4.2rem)] font-heading leading-[1.08] tracking-tight text-[#1a1a1a] mb-6">
+            {/* Hero Title */}
+            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-heading leading-[1.05] tracking-tight text-foreground mb-6">
               {t("landing.hero_title_1")}
               <br />
-              <span className="text-primary">{t("landing.hero_title_2")}</span>{t("landing.hero_title_3")}
+              <span className="text-gradient-primary">{t("landing.hero_title_2")}</span>
+              {t("landing.hero_title_3")}
             </h1>
 
-            <p className="text-base sm:text-lg md:text-xl text-[#1a1a1a]/50 max-w-2xl mx-auto mb-10 leading-relaxed font-normal">
+            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
               {t("landing.hero_desc")}
             </p>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Link to="/auth?tab=register">
-                <Button size="lg" className="rounded-full px-8 h-12 text-sm font-medium gap-2">
+            {/* CTA Buttons */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Link to="/auth?tab=register" data-testid="hero-cta-primary">
+                <Button className="btn-social-primary px-8 h-12 text-base gap-2 btn-glow">
                   {t("landing.start_free")} <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>
-              <Link to="/auth">
-                <Button variant="outline" size="lg" className="rounded-full px-8 h-12 text-sm font-medium text-white bg-[#1a1a1a] border-[#1a1a1a] hover:bg-[#1a1a1a]/90">
-                  <Eye className="w-4 h-4 mr-2" />
+              <Link to="/auth" data-testid="hero-cta-secondary">
+                <Button className="btn-social-outline px-8 h-12 text-base gap-2">
+                  <Eye className="w-4 h-4" />
                   {t("landing.learn_more")}
                 </Button>
               </Link>
             </div>
           </motion.div>
 
-          {/* Stats */}
+          {/* Stats Row */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="flex items-center justify-center gap-8 sm:gap-12 md:gap-16 mt-16 pt-10 border-t border-[#1a1a1a]/[0.06]"
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="flex items-center justify-center gap-8 sm:gap-12 md:gap-16 mt-20 pt-10 border-t border-border"
           >
             {[
-              { value: "10x", labelKey: "landing.faster" as TranslationKey },
-              { value: "500+", labelKey: "landing.active_creators" as TranslationKey },
-              { value: "98%", labelKey: "landing.satisfaction" as TranslationKey },
-            ].map((stat) => (
-              <div key={stat.labelKey} className="text-center">
-                <p className="text-xl sm:text-2xl md:text-3xl font-heading text-[#1a1a1a]">{stat.value}</p>
-                <p className="text-xs text-[#1a1a1a]/40 mt-1 font-medium">{t(stat.labelKey)}</p>
-              </div>
+              { value: "10x", labelKey: "landing.faster" as TranslationKey, icon: Zap },
+              { value: "500+", labelKey: "landing.active_creators" as TranslationKey, icon: Users },
+              { value: "98%", labelKey: "landing.satisfaction" as TranslationKey, icon: TrendingUp },
+            ].map((stat, i) => (
+              <motion.div 
+                key={stat.labelKey} 
+                className="text-center group"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5 + i * 0.1 }}
+              >
+                <div className="flex items-center justify-center gap-2 mb-1">
+                  <stat.icon className="w-4 h-4 text-primary opacity-60 group-hover:opacity-100 transition-opacity" />
+                  <p className="text-2xl sm:text-3xl md:text-4xl font-heading font-bold text-foreground">{stat.value}</p>
+                </div>
+                <p className="text-xs text-muted-foreground font-medium">{t(stat.labelKey)}</p>
+              </motion.div>
             ))}
           </motion.div>
         </div>
       </section>
 
       {/* ─── FEATURES GRID ─── */}
-      <section className="py-16 md:py-28 px-4 sm:px-6 bg-white">
+      <section className="py-20 md:py-32 px-4 sm:px-6 border-t border-border" data-testid="features-section">
         <div className="max-w-6xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-12 sm:mb-16">
-            <p className="text-xs font-medium text-primary tracking-widest uppercase mb-3">{t("landing.features")}</p>
-            <h2 className="text-[clamp(1.6rem,4vw,2.8rem)] font-heading tracking-tight text-[#1a1a1a] mb-4">
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }} 
+            whileInView={{ opacity: 1, y: 0 }} 
+            viewport={{ once: true }} 
+            className="text-center mb-16"
+          >
+            <span className="inline-block text-xs font-semibold text-primary tracking-widest uppercase mb-4 px-3 py-1 rounded-full bg-primary/10">
+              {t("landing.features")}
+            </span>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-heading tracking-tight text-foreground mb-5">
               {t("landing.features_title")}
             </h2>
-            <p className="text-[#1a1a1a]/50 max-w-lg mx-auto text-sm sm:text-base">
+            <p className="text-muted-foreground max-w-xl mx-auto text-base md:text-lg">
               {t("landing.features_desc")}
             </p>
           </motion.div>
 
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <motion.div 
+            variants={staggerContainer}
+            initial="hidden" 
+            whileInView="visible" 
+            viewport={{ once: true }} 
+            className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+          >
             {featureKeys.map((f, i) => (
               <motion.div
                 key={f.titleKey}
                 variants={fadeUp}
                 custom={i}
-                className="group p-5 sm:p-6 rounded-2xl border border-[#1a1a1a]/[0.04] bg-[#fafafa] hover:bg-white hover:border-primary/10 hover:shadow-[0_8px_30px_-12px_rgba(0,0,0,0.08)] transition-all duration-300"
+                className="group feed-card rounded-2xl p-6 hover:bg-card transition-all duration-300 border border-transparent hover:border-border"
+                data-testid={`feature-card-${i}`}
               >
-                <div className="w-10 h-10 rounded-xl bg-primary/[0.08] flex items-center justify-center mb-4 group-hover:bg-primary/[0.12] transition-colors">
-                  <f.icon className="w-5 h-5 text-primary" strokeWidth={1.8} />
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
+                    <f.icon className="w-6 h-6 text-primary" strokeWidth={1.8} />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-heading font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">
+                      {t(f.titleKey)}
+                    </h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{t(f.descKey)}</p>
+                  </div>
                 </div>
-                <h3 className="text-base font-heading text-[#1a1a1a] mb-2">{t(f.titleKey)}</h3>
-                <p className="text-sm text-[#1a1a1a]/50 leading-relaxed">{t(f.descKey)}</p>
               </motion.div>
             ))}
           </motion.div>
@@ -197,45 +247,61 @@ export default function Landing() {
       </section>
 
       {/* ─── SOCIAL PROOF ─── */}
-      <section className="py-16 md:py-28 px-4 sm:px-6">
+      <section className="py-20 md:py-32 px-4 sm:px-6 bg-card/50" data-testid="proof-section">
         <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
             <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }}>
-              <motion.p variants={fadeUp} custom={0} className="text-xs font-medium text-primary tracking-widest uppercase mb-3">
+              <motion.span 
+                variants={fadeUp} 
+                custom={0} 
+                className="inline-block text-xs font-semibold text-primary tracking-widest uppercase mb-4 px-3 py-1 rounded-full bg-primary/10"
+              >
                 {t("landing.why_socialbase")}
-              </motion.p>
+              </motion.span>
               <motion.h2
-                variants={fadeUp} custom={1}
-                className="text-[clamp(1.6rem,4vw,2.8rem)] font-heading tracking-tight text-[#1a1a1a] mb-5"
+                variants={fadeUp} 
+                custom={1}
+                className="text-3xl sm:text-4xl md:text-5xl font-heading tracking-tight text-foreground mb-6"
               >
                 {t("landing.chosen_by")}
                 <br />
                 {t("landing.of_creators")} <span className="text-primary">{t("landing.creators")}</span>
               </motion.h2>
-              <motion.p variants={fadeUp} custom={2} className="text-[#1a1a1a]/50 leading-relaxed mb-8 max-w-md text-sm sm:text-base">
+              <motion.p 
+                variants={fadeUp} 
+                custom={2} 
+                className="text-muted-foreground leading-relaxed mb-8 max-w-md text-base md:text-lg"
+              >
                 {t("landing.social_proof_desc")}
               </motion.p>
               <motion.div variants={fadeUp} custom={3}>
-                <Link to="/auth?tab=register">
-                  <Button size="lg" className="rounded-full px-8 h-12 text-sm font-medium gap-2">
+                <Link to="/auth?tab=register" data-testid="proof-cta">
+                  <Button className="btn-social-primary px-8 h-12 text-base gap-2 btn-glow">
                     {t("landing.start_now")} <ArrowRight className="w-4 h-4" />
                   </Button>
                 </Link>
               </motion.div>
             </motion.div>
 
-            <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} className="space-y-3">
+            <motion.div 
+              variants={staggerContainer}
+              initial="hidden" 
+              whileInView="visible" 
+              viewport={{ once: true }} 
+              className="space-y-3"
+            >
               {proofKeys.map((key, i) => (
                 <motion.div
                   key={key}
                   variants={fadeUp}
                   custom={i}
-                  className="flex items-center gap-3 p-4 rounded-xl border border-[#1a1a1a]/[0.04] bg-white hover:border-primary/15 hover:shadow-sm transition-all duration-200"
+                  className="flex items-center gap-4 p-4 rounded-xl bg-card border border-border hover:border-primary/30 hover:bg-card/80 transition-all duration-200 group"
+                  data-testid={`proof-item-${i}`}
                 >
-                  <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 group-hover:scale-110 transition-all">
+                    <CheckCircle2 className="w-4 h-4 text-primary" />
                   </div>
-                  <p className="text-sm text-[#1a1a1a]/70">{t(key)}</p>
+                  <p className="text-sm text-foreground/80 group-hover:text-foreground transition-colors">{t(key)}</p>
                 </motion.div>
               ))}
             </motion.div>
@@ -244,26 +310,28 @@ export default function Landing() {
       </section>
 
       {/* ─── CTA ─── */}
-      <section className="py-16 md:py-28 px-4 sm:px-6">
+      <section className="py-20 md:py-32 px-4 sm:px-6" data-testid="cta-section">
         <div className="max-w-4xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="relative overflow-hidden rounded-3xl bg-[#1a1a1a] p-8 sm:p-12 md:p-16 text-center"
+            className="relative overflow-hidden rounded-3xl bg-card border border-border p-8 sm:p-12 md:p-16 text-center"
           >
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-primary/20 blur-[120px] pointer-events-none" />
+            {/* Glow effect */}
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-glow-primary opacity-40 blur-[100px] pointer-events-none" />
+            
             <div className="relative z-10">
-              <h2 className="text-[clamp(1.4rem,4vw,2.6rem)] font-heading tracking-tight text-white mb-4">
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-heading tracking-tight text-foreground mb-5">
                 {t("landing.your_brand_deserves")}{" "}
                 <span className="text-primary">{t("landing.more")}</span>
               </h2>
-              <p className="text-white/40 max-w-md mx-auto mb-8 leading-relaxed text-sm sm:text-base">
+              <p className="text-muted-foreground max-w-lg mx-auto mb-10 leading-relaxed text-base md:text-lg">
                 {t("landing.cta_desc")}
               </p>
-              <Link to="/auth?tab=register">
-                <Button size="lg" className="rounded-full px-8 h-12 text-sm font-medium gap-2">
-                  {t("landing.start_free")} <ArrowRight className="w-4 h-4" />
+              <Link to="/auth?tab=register" data-testid="final-cta">
+                <Button className="btn-social-primary px-10 h-14 text-lg gap-2 btn-glow animate-pulse-glow">
+                  {t("landing.start_free")} <ArrowRight className="w-5 h-5" />
                 </Button>
               </Link>
             </div>
@@ -272,24 +340,24 @@ export default function Landing() {
       </section>
 
       {/* ─── FOOTER ─── */}
-      <footer className="border-t border-[#1a1a1a]/[0.06] py-10 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-          <SocialbaseLogo size="sm" variant="dark" />
-          <div className="flex items-center gap-8">
-            <Link to="/auth" className="text-sm text-[#1a1a1a]/40 hover:text-[#1a1a1a]/70 transition-colors">
+      <footer className="border-t border-border py-12 px-4 sm:px-6" data-testid="footer">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
+          <SocialbaseLogo size="sm" variant="light" />
+          <div className="flex items-center gap-8 flex-wrap justify-center">
+            <Link to="/auth" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
               {t("landing.login")}
             </Link>
-            <Link to="/auth?tab=register" className="text-sm text-[#1a1a1a]/40 hover:text-[#1a1a1a]/70 transition-colors">
+            <Link to="/auth?tab=register" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
               {t("auth.register")}
             </Link>
-            <Link to="/terms" className="text-sm text-[#1a1a1a]/40 hover:text-[#1a1a1a]/70 transition-colors">
+            <Link to="/terms" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
               Termini di Servizio
             </Link>
-            <Link to="/privacy" className="text-sm text-[#1a1a1a]/40 hover:text-[#1a1a1a]/70 transition-colors">
+            <Link to="/privacy" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
               Privacy Policy
             </Link>
           </div>
-          <p className="text-xs text-[#1a1a1a]/30">
+          <p className="text-xs text-muted-foreground">
             © {new Date().getFullYear()} Socialbase
           </p>
         </div>
