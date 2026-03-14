@@ -248,23 +248,11 @@
   /* Button glow effect */
   .btn-glow {
     position: relative;
-    overflow: hidden;
+    box-shadow: 0 0 20px rgba(29, 155, 240, 0.3);
   }
 
-  .btn-glow::after {
-    content: '';
-    position: absolute;
-    inset: -2px;
-    border-radius: inherit;
-    background: linear-gradient(135deg, rgba(29, 155, 240, 0.4), rgba(120, 86, 255, 0.2));
-    z-index: -1;
-    filter: blur(10px);
-    opacity: 0;
-    transition: opacity 0.3s;
-  }
-
-  .btn-glow:hover::after {
-    opacity: 1;
+  .btn-glow:hover {
+    box-shadow: 0 0 30px rgba(29, 155, 240, 0.5);
   }
 
   /* Stagger animation for feed items */
