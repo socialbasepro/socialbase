@@ -10,6 +10,7 @@ type ProfilePreview = {
   followers: string | null;
   following: string | null;
   posts: string | null;
+  likes?: string | null;
   verified: boolean;
 };
 
@@ -48,31 +49,70 @@ function ProfileNode({ id, data, selected }: { id: string; selected?: boolean; d
     if (!username || username === "username") return;
     setLoading(true);
     try {
-      // First check if this account is connected (has real avatar)
-      const { data: connectedAccount } = await supabase
-        .from("social_accounts")
-        .select("avatar_url, display_name, username")
-        .eq("platform", platform)
-        .or(`username.eq.${username},display_name.ilike.%${username}%`)
-        .limit(1)
-        .maybeSingle();
-
-      const { data: profileData, error } = await supabase.functions.invoke("profile-preview", {
-        body: { username, platform },
+      // Use our backend API for profile preview (more reliable for TikTok)  
+      const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
+      const apiUrl = backendUrl ? `${backendUrl}/api/profile-preview` : '/api/profile-preview';
+      
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, platform }),
       });
-
-      if (!error && profileData) {
-        // Use connected account avatar if available
-        if (connectedAccount?.avatar_url) {
-          profileData.avatar = connectedAccount.avatar_url;
-        }
+      
+      if (response.ok) {
+        const profileData = await response.json();
+        
+        // Map backend response to preview format
         if (profileData.avatar || profileData.followers || profileData.displayName) {
-          setPreview(profileData);
-          data.onUpdate?.(id, { preview: profileData });
+          const preview: ProfilePreview = {
+            avatar: profileData.avatar || null,
+            displayName: profileData.displayName || null,
+            bio: profileData.bio || null,
+            followers: profileData.followers || null,
+            following: profileData.following || null,
+            posts: profileData.posts || null,
+            verified: profileData.verified || false,
+          };
+          
+          // For TikTok, store likes separately (we'll display it)
+          if (platform === 'tiktok' && profileData.likes) {
+            (preview as any).likes = profileData.likes;
+          }
+          
+          setPreview(preview);
+          data.onUpdate?.(id, { preview });
+        }
+      } else {
+        // Fallback: try Supabase edge function
+        const { data: profileData, error } = await supabase.functions.invoke("profile-preview", {
+          body: { username, platform },
+        });
+        
+        if (!error && profileData) {
+          if (profileData.avatar || profileData.followers || profileData.displayName) {
+            setPreview(profileData);
+            data.onUpdate?.(id, { preview: profileData });
+          }
         }
       }
     } catch (err) {
       console.error("Profile preview fetch failed:", err);
+      
+      // Last resort fallback to Supabase
+      try {
+        const { data: profileData, error } = await supabase.functions.invoke("profile-preview", {
+          body: { username, platform },
+        });
+        
+        if (!error && profileData) {
+          if (profileData.avatar || profileData.followers || profileData.displayName) {
+            setPreview(profileData);
+            data.onUpdate?.(id, { preview: profileData });
+          }
+        }
+      } catch {
+        // Ignore fallback errors
+      }
     } finally {
       setLoading(false);
     }
@@ -199,8 +239,8 @@ function ProfileNode({ id, data, selected }: { id: string; selected?: boolean; d
             </div>
             <p className="text-[10px] text-muted-foreground mt-0.5">@{data.username}</p>
 
-            {/* Stats - TikTok layout: Seguiti | Follower | Video */}
-            {data.platform === "tiktok" && (preview?.followers || preview?.following || preview?.posts) && (
+            {/* Stats - TikTok layout: Seguiti | Follower | Mi piace (exactly like TikTok) */}
+            {data.platform === "tiktok" && (preview?.followers || preview?.following || (preview as any)?.likes) && (
               <div className="flex items-center justify-center gap-4 mt-2.5 mb-2">
                 {preview?.following && (
                   <div className="text-center">
@@ -214,10 +254,10 @@ function ProfileNode({ id, data, selected }: { id: string; selected?: boolean; d
                     <p className="text-[9px] text-muted-foreground">Follower</p>
                   </div>
                 )}
-                {preview?.posts && (
+                {(preview as any)?.likes && (
                   <div className="text-center">
-                    <p className="text-xs font-bold text-foreground">{formatNumber(preview.posts)}</p>
-                    <p className="text-[9px] text-muted-foreground">Video</p>
+                    <p className="text-xs font-bold text-foreground">{formatNumber((preview as any).likes)}</p>
+                    <p className="text-[9px] text-muted-foreground">Mi piace</p>
                   </div>
                 )}
               </div>
