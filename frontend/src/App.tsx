@@ -1,0 +1,88 @@
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { LanguageProvider } from "@/i18n/LanguageContext";
+import { WorkspaceProvider } from "@/hooks/useWorkspace";
+import { AppLayout } from "@/components/layout/AppLayout";
+import Landing from "./pages/Landing";
+import Dashboard from "./pages/Dashboard";
+import Builder from "./pages/Builder";
+import BrandProject from "./pages/BrandProject";
+import Profile from "./pages/Profile";
+import PED from "./pages/PED";
+import BrandID from "./pages/BrandID";
+// MarketingPlan removed
+import Credits from "./pages/Credits";
+import Accounts from "./pages/Accounts";
+import Collaborators from "./pages/Collaborators";
+import Affiliates from "./pages/Affiliates";
+import Workflow from "./pages/Workflow";
+
+import Auth from "./pages/Auth";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService";
+import NotFound from "./pages/NotFound";
+
+const queryClient = new QueryClient();
+
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { session, loading } = useAuth();
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><p className="text-muted-foreground">Caricamento...</p></div>;
+  if (!session) return <Navigate to="/auth" replace />;
+  return <>{children}</>;
+}
+
+function AuthRoute() {
+  const { session, loading } = useAuth();
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><p className="text-muted-foreground">Caricamento...</p></div>;
+  if (session) return <Navigate to="/dashboard" replace />;
+  return <Auth />;
+}
+
+function LandingRoute() {
+  const { loading } = useAuth();
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><p className="text-muted-foreground">Caricamento...</p></div>;
+  return <Landing />;
+}
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <Toaster />
+      <Sonner />
+      <AuthProvider>
+        <LanguageProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<LandingRoute />} />
+              <Route path="/auth" element={<AuthRoute />} />
+              <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/terms" element={<TermsOfService />} />
+              <Route element={<ProtectedRoute><WorkspaceProvider><AppLayout /></WorkspaceProvider></ProtectedRoute>}>
+                <Route path="/profile" element={<Profile />} />
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/builder" element={<Builder />} />
+                <Route path="/brand-project" element={<BrandProject />} />
+                <Route path="/ped" element={<PED />} />
+                <Route path="/brand-id" element={<BrandID />} />
+                {/* marketing-plan route removed */}
+                <Route path="/credits" element={<Credits />} />
+                <Route path="/accounts" element={<Accounts />} />
+                <Route path="/collaborators" element={<Collaborators />} />
+                <Route path="/affiliates" element={<Affiliates />} />
+                <Route path="/workflow" element={<Workflow />} />
+                
+              </Route>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </LanguageProvider>
+      </AuthProvider>
+    </TooltipProvider>
+  </QueryClientProvider>
+);
+
+export default App;

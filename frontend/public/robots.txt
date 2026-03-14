@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Disallow: /auth
+Disallow: /dashboard
+Disallow: /builder
+Disallow: /ped
+Disallow: /brand-id
+Disallow: /brand-project
+Disallow: /credits
+Disallow: /accounts
+Disallow: /collaborators
+Disallow: /affiliates
+Disallow: /profile
+
+Sitemap: https://socialbaseapp.lovable.app/sitemap.xml
