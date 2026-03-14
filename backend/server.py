@@ -285,24 +285,28 @@ async def get_profile_preview(request: ProfilePreviewRequest):
     Fetch profile preview data for social media profiles.
     Supports TikTok, Instagram, and YouTube.
     """
-    username = request.username.strip().replace("@", "")
+    raw_input = request.username.strip()
     platform = request.platform.lower()
+    username = raw_input
     
     # Extract username from URL if provided
-    if "tiktok.com/@" in username:
-        match = re.search(r'tiktok\.com/@([^/?]+)', username)
+    if "tiktok.com" in raw_input:
+        match = re.search(r'tiktok\.com/@?([^/?#]+)', raw_input)
         if match:
             username = match.group(1)
-    elif "instagram.com/" in username:
-        match = re.search(r'instagram\.com/([^/?]+)', username)
+    elif "instagram.com" in raw_input:
+        match = re.search(r'instagram\.com/([^/?#]+)', raw_input)
         if match:
             username = match.group(1)
-    elif "youtube.com/@" in username:
-        match = re.search(r'youtube\.com/@([^/?]+)', username)
+    elif "youtube.com" in raw_input:
+        match = re.search(r'youtube\.com/@?([^/?#]+)', raw_input)
         if match:
             username = match.group(1)
+    else:
+        # Clean up username - remove @ prefix
+        username = raw_input.lstrip('@').strip()
     
-    logger.info(f"Profile preview request: @{username} on {platform}")
+    logger.info(f"Profile preview request: input='{raw_input}' -> username='{username}' on {platform}")
     
     try:
         if platform == "tiktok":
