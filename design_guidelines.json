@@ -1,0 +1,116 @@
+{
+  "identity": {
+    "name": "SocialBase",
+    "persona": "The Social Command Center",
+    "description": "A minimalist, high-performance social media management OS for professionals. Inspired by Twitter/X dark mode but elevated with pro-grade data density and glassmorphism.",
+    "emotional_tone": "Professional, Fast, Connected, Minimalist, Dark",
+    "target_audience": "Social Media Managers, Agencies, Content Creators"
+  },
+  "typography": {
+    "font_family_heading": "Satoshi, sans-serif",
+    "font_family_body": "Inter, sans-serif",
+    "font_url": "https://api.fontshare.com/v2/css?f[]=satoshi@900,700,500,400&display=swap",
+    "scale": {
+      "h1": "text-4xl md:text-5xl font-black tracking-tight",
+      "h2": "text-3xl md:text-4xl font-bold tracking-tight",
+      "h3": "text-2xl font-bold tracking-tight",
+      "body_lg": "text-lg leading-relaxed",
+      "body_base": "text-base leading-relaxed text-muted-foreground"
+    }
+  },
+  "colors": {
+    "palette": {
+      "background": "#000000",
+      "foreground": "#F7F9F9",
+      "card": "#16181C",
+      "card_foreground": "#F7F9F9",
+      "primary": "#1D9BF0",
+      "primary_foreground": "#FFFFFF",
+      "secondary": "#EFF3F4",
+      "secondary_foreground": "#0F1419",
+      "muted": "#2F3336",
+      "muted_foreground": "#71767B",
+      "accent": "#7856FF",
+      "accent_foreground": "#FFFFFF",
+      "border": "#2F3336",
+      "input": "#202327",
+      "ring": "#1D9BF0"
+    },
+    "gradients": {
+      "primary_glow": "radial-gradient(circle at center, rgba(29, 155, 240, 0.15), transparent 70%)",
+      "hero_fade": "linear-gradient(to bottom, transparent, #000000)"
+    }
+  },
+  "components": {
+    "button": {
+      "default": "rounded-full font-bold transition-all active:scale-95",
+      "primary": "bg-primary text-white hover:bg-primary/90 shadow-[0_0_20px_rgba(29,155,240,0.3)]",
+      "secondary": "bg-white text-black hover:bg-white/90",
+      "ghost": "hover:bg-white/10 text-white"
+    },
+    "card": {
+      "base": "bg-card border border-border rounded-xl overflow-hidden",
+      "glass": "bg-black/60 backdrop-blur-md border border-white/10",
+      "hover_effect": "hover:bg-white/[0.03] transition-colors duration-200"
+    },
+    "input": {
+      "base": "bg-black border border-border rounded-full focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-muted-foreground"
+    },
+    "avatar": {
+      "base": "rounded-full border-2 border-background object-cover",
+      "size_lg": "h-24 w-24 md:h-32 md:w-32",
+      "size_md": "h-12 w-12",
+      "size_sm": "h-8 w-8"
+    }
+  },
+  "layouts": {
+    "dashboard": "grid grid-cols-1 md:grid-cols-[275px_1fr_350px] gap-0 min-h-screen",
+    "feed": "max-w-[600px] w-full border-x border-border min-h-screen",
+    "sidebar_left": "sticky top-0 h-screen flex flex-col p-4 border-r border-border hidden md:flex",
+    "sidebar_right": "sticky top-0 h-screen p-6 hidden lg:block w-[350px]"
+  },
+  "visual_enhancers": {
+    "glassmorphism": "backdrop-blur-xl bg-black/70 border-b border-white/5",
+    "noise_texture": "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E\")",
+    "glow_effects": "shadow-[0_0_30px_-5px_var(--primary)]"
+  },
+  "media": {
+    "avatars": [
+      {
+        "url": "https://images.unsplash.com/photo-1737623474141-d11da45689d2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHwzfHxwb3J0cmFpdCUyMHByb2Zlc3Npb25hbCUyMGNyZWF0aXZlJTIwcHJvZmlsZXxlbnwwfHx8fDE3NzM1MzE1NjR8MA&ixlib=rb-4.1.0&q=85",
+        "alt": "Creative Director Avatar"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1737623473749-913bf7de01db?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHwyfHxwb3J0cmFpdCUyMHByb2Zlc3Npb25hbCUyMGNyZWF0aXZlJTIwcHJvZmlsZXxlbnwwfHx8fDE3NzM1MzE1NjR8MA&ixlib=rb-4.1.0&q=85",
+        "alt": "Social Manager Avatar"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1737623473886-68a069b67840?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHw0fHxwb3J0cmFpdCUyMHByb2Zlc3Npb25hbCUyMGNyZWF0aXZlJTIwcHJvZmlsZXxlbnwwfHx8fDE3NzM1MzE1NjR8MA&ixlib=rb-4.1.0&q=85",
+        "alt": "Developer Avatar"
+      }
+    ],
+    "backgrounds": [
+      {
+        "url": "https://images.unsplash.com/photo-1660722130895-21f0c850dc12?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHw0fHxtb2Rlcm4lMjBjcmVhdGl2ZSUyMG9mZmljZSUyMHRlYW0lMjBtaW5pbWFsaXN0aWN8ZW58MHx8fHwxNzczNTMxNTY1fDA&ixlib=rb-4.1.0&q=85",
+        "alt": "Modern Office Setup"
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "1. THEME: Enforce DARK MODE strictly. There is no light mode. Remove any light mode toggles.",
+    "2. LAYOUT: Adopt a 'Twitter-like' layout for the dashboard. Sidebar on left, feed in middle, widgets on right.",
+    "3. TYPOGRAPHY: Import 'Satoshi' font for all headings. Keep Inter for body.",
+    "4. COMPONENTS: Redesign all Shadcn components to match the 'Twitter Dark' aesthetic (pill buttons, border-radius changes, specific hover states).",
+    "5. MICRO-INTERACTIONS: Add 'framer-motion' layout transitions to the feed and hover states on all cards.",
+    "6. AVATARS: Make avatars prominent in the sidebar and profile pages.",
+    "7. GLASSMORPHISM: Use the provided glassmorphism classes for sticky headers and overlays.",
+    "8. CLEANUP: Remove any legacy gradients that don't fit the 'Minimalist' vibe."
+  ],
+  "universal_guidelines": [
+    "Do not use gradients for text.",
+    "Ensure all text has sufficient contrast (APCA standards).",
+    "Use 'data-testid' for all interactive elements.",
+    "Never use 'transition: all'. Animate specific properties.",
+    "Use 'sonner' for toasts."
+  ]
+}
