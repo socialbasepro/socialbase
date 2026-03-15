@@ -53,10 +53,22 @@ Analyze the connected GitHub repository (socialbasepro/socialbaseapp.git) and re
 - `/api/profile-preview` - TikTok/Instagram/YouTube profile scraping
 - `/api/email/*` - All transactional email endpoints
 
-## Test Results (Session 4)
-- Backend: 100% (all proxy and email endpoints verified)
-- Frontend: 100% (no CORS errors, no console errors, all pages load)
-- Migration: 100% (zero remaining supabase.functions.invoke calls)
+### Session 5: API Call Centralization & Perfection
+- **Created centralized API client** in `supabaseProxy.ts` with:
+  - `invokeSupabaseFunction()` - Supabase Edge Function proxy calls
+  - `callBackendApi()` - Direct backend API calls with proper error handling
+  - `emailApi` - Type-safe helpers for all email endpoints (8 methods)
+  - `getAuthHeaders()` - Centralized auth token management
+  - `getStreamUrl()` - Streaming proxy URL generator
+- **Eliminated ALL scattered `VITE_BACKEND_URL` references** from 8+ files
+- **Eliminated ALL raw `fetch()` calls** to backend, replaced with centralized functions
+- **Improved error handling**: All API calls now properly check response status, parse error bodies, and throw meaningful errors
+- **Files updated**: Auth.tsx, Collaborators.tsx, PED.tsx, Profile.tsx, Affiliates.tsx, ProfileNode.tsx
+
+## Test Results (Session 5)
+- Backend: 100% (25/25 tests passed - proxy, email, profile-preview)
+- Frontend: 100% (no console errors, no stale VITE_BACKEND_URL refs, no supabase.functions.invoke calls)
+- Test file: `/app/test_reports/iteration_7.json`
 
 ## Pending Issues
 - **P1: Auto-reload** - HMR disabled, realtime throttled. User needs to verify if issue persists.
