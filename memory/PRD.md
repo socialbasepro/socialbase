@@ -83,11 +83,20 @@ Analyze the connected GitHub repository (socialbasepro/socialbaseapp.git) and re
   - All data-testid attributes for testability
 - **Cleaned App.tsx**: Removed all references to deleted pages
 
-## Test Results (Session 6)
+### Session 8: 4 Fix Critiche (Crea Post, Crediti, Auto-Reload, Icone)
+- **"Crea post" button fix**: Aggiunto error toast "Seleziona un brand" quando nessun brand è selezionato nel workspace
+- **Crediti infiniti per il proprietario**: `deductCredits.ts` ora bypassa il controllo crediti per `matteoceleste1995@gmail.com`
+- **Auto-reload ROOT CAUSE FOUND (definitiva)**: 
+  - Causa 1: Vite client WebSocket (`/@vite/client`) → Fix: `stripViteClient` plugin che rimuove lo script dall'HTML
+  - Causa 2 (PRINCIPALE): `useWorkspace.tsx` aveva `[user, currentWorkspace, selectedClient]` come dipendenze useEffect. Il token refresh di Supabase (~ogni 30-60 min) creava nuovi oggetti Session/User → re-render cascade → loading flash = "reload" percepito. Fix: Tutte le dipendenze cambiate a `[user?.id, currentWorkspace?.id, selectedClient?.id]` (primitivi stabili)
+  - Causa 3: `watch: null` in vite.config.ts per disabilitare completamente il file watching
+  - Debug: Aggiunto interceptor `location.reload()` in index.html per tracciare futuri tentativi
+- **Icone sidebar professionali**: BarChart3, PenTool, CalendarCheck, Crosshair, Wallet, Briefcase, Globe, UsersRound, KanbanSquare
+
+## Test Results (Session 8)
 - Backend: 100%
-- Frontend: 100% (no compilation errors, no console errors)
-- Deleted files: Verified no orphan imports
-- Test file: `/app/test_reports/iteration_8.json`
+- Frontend: 100% (12/12 test verificati)
+- Test file: `/app/test_reports/iteration_10.json`
 
 ## Pending Issues
 - ~~**P1: Auto-reload** - FIXED! Root cause: Vite client WebSocket reconnection in Kubernetes. Fixed by removing @vite/client via plugin.~~
