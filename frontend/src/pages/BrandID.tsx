@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Sparkles, ArrowRight, ArrowLeft, Loader2, Target, MessageSquare, Users, Gem, Layers } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 import { generateBrandMockups } from "@/lib/generateMockups";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -63,7 +64,7 @@ export default function BrandID() {
       const body: any = { answers };
       if (extractedColors) body.extractedColors = extractedColors;
 
-      const { data, error } = await supabase.functions.invoke("generate-brand-id", { body });
+      const { data, error } = await invokeSupabaseFunction("generate-brand-id", body);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setBrandData(data.brandData);

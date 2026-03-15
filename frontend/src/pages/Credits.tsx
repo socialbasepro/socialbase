@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Coins, Zap, Sparkles, PenTool, CalendarDays, Download, Settings, Loader2, ShoppingCart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -79,7 +80,7 @@ export default function Credits() {
   const checkSubscription = useCallback(async () => {
     if (!user) return;
     try {
-      const { data, error } = await supabase.functions.invoke("check-subscription");
+      const { data, error } = await invokeSupabaseFunction("check-subscription", {});
       if (error) throw error;
       if (data?.subscribed) {
         setSubscribed(true);
@@ -143,9 +144,7 @@ export default function Credits() {
   const handleCheckout = async (priceId: string) => {
     setCheckoutLoading(priceId);
     try {
-      const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { priceId },
-      });
+      const { data, error } = await invokeSupabaseFunction("create-checkout", { priceId });
       if (error) throw error;
       if (data?.url) window.open(data.url, "_blank");
     } catch (e: any) {
@@ -158,9 +157,7 @@ export default function Credits() {
   const handleCreditPurchase = async (priceId: string) => {
     setCreditPackLoading(priceId);
     try {
-      const { data, error } = await supabase.functions.invoke("purchase-credits", {
-        body: { priceId },
-      });
+      const { data, error } = await invokeSupabaseFunction("purchase-credits", { priceId });
       if (error) throw error;
       if (data?.url) window.open(data.url, "_blank");
     } catch (e: any) {
@@ -173,7 +170,7 @@ export default function Credits() {
   const handlePortal = async () => {
     setPortalLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("customer-portal");
+      const { data, error } = await invokeSupabaseFunction("customer-portal", {});
       if (error) throw error;
       if (data?.url) window.open(data.url, "_blank");
     } catch (e: any) {

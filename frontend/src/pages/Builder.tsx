@@ -35,6 +35,7 @@ import {
   Box,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeSupabaseFunction, getStreamUrl, getAuthHeaders } from "@/lib/supabaseProxy";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useWorkspace } from "@/hooks/useWorkspace";
@@ -179,14 +180,8 @@ function BuilderInner() {
     if (accountAnalytics[account.id]) return; // already cached
     setAnalyticsLoading(account.id);
     try {
-      // Ensure we have a valid session before calling edge function
-      const { data: sessionData } = await supabase.auth.getSession();
-      if (!sessionData?.session?.access_token) {
-        console.warn("No valid session for analytics fetch, skipping");
-        return;
-      }
-      const { data, error } = await supabase.functions.invoke("social-analytics", {
-        body: { accountId: account.id, platform: account.platform, period: "28d" },
+      const { data, error } = await invokeSupabaseFunction("social-analytics", {
+        accountId: account.id, platform: account.platform, period: "28d",
       });
       if (!error && data && !data.error) {
         setAccountAnalytics((prev) => ({ ...prev, [account.id]: data }));
@@ -520,14 +515,9 @@ function BuilderInner() {
   const addDashboardNode = async (account: SocialAccount) => {
     setDashLoading(true);
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      if (!sessionData?.session?.access_token) {
-        toast({ title: t("error"), description: "Sessione non valida", variant: "destructive" });
-        return;
-      }
       const periodMap: Record<string, string> = { "7d": "7d", "30d": "28d" };
-      const { data, error } = await supabase.functions.invoke("social-analytics", {
-        body: { accountId: account.id, platform: account.platform, period: periodMap[dashPeriod] || "28d" },
+      const { data, error } = await invokeSupabaseFunction("social-analytics", {
+        accountId: account.id, platform: account.platform, period: periodMap[dashPeriod] || "28d",
       });
       if (error || data?.error) throw new Error(data?.error || error?.message || "Errore analytics");
       const newNode: Node = {
@@ -783,13 +773,11 @@ function BuilderInner() {
     setLoading(true);
 
     try {
-      const STREAM_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-content-generator`;
+      const STREAM_URL = getStreamUrl("ai-content-generator");
+      const authHeaders = await getAuthHeaders();
       const resp = await fetch(STREAM_URL, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
+        headers: authHeaders,
         body: JSON.stringify({
           mode: "builder-chat",
           payload: buildCanvasContext(),

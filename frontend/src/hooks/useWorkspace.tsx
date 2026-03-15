@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 import { useAuth } from "./useAuth";
 
 type Workspace = {
@@ -267,7 +268,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
     if (!supabaseUrl) { alert("URL backend non configurato."); return; }
     const redirectUri = encodeURIComponent(`${supabaseUrl}/functions/v1/tiktok-oauth-callback`);
-    const { data: keyData, error: keyError } = await supabase.functions.invoke("tiktok-client-key");
+    const { data: keyData, error: keyError } = await invokeSupabaseFunction("tiktok-client-key", {});
     const clientKey = keyData?.client_key;
     if (keyError || !clientKey) { alert("TikTok Client Key non configurato."); return; }
     const scopes = "user.info.basic,user.info.stats,video.list";

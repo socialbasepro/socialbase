@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sparkles, Copy, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
@@ -39,8 +40,8 @@ export default function CopyPage() {
         setLoading(false);
         return;
       }
-      const { data, error } = await supabase.functions.invoke("ai-content-generator", {
-        body: { mode: "copy", payload: { username, contentType, tone, openingCta, topic } },
+      const { data, error } = await invokeSupabaseFunction("ai-content-generator", {
+        mode: "copy", payload: { username, contentType, tone, openingCta, topic },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);

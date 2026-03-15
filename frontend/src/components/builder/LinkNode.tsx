@@ -2,6 +2,7 @@ import { Handle, Position, NodeResizer } from "@xyflow/react";
 import { Youtube, Instagram, Music2, Link2, Trash2, ExternalLink, Pencil, Check, Loader2 } from "lucide-react";
 import { memo, useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 
 const platformConfig = {
   youtube: { icon: Youtube, label: "YouTube", color: "text-destructive", bg: "bg-destructive/10", border: "border-destructive/30" },
@@ -46,9 +47,7 @@ function LinkNode({ id, data, selected }: { id: string; selected?: boolean; data
     if (!url || url === "https://") return;
     setLoadingPreview(true);
     try {
-      const { data: previewData, error } = await supabase.functions.invoke("link-preview", {
-        body: { url },
-      });
+      const { data: previewData, error } = await invokeSupabaseFunction("link-preview", { url });
       if (!error && previewData && (previewData.title || previewData.image)) {
         setPreview(previewData);
         data.onUpdate?.(id, { preview: previewData });

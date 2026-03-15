@@ -26,6 +26,7 @@ import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { deductCredits } from "@/lib/deductCredits";
 import { CREDIT_COSTS } from "@/lib/creditCosts";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 import { useAuth } from "@/hooks/useAuth";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useToast } from "@/hooks/use-toast";
@@ -204,8 +205,8 @@ export default function PED() {
     setSuggesting(true);
     setSuggestions(null);
     try {
-      const { data, error } = await supabase.functions.invoke("ped-ai-suggest", {
-        body: { copy, content_url: contentUrl, context: `Platform: ${platform}` },
+      const { data, error } = await invokeSupabaseFunction("ped-ai-suggest", {
+        copy, content_url: contentUrl, context: `Platform: ${platform}`,
       });
       if (error) throw error;
       setSuggestions(data as AiSuggestions);

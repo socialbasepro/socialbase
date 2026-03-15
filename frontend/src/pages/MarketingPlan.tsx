@@ -11,6 +11,7 @@ import {
   BarChart3, PieChart, AlertTriangle, FolderKanban
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 import { useToast } from "@/hooks/use-toast";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useAuth } from "@/hooks/useAuth";
@@ -179,9 +180,8 @@ export default function MarketingPlan() {
             .limit(1);
           if (accounts && accounts.length > 0) {
             const account = accounts[0];
-          await supabase.auth.refreshSession();
-          const { data: analyticsData } = await supabase.functions.invoke("social-analytics", {
-            body: { accountId: account.id, platform: account.platform },
+          const { data: analyticsData } = await invokeSupabaseFunction("social-analytics", {
+            accountId: account.id, platform: account.platform,
           });
           if (analyticsData && !analyticsData.error) {
             dashboardData = {
@@ -198,8 +198,7 @@ export default function MarketingPlan() {
         // No dashboard data available, continue without
       }
 
-      const { data, error } = await supabase.functions.invoke("ai-content-generator", {
-        body: {
+      const { data, error } = await invokeSupabaseFunction("ai-content-generator", {
           mode: "marketing",
           payload: {
             goal,
@@ -210,7 +209,6 @@ export default function MarketingPlan() {
             dashboard_data: dashboardData,
             brand_project_context: loadedProjectContext || undefined,
           },
-        },
       });
 
       if (error) throw error;

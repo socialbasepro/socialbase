@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi import FastAPI, APIRouter, HTTPException, Request
+from fastapi.responses import StreamingResponse, Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -491,6 +492,84 @@ async def api_send_affiliate_referral(request: AffiliateNewReferralRequest):
     if not result.get("success"):
         raise HTTPException(status_code=500, detail=result.get("error", "Failed to send email"))
     return {"status": "success", "message": f"Referral notification sent to {request.recipient_email}"}
+
+
+# ─── SUPABASE EDGE FUNCTION PROXY ───
+
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
+SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")
+
+ALLOWED_FUNCTIONS = {
+    "social-analytics", "ai-content-generator", "ped-ai-suggest",
+    "check-subscription", "create-checkout", "purchase-credits",
+    "customer-portal", "generate-brand-id", "extract-logo-colors",
+    "generate-logo", "link-preview", "ped-inspiration",
+    "refresh-social-token", "tiktok-client-key", "google-drive-config",
+    "profile-preview", "meta-oauth-callback", "tiktok-oauth-callback",
+}
+
+@api_router.post("/supabase-fn/{function_name}")
+async def proxy_supabase_function(function_name: str, request: Request):
+    """
+    Generic proxy for Supabase Edge Functions.
+    Forwards the request server-to-server, bypassing CORS restrictions.
+    """
+    if function_name not in ALLOWED_FUNCTIONS:
+        raise HTTPException(status_code=400, detail=f"Function '{function_name}' is not allowed")
+
+    body = await request.body()
+    auth_header = request.headers.get("Authorization", "")
+
+    headers = {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_ANON_KEY,
+    }
+    if auth_header:
+        headers["Authorization"] = auth_header
+    else:
+        headers["Authorization"] = f"Bearer {SUPABASE_ANON_KEY}"
+
+    target_url = f"{SUPABASE_URL}/functions/v1/{function_name}"
+    logger.info(f"Proxying to Supabase function: {function_name}")
+
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        resp = await client.post(target_url, content=body, headers=headers)
+
+    return Response(
+        content=resp.content,
+        status_code=resp.status_code,
+        media_type=resp.headers.get("content-type", "application/json"),
+    )
+
+@api_router.api_route("/supabase-fn-stream/{function_name}", methods=["POST"])
+async def proxy_supabase_function_stream(function_name: str, request: Request):
+    """
+    Streaming proxy for Supabase Edge Functions (e.g., ai-content-generator).
+    """
+    if function_name not in ALLOWED_FUNCTIONS:
+        raise HTTPException(status_code=400, detail=f"Function '{function_name}' is not allowed")
+
+    body = await request.body()
+    auth_header = request.headers.get("Authorization", "")
+
+    headers = {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_ANON_KEY,
+    }
+    if auth_header:
+        headers["Authorization"] = auth_header
+    else:
+        headers["Authorization"] = f"Bearer {SUPABASE_ANON_KEY}"
+
+    target_url = f"{SUPABASE_URL}/functions/v1/{function_name}"
+
+    async def stream_response():
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            async with client.stream("POST", target_url, content=body, headers=headers) as resp:
+                async for chunk in resp.aiter_bytes():
+                    yield chunk
+
+    return StreamingResponse(stream_response(), media_type="text/event-stream")
 
 
 # Include the router in the main app

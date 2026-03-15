@@ -23,7 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { useWorkspace } from "@/hooks/useWorkspace";
-import { supabase } from "@/integrations/supabase/client";
+import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLanguage } from "@/i18n/LanguageContext";
 import StrategyPanel from "@/components/dashboard/StrategyPanel";
@@ -334,18 +334,10 @@ export default function Dashboard() {
     setLoading(true);
     setError(null);
     try {
-      // Ensure we have a valid user session before calling
-      const { data: sessionData } = await supabase.auth.getSession();
-      let session = sessionData?.session;
-      if (!session?.access_token) {
-        const { data: refreshed } = await supabase.auth.refreshSession();
-        session = refreshed?.session ?? null;
-      }
-      if (!session?.access_token) {
-        throw new Error("No active session. Please log in again.");
-      }
-      const { data, error: fnError } = await supabase.functions.invoke("social-analytics", {
-        body: { accountId: selectedAccount.id, platform: selectedAccount.platform, period },
+      const { data, error: fnError } = await invokeSupabaseFunction("social-analytics", {
+        accountId: selectedAccount.id,
+        platform: selectedAccount.platform,
+        period,
       });
       if (fnError) throw fnError;
       if (data?.error) throw new Error(data.error);

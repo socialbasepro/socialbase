@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
@@ -92,7 +93,7 @@ export default function Accounts() {
 
   const refreshTokens = async () => {
     setRefreshing(true);
-    const { data, error } = await supabase.functions.invoke("refresh-social-token");
+    const { data, error } = await invokeSupabaseFunction("refresh-social-token", {});
     if (error || data?.error) {
       toast({ title: t("accounts.refresh_failed"), description: error?.message || data?.error, variant: "destructive" });
     } else {

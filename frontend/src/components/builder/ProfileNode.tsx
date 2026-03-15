@@ -2,6 +2,7 @@ import { Handle, Position, NodeResizer } from "@xyflow/react";
 import { UserCircle, Trash2, ExternalLink, Pencil, Check, Loader2, BadgeCheck } from "lucide-react";
 import { memo, useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 
 type ProfilePreview = {
   avatar: string | null;
@@ -83,9 +84,9 @@ function ProfileNode({ id, data, selected }: { id: string; selected?: boolean; d
           data.onUpdate?.(id, { preview });
         }
       } else {
-        // Fallback: try Supabase edge function
-        const { data: profileData, error } = await supabase.functions.invoke("profile-preview", {
-          body: { username, platform },
+        // Fallback: try Supabase edge function via proxy
+        const { data: profileData, error } = await invokeSupabaseFunction("profile-preview", {
+          username, platform,
         });
         
         if (!error && profileData) {
@@ -98,10 +99,10 @@ function ProfileNode({ id, data, selected }: { id: string; selected?: boolean; d
     } catch (err) {
       console.error("Profile preview fetch failed:", err);
       
-      // Last resort fallback to Supabase
+      // Last resort fallback to proxy
       try {
-        const { data: profileData, error } = await supabase.functions.invoke("profile-preview", {
-          body: { username, platform },
+        const { data: profileData, error } = await invokeSupabaseFunction("profile-preview", {
+          username, platform,
         });
         
         if (!error && profileData) {

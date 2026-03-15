@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 import { useAuth } from "./useAuth";
 
 export type DriveFile = {
@@ -52,7 +53,7 @@ export function useGoogleDrivePicker() {
 
   // Load config from edge function
   useEffect(() => {
-    supabase.functions.invoke("google-drive-config").then(({ data, error }) => {
+    invokeSupabaseFunction("google-drive-config", {}).then(({ data, error }) => {
       if (!error && data) {
         setConfig(data as GoogleDriveConfig);
       }

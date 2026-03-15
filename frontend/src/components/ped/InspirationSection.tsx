@@ -10,6 +10,7 @@ import {
   Lightbulb, Film, Music, UserPlus, Loader2, Sparkles, Play, ExternalLink, Eye, Coins,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
 import { deductCredits } from "@/lib/deductCredits";
@@ -123,8 +124,7 @@ export default function InspirationSection({ recentPosts, platform = "instagram"
 
     const dashboardSnapshot = buildDashboardSnapshot(recentPosts);
 
-    const { data: result, error: fnError } = await supabase.functions.invoke("ped-inspiration", {
-      body: {
+    const { data: result, error: fnError } = await invokeSupabaseFunction("ped-inspiration", {
         recentPosts: recentPosts.slice(0, 25).map((p) => ({
           copy: p.copy,
           hashtags: p.hashtags,
@@ -149,7 +149,6 @@ export default function InspirationSection({ recentPosts, platform = "instagram"
             }
           : null,
         language,
-      },
     });
 
     if (fnError) throw fnError;

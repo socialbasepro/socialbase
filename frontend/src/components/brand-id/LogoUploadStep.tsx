@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Upload, Sparkles, Loader2, Image, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 import { useToast } from "@/hooks/use-toast";
 
 interface LogoUploadStepProps {
@@ -38,8 +39,8 @@ export function LogoUploadStep({ logoUrl, onLogoChange, brandName, industry, onE
 
       // Extract colors automatically
       setExtracting(true);
-      const { data, error: fnError } = await supabase.functions.invoke("extract-logo-colors", {
-        body: { imageUrl: urlData.publicUrl },
+      const { data, error: fnError } = await invokeSupabaseFunction("extract-logo-colors", {
+        imageUrl: urlData.publicUrl,
       });
       if (!fnError && data?.colors) {
         onExtractedColors(data.colors);
@@ -60,8 +61,8 @@ export function LogoUploadStep({ logoUrl, onLogoChange, brandName, industry, onE
     }
     setGenerating(true);
     try {
-      const { data, error } = await supabase.functions.invoke("generate-logo", {
-        body: { brandName, industry, style: logoStyle || "modern, minimal, professional" },
+      const { data, error } = await invokeSupabaseFunction("generate-logo", {
+        brandName, industry, style: logoStyle || "modern, minimal, professional",
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -69,8 +70,8 @@ export function LogoUploadStep({ logoUrl, onLogoChange, brandName, industry, onE
 
       // Extract colors from generated logo
       setExtracting(true);
-      const { data: colorsData, error: colorsErr } = await supabase.functions.invoke("extract-logo-colors", {
-        body: { imageUrl: data.logoUrl },
+      const { data: colorsData, error: colorsErr } = await invokeSupabaseFunction("extract-logo-colors", {
+        imageUrl: data.logoUrl,
       });
       if (!colorsErr && colorsData?.colors) {
         onExtractedColors(colorsData.colors);
