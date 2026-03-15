@@ -65,10 +65,29 @@ Analyze the connected GitHub repository (socialbasepro/socialbaseapp.git) and re
 - **Improved error handling**: All API calls now properly check response status, parse error bodies, and throw meaningful errors
 - **Files updated**: Auth.tsx, Collaborators.tsx, PED.tsx, Profile.tsx, Affiliates.tsx, ProfileNode.tsx
 
-## Test Results (Session 5)
-- Backend: 100% (25/25 tests passed - proxy, email, profile-preview)
-- Frontend: 100% (no console errors, no stale VITE_BACKEND_URL refs, no supabase.functions.invoke calls)
-- Test file: `/app/test_reports/iteration_7.json`
+### Session 6: Post Publishing Redesign (World-Class UI)
+- **Deleted CopyPage.tsx and MarketingPlan.tsx** as requested by user
+- **Created new CreatePostForm component** (`/app/frontend/src/components/ped/CreatePostForm.tsx`):
+  - Visual post type selector: Post Foto / Reel / Reel di Prova (pill buttons with icons/colors)
+  - **Google Drive integration**: Pick media from Google Drive via `useGoogleDrivePicker` hook
+  - **Direct media upload**: Drag & drop + file picker, uploads to Supabase Storage
+  - Media grid with thumbnails, cover indicator, remove button
+  - Inline hashtag/tag inputs (type and press space/enter to add, click to remove)
+  - Clean schedule row: date + time + optional link
+  - Collapsible "Opzioni avanzate" for audio & location
+  - Inline AI suggestions button
+- **Completely redesigned PED.tsx**:
+  - Modern platform tabs (Instagram/TikTok) with gradient colors
+  - Post cards with media thumbnails, quick approval buttons, expandable comment panel
+  - Clean empty states, trash tab, send for approval flow
+  - All data-testid attributes for testability
+- **Cleaned App.tsx**: Removed all references to deleted pages
+
+## Test Results (Session 6)
+- Backend: 100%
+- Frontend: 100% (no compilation errors, no console errors)
+- Deleted files: Verified no orphan imports
+- Test file: `/app/test_reports/iteration_8.json`
 
 ## Pending Issues
 - **P1: Auto-reload** - HMR disabled, realtime throttled. User needs to verify if issue persists.
