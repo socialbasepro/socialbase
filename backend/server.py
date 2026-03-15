@@ -5,16 +5,24 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
 from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
 import httpx
 import re
 
-
+# Load environment variables first
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
+
+# Import email service after loading env vars
+from email_service import (
+    send_welcome_email, send_confirmation_email, send_password_reset_email,
+    send_email_change_email, send_account_deleted_email, send_notification_email,
+    WelcomeEmailRequest, PasswordResetRequest, EmailChangeRequest,
+    AccountDeletedRequest, NotificationEmailRequest
+)
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
@@ -328,6 +336,88 @@ async def get_profile_preview(request: ProfilePreviewRequest):
             displayName=username,
             avatar=f"https://ui-avatars.com/api/?name={username}&background=6366f1&color=fff&size=200&bold=true"
         )
+
+
+# ─── EMAIL ENDPOINTS ───
+
+@api_router.post("/email/welcome")
+async def api_send_welcome_email(request: WelcomeEmailRequest):
+    """Send welcome email to new user"""
+    result = await send_welcome_email(
+        to=request.recipient_email,
+        full_name=request.full_name,
+        confirmation_url=request.confirmation_url
+    )
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to send email"))
+    return {"status": "success", "message": f"Welcome email sent to {request.recipient_email}"}
+
+@api_router.post("/email/confirmation")
+async def api_send_confirmation_email(recipient_email: EmailStr, confirmation_url: str):
+    """Send email confirmation link"""
+    result = await send_confirmation_email(to=recipient_email, confirmation_url=confirmation_url)
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to send email"))
+    return {"status": "success", "message": f"Confirmation email sent to {recipient_email}"}
+
+@api_router.post("/email/password-reset")
+async def api_send_password_reset_email(request: PasswordResetRequest):
+    """Send password reset email"""
+    result = await send_password_reset_email(to=request.recipient_email, reset_url=request.reset_url)
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to send email"))
+    return {"status": "success", "message": f"Password reset email sent to {request.recipient_email}"}
+
+@api_router.post("/email/email-change")
+async def api_send_email_change_email(request: EmailChangeRequest):
+    """Send email change confirmation"""
+    result = await send_email_change_email(
+        to=request.recipient_email,
+        new_email=request.new_email,
+        confirmation_url=request.confirmation_url
+    )
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to send email"))
+    return {"status": "success", "message": f"Email change confirmation sent to {request.recipient_email}"}
+
+@api_router.post("/email/account-deleted")
+async def api_send_account_deleted_email(request: AccountDeletedRequest):
+    """Send account deletion confirmation"""
+    result = await send_account_deleted_email(to=request.recipient_email, full_name=request.full_name)
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to send email"))
+    return {"status": "success", "message": f"Account deleted email sent to {request.recipient_email}"}
+
+@api_router.post("/email/notification")
+async def api_send_notification_email(request: NotificationEmailRequest):
+    """Send generic notification email"""
+    result = await send_notification_email(
+        to=request.recipient_email,
+        subject=request.subject,
+        title=request.title,
+        message=request.message,
+        action_url=request.action_url,
+        action_text=request.action_text
+    )
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to send email"))
+    return {"status": "success", "message": f"Notification email sent to {request.recipient_email}"}
+
+@api_router.post("/email/test")
+async def api_test_email(recipient_email: EmailStr):
+    """Test email configuration by sending a test email"""
+    result = await send_notification_email(
+        to=recipient_email,
+        subject="Test Email da Socialbase",
+        title="Email di Test",
+        message="Se stai leggendo questa email, il sistema di notifiche Socialbase funziona correttamente! 🎉",
+        action_url="https://socialbase.pro",
+        action_text="Vai a Socialbase"
+    )
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to send email"))
+    return {"status": "success", "message": f"Test email sent to {recipient_email}", "email_id": result.get("email_id")}
+
 
 # Include the router in the main app
 app.include_router(api_router)

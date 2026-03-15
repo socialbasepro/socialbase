@@ -1,0 +1,308 @@
+"""
+Email service for SocialBase using Resend
+Handles all transactional emails: signup, verification, password reset, etc.
+"""
+
+import os
+import asyncio
+import logging
+import resend
+from typing import Optional
+from pydantic import BaseModel, EmailStr
+
+logger = logging.getLogger(__name__)
+
+# Initialize Resend
+resend.api_key = os.environ.get("RESEND_API_KEY", "")
+SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "Socialbase <onboarding@resend.dev>")
+SITE_URL = os.environ.get("SITE_URL", "https://socialbase.pro")
+SITE_NAME = "Socialbase"
+
+# Email request models
+class EmailRequest(BaseModel):
+    recipient_email: EmailStr
+    subject: str
+    html_content: str
+
+class WelcomeEmailRequest(BaseModel):
+    recipient_email: EmailStr
+    full_name: str
+    confirmation_url: Optional[str] = None
+
+class PasswordResetRequest(BaseModel):
+    recipient_email: EmailStr
+    reset_url: str
+
+class EmailChangeRequest(BaseModel):
+    recipient_email: EmailStr
+    new_email: EmailStr
+    confirmation_url: str
+
+class AccountDeletedRequest(BaseModel):
+    recipient_email: EmailStr
+    full_name: str
+
+class NotificationEmailRequest(BaseModel):
+    recipient_email: EmailStr
+    subject: str
+    title: str
+    message: str
+    action_url: Optional[str] = None
+    action_text: Optional[str] = None
+
+
+# Base email template with dark theme matching the app
+def get_base_template(content: str, preview_text: str = "") -> str:
+    return f'''
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{SITE_NAME}</title>
+    <!--[if mso]>
+    <style type="text/css">
+        table {{border-collapse: collapse;}}
+        .button {{padding: 12px 24px !important;}}
+    </style>
+    <![endif]-->
+</head>
+<body style="margin: 0; padding: 0; background-color: #000000; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+    <div style="display: none; max-height: 0; overflow: hidden;">{preview_text}</div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #000000;">
+        <tr>
+            <td align="center" style="padding: 40px 20px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 520px; background-color: #16181C; border-radius: 16px; border: 1px solid #2F3336;">
+                    <!-- Header -->
+                    <tr>
+                        <td align="center" style="padding: 32px 32px 24px;">
+                            <img src="https://socialbase.pro/socialbase-logo.png" alt="{SITE_NAME}" width="40" height="40" style="display: block;" />
+                            <h1 style="margin: 16px 0 0; font-size: 24px; font-weight: 700; color: #F7F9F9; letter-spacing: -0.5px;">{SITE_NAME}</h1>
+                        </td>
+                    </tr>
+                    <!-- Content -->
+                    <tr>
+                        <td style="padding: 0 32px 32px;">
+                            {content}
+                        </td>
+                    </tr>
+                    <!-- Footer -->
+                    <tr>
+                        <td style="padding: 24px 32px; border-top: 1px solid #2F3336;">
+                            <p style="margin: 0; font-size: 12px; color: #71767B; text-align: center;">
+                                © 2024 {SITE_NAME}. Tutti i diritti riservati.
+                            </p>
+                            <p style="margin: 8px 0 0; font-size: 11px; color: #71767B; text-align: center;">
+                                Ricevi questa email perché sei registrato su {SITE_NAME}.
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
+'''
+
+
+def get_button_html(text: str, url: str) -> str:
+    return f'''
+    <table role="presentation" cellspacing="0" cellpadding="0" style="margin: 24px 0;">
+        <tr>
+            <td align="center" style="background-color: #1D9BF0; border-radius: 9999px;">
+                <a href="{url}" target="_blank" style="display: inline-block; padding: 14px 32px; font-size: 15px; font-weight: 600; color: #FFFFFF; text-decoration: none;">
+                    {text}
+                </a>
+            </td>
+        </tr>
+    </table>
+    '''
+
+
+# Email templates
+def get_welcome_email(full_name: str, confirmation_url: Optional[str] = None) -> str:
+    name = full_name or "Utente"
+    button = get_button_html("Conferma Email", confirmation_url) if confirmation_url else ""
+    confirm_text = f'''
+        <p style="margin: 0 0 8px; font-size: 15px; color: #F7F9F9; line-height: 1.6;">
+            Per completare la registrazione, conferma il tuo indirizzo email cliccando il pulsante qui sotto:
+        </p>
+        {button}
+    ''' if confirmation_url else ""
+    
+    content = f'''
+        <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #F7F9F9;">
+            Benvenuto su {SITE_NAME}, {name}! 🎉
+        </h2>
+        <p style="margin: 0 0 16px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            Siamo entusiasti di averti con noi! {SITE_NAME} ti aiuterà a gestire i tuoi social media come un vero professionista.
+        </p>
+        {confirm_text}
+        <p style="margin: 24px 0 0; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            Ecco cosa puoi fare subito:
+        </p>
+        <ul style="margin: 12px 0; padding-left: 20px; color: #E7E9EA; font-size: 14px; line-height: 1.8;">
+            <li>Collega i tuoi account social (TikTok, Instagram, YouTube)</li>
+            <li>Crea il tuo primo progetto brand</li>
+            <li>Pianifica i tuoi contenuti con il PED</li>
+            <li>Analizza le tue performance con la Dashboard</li>
+        </ul>
+        <p style="margin: 16px 0 0; font-size: 14px; color: #71767B;">
+            Se non hai creato tu questo account, puoi ignorare questa email.
+        </p>
+    '''
+    return get_base_template(content, f"Benvenuto su {SITE_NAME}!")
+
+
+def get_email_confirmation(confirmation_url: str) -> str:
+    button = get_button_html("Conferma Email", confirmation_url)
+    content = f'''
+        <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #F7F9F9;">
+            Conferma il tuo indirizzo email
+        </h2>
+        <p style="margin: 0 0 8px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            Clicca il pulsante qui sotto per confermare il tuo indirizzo email e completare la registrazione:
+        </p>
+        {button}
+        <p style="margin: 0; font-size: 13px; color: #71767B; line-height: 1.6;">
+            Oppure copia e incolla questo link nel tuo browser:<br/>
+            <a href="{confirmation_url}" style="color: #1D9BF0; word-break: break-all;">{confirmation_url}</a>
+        </p>
+        <p style="margin: 24px 0 0; font-size: 14px; color: #71767B;">
+            Se non hai richiesto questa email, puoi ignorarla in sicurezza.
+        </p>
+    '''
+    return get_base_template(content, "Conferma il tuo indirizzo email")
+
+
+def get_password_reset_email(reset_url: str) -> str:
+    button = get_button_html("Reimposta Password", reset_url)
+    content = f'''
+        <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #F7F9F9;">
+            Reimposta la tua password
+        </h2>
+        <p style="margin: 0 0 8px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            Hai richiesto di reimpostare la password del tuo account {SITE_NAME}. Clicca il pulsante qui sotto per procedere:
+        </p>
+        {button}
+        <p style="margin: 0; font-size: 13px; color: #71767B; line-height: 1.6;">
+            Oppure copia e incolla questo link nel tuo browser:<br/>
+            <a href="{reset_url}" style="color: #1D9BF0; word-break: break-all;">{reset_url}</a>
+        </p>
+        <p style="margin: 24px 0 0; font-size: 14px; color: #71767B;">
+            Questo link scadrà tra 1 ora. Se non hai richiesto il reset della password, ignora questa email.
+        </p>
+    '''
+    return get_base_template(content, "Reimposta la tua password")
+
+
+def get_email_change_email(new_email: str, confirmation_url: str) -> str:
+    button = get_button_html("Conferma Nuovo Indirizzo", confirmation_url)
+    content = f'''
+        <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #F7F9F9;">
+            Conferma il cambio email
+        </h2>
+        <p style="margin: 0 0 8px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            Hai richiesto di cambiare il tuo indirizzo email in:
+        </p>
+        <p style="margin: 0 0 16px; padding: 12px 16px; background-color: #202327; border-radius: 8px; font-size: 15px; color: #1D9BF0; font-weight: 500;">
+            {new_email}
+        </p>
+        <p style="margin: 0 0 8px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            Clicca il pulsante qui sotto per confermare il cambio:
+        </p>
+        {button}
+        <p style="margin: 24px 0 0; font-size: 14px; color: #71767B;">
+            Se non hai richiesto questo cambio, contattaci immediatamente.
+        </p>
+    '''
+    return get_base_template(content, "Conferma il cambio email")
+
+
+def get_account_deleted_email(full_name: str) -> str:
+    name = full_name or "Utente"
+    content = f'''
+        <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #F7F9F9;">
+            Account eliminato
+        </h2>
+        <p style="margin: 0 0 16px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            Ciao {name}, confermiamo che il tuo account {SITE_NAME} è stato eliminato con successo.
+        </p>
+        <p style="margin: 0 0 16px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            Tutti i tuoi dati sono stati rimossi dai nostri sistemi. Ci dispiace vederti andare!
+        </p>
+        <p style="margin: 0; font-size: 14px; color: #71767B;">
+            Se desideri tornare in futuro, sarai sempre il benvenuto. Grazie per aver usato {SITE_NAME}.
+        </p>
+    '''
+    return get_base_template(content, "Il tuo account è stato eliminato")
+
+
+def get_notification_email(title: str, message: str, action_url: Optional[str] = None, action_text: Optional[str] = None) -> str:
+    button = get_button_html(action_text or "Vai a Socialbase", action_url) if action_url else ""
+    content = f'''
+        <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #F7F9F9;">
+            {title}
+        </h2>
+        <p style="margin: 0 0 16px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            {message}
+        </p>
+        {button}
+    '''
+    return get_base_template(content, title)
+
+
+# Send email function (async, non-blocking)
+async def send_email(to: str, subject: str, html: str) -> dict:
+    """Send email using Resend API"""
+    if not resend.api_key:
+        logger.error("RESEND_API_KEY not configured")
+        return {"success": False, "error": "Email service not configured"}
+    
+    params = {
+        "from": SENDER_EMAIL,
+        "to": [to],
+        "subject": subject,
+        "html": html
+    }
+    
+    try:
+        # Run sync SDK in thread to keep FastAPI non-blocking
+        email_response = await asyncio.to_thread(resend.Emails.send, params)
+        logger.info(f"Email sent to {to}: {subject}")
+        return {"success": True, "email_id": email_response.get("id")}
+    except Exception as e:
+        logger.error(f"Failed to send email to {to}: {str(e)}")
+        return {"success": False, "error": str(e)}
+
+
+# Convenience functions for specific email types
+async def send_welcome_email(to: str, full_name: str, confirmation_url: Optional[str] = None) -> dict:
+    html = get_welcome_email(full_name, confirmation_url)
+    subject = f"Benvenuto su {SITE_NAME}! 🎉"
+    return await send_email(to, subject, html)
+
+async def send_confirmation_email(to: str, confirmation_url: str) -> dict:
+    html = get_email_confirmation(confirmation_url)
+    subject = "Conferma il tuo indirizzo email"
+    return await send_email(to, subject, html)
+
+async def send_password_reset_email(to: str, reset_url: str) -> dict:
+    html = get_password_reset_email(reset_url)
+    subject = "Reimposta la tua password"
+    return await send_email(to, subject, html)
+
+async def send_email_change_email(to: str, new_email: str, confirmation_url: str) -> dict:
+    html = get_email_change_email(new_email, confirmation_url)
+    subject = "Conferma il cambio email"
+    return await send_email(to, subject, html)
+
+async def send_account_deleted_email(to: str, full_name: str) -> dict:
+    html = get_account_deleted_email(full_name)
+    subject = "Il tuo account è stato eliminato"
+    return await send_email(to, subject, html)
+
+async def send_notification_email(to: str, subject: str, title: str, message: str, action_url: Optional[str] = None, action_text: Optional[str] = None) -> dict:
+    html = get_notification_email(title, message, action_url, action_text)
+    return await send_email(to, subject, html)
