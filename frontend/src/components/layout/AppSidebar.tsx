@@ -1,8 +1,8 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { 
-  LayoutDashboard, Layers, ListChecks, Target,
-  Coins, ChevronLeft, FolderKanban, LogOut, Link2, UserCircle, Users, X,
-  Info, ClipboardList
+  BarChart3, PenTool, CalendarCheck, Crosshair,
+  Wallet, ChevronLeft, Briefcase, LogOut, Globe, UserCircle, UsersRound, X,
+  Info, KanbanSquare
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
@@ -16,15 +16,15 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import type { TranslationKey } from "@/i18n/translations";
 
 const allNavItems: { labelKey: TranslationKey; icon: typeof UserCircle; path: string; pageKey?: string }[] = [
-  { labelKey: "nav.accounts", icon: Link2, path: "/accounts", pageKey: "accounts" },
-  { labelKey: "nav.dashboard", icon: LayoutDashboard, path: "/dashboard", pageKey: "dashboard" },
+  { labelKey: "nav.accounts", icon: Globe, path: "/accounts", pageKey: "accounts" },
+  { labelKey: "nav.dashboard", icon: BarChart3, path: "/dashboard", pageKey: "dashboard" },
   
-  { labelKey: "nav.brand_id", icon: Target, path: "/brand-id", pageKey: "brand-id" },
-  { labelKey: "nav.builder", icon: Layers, path: "/builder", pageKey: "builder" },
-  { labelKey: "nav.ped", icon: ListChecks, path: "/ped", pageKey: "ped" },
-  { labelKey: "nav.brand_project", icon: FolderKanban, path: "/brand-project", pageKey: "brand-project" },
-  { labelKey: "nav.workflow" as TranslationKey, icon: ClipboardList, path: "/workflow", pageKey: "workflow" },
-  { labelKey: "nav.collaborators", icon: Users, path: "/collaborators", pageKey: "collaborators" },
+  { labelKey: "nav.brand_id", icon: Crosshair, path: "/brand-id", pageKey: "brand-id" },
+  { labelKey: "nav.builder", icon: PenTool, path: "/builder", pageKey: "builder" },
+  { labelKey: "nav.ped", icon: CalendarCheck, path: "/ped", pageKey: "ped" },
+  { labelKey: "nav.brand_project", icon: Briefcase, path: "/brand-project", pageKey: "brand-project" },
+  { labelKey: "nav.workflow" as TranslationKey, icon: KanbanSquare, path: "/workflow", pageKey: "workflow" },
+  { labelKey: "nav.collaborators", icon: UsersRound, path: "/collaborators", pageKey: "collaborators" },
 ];
 
 export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean; onMobileClose?: () => void }) {
@@ -197,7 +197,7 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
             collapsed && !isMobile && "justify-center px-0"
           )}
         >
-          <Coins className="w-5 h-5 shrink-0" />
+          <Wallet className="w-5 h-5 shrink-0" />
           {(!collapsed || isMobile) && <span>{t("nav.credits")}</span>}
         </NavLink>
         

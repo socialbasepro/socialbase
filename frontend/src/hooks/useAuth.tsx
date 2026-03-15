@@ -26,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateSession = useCallback((newSession: Session | null) => {
     const newToken = newSession?.access_token ?? null;
     // Only update state if the token actually changed – prevents re-render loops
+    // on every Supabase token refresh (every ~30-60min)
     if (newToken !== lastTokenRef.current) {
       lastTokenRef.current = newToken;
       setSession(newSession);
@@ -47,10 +48,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, [updateSession]);
 
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     lastTokenRef.current = null;
     await supabase.auth.signOut();
-  };
+    setSession(null);
+  }, []);
 
   return (
     <AuthContext.Provider value={{ session, user: session?.user ?? null, loading, signOut }}>

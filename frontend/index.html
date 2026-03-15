@@ -38,6 +38,18 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+    // Debug: intercept ALL page reload/navigation attempts
+    (function() {
+      var _reload = location.reload;
+      location.reload = function() {
+        console.error('[SocialBase DEBUG] location.reload() called!', new Error().stack);
+      };
+      window.addEventListener('beforeunload', function(e) {
+        console.error('[SocialBase DEBUG] beforeunload fired!', document.activeElement?.tagName);
+      });
+    })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

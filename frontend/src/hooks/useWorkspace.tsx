@@ -81,7 +81,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         console.error("Errore bootstrap membership:", membershipInsertError.message);
       }
     }
-  }, [user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   const bootstrapWorkspace = useCallback(async (): Promise<Workspace | null> => {
     if (!user) return null;
@@ -106,7 +107,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
     await ensureOwnerMembership(workspace.id);
     return workspace;
-  }, [user, ensureOwnerMembership]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, ensureOwnerMembership]);
 
   // Load workspaces once auth is ready
   useEffect(() => {
@@ -114,7 +116,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     if (!user) { setLoading(false); return; }
     let cancelled = false;
     const load = async () => {
-      setLoading(true);
+      // Only show loading state on first load, not on token refresh
+      if (workspaces.length === 0) setLoading(true);
       const { data, error } = await supabase
         .from("workspaces").select("*").order("created_at", { ascending: true });
       if (cancelled) return;
@@ -131,7 +134,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     };
     load();
     return () => { cancelled = true; };
-  }, [user, authLoading, bootstrapWorkspace]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, authLoading, bootstrapWorkspace]);
 
   // Load clients when workspace changes
   useEffect(() => {
@@ -157,7 +161,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [currentWorkspace, user, ensureOwnerMembership]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentWorkspace?.id, user?.id, ensureOwnerMembership]);
 
   // Load social accounts only for selected brand
   useEffect(() => {
@@ -185,7 +190,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [currentWorkspace, selectedClient]);
+  }, [currentWorkspace?.id, selectedClient?.id]);
 
   const refetchAccounts = useCallback(async () => {
     if (!currentWorkspace || !selectedClient) {

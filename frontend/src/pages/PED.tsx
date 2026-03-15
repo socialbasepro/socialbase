@@ -345,7 +345,13 @@ export default function PED() {
               </div>
             )}
             <Button
-              onClick={() => { setShowForm(!showForm); setEditingId(null); setEditingData(undefined); }}
+              onClick={() => {
+                if (!selectedClient) {
+                  toast({ title: "Seleziona un brand", description: "Devi selezionare un brand dal menu in alto prima di creare un post.", variant: "destructive" });
+                  return;
+                }
+                setShowForm(!showForm); setEditingId(null); setEditingData(undefined);
+              }}
               className="gap-2 rounded-full px-5"
               data-testid="new-post-btn"
             >
