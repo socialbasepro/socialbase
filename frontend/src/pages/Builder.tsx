@@ -569,53 +569,191 @@ function BuilderInner() {
   }));
 
   const buildCanvasContext = () => {
-    // Build a map of node id -> readable description for connections
-    const nodeLabel = (n: any): { id: string; type: string; label: string; data: any } => {
+    // Build rich context for AI analysis
+    const nodeLabel = (n: any): { id: string; type: string; label: string; data: any; position: { x: number; y: number } } => {
+      const baseInfo = { id: n.id, position: { x: Math.round(n.position?.x || 0), y: Math.round(n.position?.y || 0) } };
+      
       switch (n.type) {
-        case "linkNode":
-          return { id: n.id, type: "link", label: `Link: ${n.data.url || "senza URL"}`, data: { url: n.data.url, platform: n.data.platform } };
+        case "linkNode": {
+          const platform = n.data.platform || "web";
+          const url = n.data.url || "";
+          return { 
+            ...baseInfo, 
+            type: "link", 
+            label: `Link ${platform}: ${url}`, 
+            data: { 
+              url, 
+              platform,
+              preview: n.data.preview || null,
+              // Se è un video TikTok/YouTube, includi più contesto
+              isVideo: url.includes("tiktok.com") || url.includes("youtube.com") || url.includes("instagram.com/reel"),
+            } 
+          };
+        }
         case "textNode":
-          return { id: n.id, type: "testo", label: `Testo: "${(n.data.text || "").slice(0, 80)}"`, data: { text: n.data.text } };
-        case "profileNode":
-          return { id: n.id, type: "profilo", label: `Profilo: @${n.data.username} (${n.data.platform})`, data: { username: n.data.username, platform: n.data.platform, bio: n.data.bio, followers: n.data.followers, posts: n.data.posts } };
-        case "accountNode":
-          return { id: n.id, type: "account", label: `Account: @${n.data.username} (${n.data.platform})`, data: {
-            username: n.data.username, platform: n.data.platform, displayName: n.data.displayName,
-            analytics: n.data.analytics ? {
-              followers: n.data.analytics.profile?.followers_count || n.data.analytics.profile?.follower_count,
-              platform: n.data.analytics.platform,
-              insights: n.data.analytics.insights?.map((i: any) => ({ name: i.name, value: i.total_value?.value ?? i.values?.reduce((s: number, v: any) => s + (v.value || 0), 0) })),
-            } : null,
-          }};
+          return { 
+            ...baseInfo, 
+            type: "nota", 
+            label: `Nota: "${(n.data.text || "").slice(0, 100)}${(n.data.text?.length > 100) ? '...' : ''}"`, 
+            data: { 
+              text: n.data.text,
+              fullText: n.data.text,
+            } 
+          };
+        case "profileNode": {
+          const preview = n.data.preview || {};
+          return { 
+            ...baseInfo, 
+            type: "profilo_competitor", 
+            label: `Competitor: @${n.data.username} (${n.data.platform})`, 
+            data: { 
+              username: n.data.username, 
+              platform: n.data.platform, 
+              displayName: preview.displayName || n.data.username,
+              bio: preview.bio || n.data.bio || null,
+              followers: preview.followers || n.data.followers || null,
+              following: preview.following || null,
+              posts: preview.posts || n.data.posts || null,
+              likes: preview.likes || null,
+              verified: preview.verified || false,
+              avatar: preview.avatar || n.data.avatarUrl || null,
+            } 
+          };
+        }
+        case "accountNode": {
+          const analytics = n.data.analytics || {};
+          const profile = analytics.profile || {};
+          const insights = analytics.insights || [];
+          
+          // Estrai metriche chiave
+          const getInsightValue = (name: string) => {
+            const metric = insights.find((i: any) => i.name === name);
+            if (!metric) return null;
+            if (metric.total_value?.value !== undefined) return metric.total_value.value;
+            if (metric.values) return metric.values.reduce((s: number, v: any) => s + (v.value || 0), 0);
+            return null;
+          };
+          
+          return { 
+            ...baseInfo, 
+            type: "account_connesso", 
+            label: `Il MIO Account: @${n.data.username} (${n.data.platform})`, 
+            data: {
+              username: n.data.username, 
+              platform: n.data.platform, 
+              displayName: n.data.displayName || profile.name || n.data.username,
+              isMyAccount: true, // Differenzia dall'account competitor
+              followers: profile.followers_count || profile.follower_count || null,
+              following: profile.follows_count || profile.following_count || null,
+              posts: profile.media_count || null,
+              // Metriche Instagram
+              reach: getInsightValue("reach"),
+              impressions: getInsightValue("impressions"),
+              totalInteractions: getInsightValue("total_interactions"),
+              profileViews: getInsightValue("profile_views"),
+              websiteClicks: getInsightValue("website_clicks"),
+              // Metriche TikTok
+              likes: profile.likes_count || analytics.aggregates?.totalLikes || null,
+              videoViews: analytics.aggregates?.totalViews || null,
+              // Engagement rate calcolato
+              engagementRate: profile.followers_count > 0 
+                ? ((getInsightValue("total_interactions") || 0) / profile.followers_count * 100).toFixed(2) + "%"
+                : null,
+            }
+          };
+        }
+        case "dashboardNode": {
+          const analytics = n.data.analytics || {};
+          const profile = analytics.profile || {};
+          return {
+            ...baseInfo,
+            type: "dashboard_analytics",
+            label: `Dashboard: @${n.data.username} (${n.data.platform}) - ${n.data.period}`,
+            data: {
+              username: n.data.username,
+              platform: n.data.platform,
+              period: n.data.period,
+              followers: profile.followers_count || profile.follower_count,
+              analytics: analytics,
+            }
+          };
+        }
         case "brandProjectNode":
-          return { id: n.id, type: "progetto", label: `Progetto: ${n.data.title}`, data: { title: n.data.title, type: n.data.projectType, aiResults: n.data.aiResults } };
+          return { 
+            ...baseInfo, 
+            type: "progetto_brand", 
+            label: `Progetto: ${n.data.title}`, 
+            data: { 
+              title: n.data.title, 
+              type: n.data.projectType, 
+              aiResults: n.data.aiResults,
+              createdAt: n.data.createdAt,
+            } 
+          };
         case "imageNode":
-          return { id: n.id, type: "immagine", label: `Immagine`, data: { src: n.data.src } };
+          return { 
+            ...baseInfo, 
+            type: "immagine", 
+            label: `Immagine`, 
+            data: { src: n.data.src } 
+          };
         default:
-          return { id: n.id, type: n.type || "sconosciuto", label: `Elemento ${n.id}`, data: n.data };
+          return { ...baseInfo, type: n.type || "altro", label: `Elemento: ${n.type}`, data: n.data };
       }
     };
 
     const contentNodes = nodes.filter((n) => n.type !== "groupNode");
     const elementi = contentNodes.map(nodeLabel);
 
-    // Build connections with readable descriptions
+    // Build connections with semantic meaning
     const collegamenti = edges.map((e) => {
       const sourceNode = nodes.find((n) => n.id === e.source);
       const targetNode = nodes.find((n) => n.id === e.target);
       if (!sourceNode || !targetNode) return null;
       const s = nodeLabel(sourceNode);
       const t = nodeLabel(targetNode);
+      
+      // Genera significato semantico basato sui tipi di nodo
+      let significato = "";
+      if (s.type === "profilo_competitor" && t.type === "account_connesso") {
+        significato = "CONFRONTO: L'utente vuole confrontare il competitor con il proprio account. Analizza differenze in follower, engagement, contenuti.";
+      } else if (s.type === "profilo_competitor" && t.type === "profilo_competitor") {
+        significato = "BENCHMARK COMPETITOR: L'utente sta confrontando due competitor. Identifica chi performa meglio e perché.";
+      } else if (s.type === "link" && t.type.includes("profilo")) {
+        significato = "CONTENUTO -> PROFILO: L'utente collega un contenuto specifico a un profilo. Analizza se quel contenuto è un buon esempio da studiare.";
+      } else if (s.type === "nota" && t.type.includes("profilo")) {
+        significato = "ANNOTAZIONE: L'utente ha aggiunto una nota su questo profilo. Considera questa nota nel contesto dell'analisi.";
+      } else if (s.type === "nota" && t.type === "link") {
+        significato = "ANNOTAZIONE CONTENUTO: L'utente annota qualcosa su questo contenuto. Usa questa nota per contestualizzare l'analisi.";
+      } else {
+        significato = `RELAZIONE: "${s.label}" collegato a "${t.label}". Analizza il motivo di questa connessione.`;
+      }
+      
       return {
-        da: s.label,
-        a: t.label,
-        significato: `L'utente ha collegato "${s.label}" a "${t.label}". Analizza questa relazione.`,
+        from: { id: s.id, type: s.type, label: s.label },
+        to: { id: t.id, type: t.type, label: t.label },
+        significato,
         source_data: s.data,
         target_data: t.data,
       };
     }).filter(Boolean);
 
-    return { elementi, collegamenti };
+    // Aggiungi statistiche generali del canvas
+    const canvasStats = {
+      totale_elementi: elementi.length,
+      totale_collegamenti: collegamenti.length,
+      profili_competitor: elementi.filter(e => e.type === "profilo_competitor").length,
+      account_propri: elementi.filter(e => e.type === "account_connesso").length,
+      link_contenuti: elementi.filter(e => e.type === "link").length,
+      note: elementi.filter(e => e.type === "nota").length,
+    };
+
+    return { 
+      elementi, 
+      collegamenti,
+      statistiche_canvas: canvasStats,
+      istruzioni_ai: "ANALIZZA ATTENTAMENTE: 1) I dati numerici reali (follower, like, engagement), 2) I collegamenti tra elementi e il loro significato semantico, 3) Le note dell'utente. Fornisci insight SPECIFICI e ACTIONABLE basati SOLO su questi dati."
+    };
   };
 
   const canvasContextString = nodes.length > 0 ? JSON.stringify(buildCanvasContext()) : "";

@@ -46,21 +46,39 @@ export function NotificationBell() {
     fetchNotifications();
   }, [user]);
 
-  // Realtime subscription
+  // Realtime subscription disabled to prevent auto-reload issues
+  // TODO: Re-enable when realtime is stable
+  /*
   useEffect(() => {
     if (!user) return;
-    const channel = supabase
-      .channel("notifications-bell")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
-        (payload) => {
-          setNotifications((prev) => [payload.new as Notification, ...prev]);
-        }
-      )
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    
+    try {
+      channel = supabase
+        .channel("notifications-bell")
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
+          (payload) => {
+            setNotifications((prev) => [payload.new as Notification, ...prev]);
+          }
+        )
+        .subscribe((status) => {
+          if (status === "CHANNEL_ERROR") {
+            console.warn("Notification channel error, will retry on next mount");
+          }
+        });
+    } catch (err) {
+      console.warn("Failed to subscribe to notifications:", err);
+    }
+    
+    return () => { 
+      if (channel) {
+        supabase.removeChannel(channel).catch(() => {}); 
+      }
+    };
   }, [user]);
+  */
 
   const markAllRead = async () => {
     if (!user) return;

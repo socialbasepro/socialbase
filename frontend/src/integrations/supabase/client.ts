@@ -13,5 +13,17 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     storage: localStorage,
     persistSession: true,
     autoRefreshToken: true,
-  }
+    detectSessionInUrl: true,
+    flowType: 'pkce',
+  },
+  realtime: {
+    params: {
+      eventsPerSecond: 2, // Limit realtime events to prevent issues
+    },
+  },
+  global: {
+    headers: {
+      'x-application-name': 'socialbase',
+    },
+  },
 });

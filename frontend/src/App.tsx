@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { LanguageProvider } from "@/i18n/LanguageContext";
 import { WorkspaceProvider } from "@/hooks/useWorkspace";
 import { AppLayout } from "@/components/layout/AppLayout";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import Landing from "./pages/Landing";
 import Dashboard from "./pages/Dashboard";
 import Builder from "./pages/Builder";
@@ -26,7 +27,15 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import NotFound from "./pages/NotFound";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false, // Prevent refetch that might cause re-renders
+      staleTime: 30000, // Cache data for 30 seconds
+    },
+  },
+});
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth();
@@ -49,40 +58,42 @@ function LandingRoute() {
 }
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <AuthProvider>
-        <LanguageProvider>
-          <BrowserRouter>
-            <Routes>
-              <Route path="/" element={<LandingRoute />} />
-              <Route path="/auth" element={<AuthRoute />} />
-              <Route path="/privacy" element={<PrivacyPolicy />} />
-              <Route path="/terms" element={<TermsOfService />} />
-              <Route element={<ProtectedRoute><WorkspaceProvider><AppLayout /></WorkspaceProvider></ProtectedRoute>}>
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/builder" element={<Builder />} />
-                <Route path="/brand-project" element={<BrandProject />} />
-                <Route path="/ped" element={<PED />} />
-                <Route path="/brand-id" element={<BrandID />} />
-                {/* marketing-plan route removed */}
-                <Route path="/credits" element={<Credits />} />
-                <Route path="/accounts" element={<Accounts />} />
-                <Route path="/collaborators" element={<Collaborators />} />
-                <Route path="/affiliates" element={<Affiliates />} />
-                <Route path="/workflow" element={<Workflow />} />
-                
-              </Route>
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </BrowserRouter>
-        </LanguageProvider>
-      </AuthProvider>
-    </TooltipProvider>
-  </QueryClientProvider>
+  <ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <AuthProvider>
+          <LanguageProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route path="/" element={<LandingRoute />} />
+                <Route path="/auth" element={<AuthRoute />} />
+                <Route path="/privacy" element={<PrivacyPolicy />} />
+                <Route path="/terms" element={<TermsOfService />} />
+                <Route element={<ProtectedRoute><WorkspaceProvider><AppLayout /></WorkspaceProvider></ProtectedRoute>}>
+                  <Route path="/profile" element={<Profile />} />
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/builder" element={<ErrorBoundary><Builder /></ErrorBoundary>} />
+                  <Route path="/brand-project" element={<BrandProject />} />
+                  <Route path="/ped" element={<PED />} />
+                  <Route path="/brand-id" element={<BrandID />} />
+                  {/* marketing-plan route removed */}
+                  <Route path="/credits" element={<Credits />} />
+                  <Route path="/accounts" element={<Accounts />} />
+                  <Route path="/collaborators" element={<Collaborators />} />
+                  <Route path="/affiliates" element={<Affiliates />} />
+                  <Route path="/workflow" element={<Workflow />} />
+                  
+                </Route>
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </BrowserRouter>
+          </LanguageProvider>
+        </AuthProvider>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </ErrorBoundary>
 );
 
 export default App;

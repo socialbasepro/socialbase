@@ -8,9 +8,10 @@ export default defineConfig(({ mode }) => ({
     host: "0.0.0.0",
     port: 3000,
     allowedHosts: true,
-    hmr: {
-      overlay: false,
-      clientPort: 443,
+    // Disable HMR completely to prevent auto-reload issues
+    hmr: false,
+    watch: {
+      usePolling: false,
     },
   },
   plugins: [react()].filter(Boolean),
