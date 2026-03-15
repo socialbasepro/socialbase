@@ -15,7 +15,6 @@ import BrandProject from "./pages/BrandProject";
 import Profile from "./pages/Profile";
 import PED from "./pages/PED";
 import BrandID from "./pages/BrandID";
-// MarketingPlan removed
 import Credits from "./pages/Credits";
 import Accounts from "./pages/Accounts";
 import Collaborators from "./pages/Collaborators";
@@ -78,7 +77,6 @@ const App = () => (
                   <Route path="/brand-project" element={<BrandProject />} />
                   <Route path="/ped" element={<PED />} />
                   <Route path="/brand-id" element={<BrandID />} />
-                  {/* marketing-plan route removed */}
                   <Route path="/credits" element={<Credits />} />
                   <Route path="/accounts" element={<Accounts />} />
                   <Route path="/collaborators" element={<Collaborators />} />
