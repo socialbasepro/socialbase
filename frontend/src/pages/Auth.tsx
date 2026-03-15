@@ -83,6 +83,30 @@ export default function Auth() {
               referred_email: email,
               status: "registered",
             });
+            
+            // Notify affiliate about new referral
+            try {
+              // Get affiliate's email
+              const { data: affiliateUser } = await supabase
+                .from("profiles")
+                .select("email")
+                .eq("id", codeData.user_id)
+                .maybeSingle();
+              
+              if (affiliateUser?.email) {
+                await fetch(`${backendUrl}/api/email/affiliate-referral`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    recipient_email: affiliateUser.email,
+                    referred_email: email,
+                    referral_status: "registered"
+                  })
+                });
+              }
+            } catch (e) {
+              console.log('Affiliate referral email failed', e);
+            }
           }
           localStorage.removeItem("sb_ref");
         }

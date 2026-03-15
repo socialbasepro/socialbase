@@ -399,8 +399,16 @@ export default function PED() {
 
       const pedUrl = `${window.location.origin}/ped`;
 
-      await supabase.functions.invoke("send-ped-notification", {
-        body: { emails, brandName: selectedClient.name, pedUrl },
+      // Send PED notification via our backend
+      const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
+      await fetch(`${backendUrl}/api/email/ped-notification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          emails: emails,
+          brand_name: selectedClient.name,
+          ped_url: pedUrl
+        })
       });
 
       toast({ title: t("ped.notification_sent") });

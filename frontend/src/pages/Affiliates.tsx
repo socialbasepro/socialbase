@@ -170,6 +170,21 @@ export default function Affiliates() {
     if (error) {
       toast({ title: t("Errore", "Error"), description: error.message, variant: "destructive" });
     } else {
+      // Send payout request confirmation email
+      try {
+        const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
+        await fetch(`${backendUrl}/api/email/affiliate-payout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            recipient_email: user.email,
+            amount: availableBalance,
+            status: "requested",
+            paypal_email: paypalEmail
+          })
+        });
+      } catch (e) { console.log('Payout email failed', e); }
+      
       toast({ title: t("Richiesta inviata!", "Payout requested!") });
       const { data: pays } = await supabase
         .from("affiliate_payouts")

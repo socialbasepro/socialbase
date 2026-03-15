@@ -20,8 +20,13 @@ load_dotenv(ROOT_DIR / '.env')
 from email_service import (
     send_welcome_email, send_confirmation_email, send_password_reset_email,
     send_email_change_email, send_account_deleted_email, send_notification_email,
+    send_collaborator_invite_email, send_ped_notification_emails,
+    send_affiliate_payout_requested_email, send_affiliate_payout_paid_email,
+    send_affiliate_new_referral_email,
     WelcomeEmailRequest, PasswordResetRequest, EmailChangeRequest,
-    AccountDeletedRequest, NotificationEmailRequest
+    AccountDeletedRequest, NotificationEmailRequest,
+    CollaboratorInviteRequest, PEDNotificationRequest,
+    AffiliatePayoutRequest, AffiliateNewReferralRequest
 )
 
 # MongoDB connection
@@ -417,6 +422,75 @@ async def api_test_email(recipient_email: EmailStr):
     if not result.get("success"):
         raise HTTPException(status_code=500, detail=result.get("error", "Failed to send email"))
     return {"status": "success", "message": f"Test email sent to {recipient_email}", "email_id": result.get("email_id")}
+
+
+# ─── COLLABORATOR EMAIL ENDPOINTS ───
+
+@api_router.post("/email/collaborator-invite")
+async def api_send_collaborator_invite(request: CollaboratorInviteRequest):
+    """Send collaborator invitation email"""
+    result = await send_collaborator_invite_email(
+        to=request.recipient_email,
+        brand_name=request.brand_name,
+        role=request.role,
+        inviter_name=request.inviter_name,
+        app_url=request.app_url
+    )
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to send email"))
+    return {"status": "success", "message": f"Invitation sent to {request.recipient_email}"}
+
+
+# ─── PED EMAIL ENDPOINTS ───
+
+@api_router.post("/email/ped-notification")
+async def api_send_ped_notification(request: PEDNotificationRequest):
+    """Send PED notification to multiple emails"""
+    result = await send_ped_notification_emails(
+        emails=request.emails,
+        brand_name=request.brand_name,
+        ped_url=request.ped_url
+    )
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to send emails"))
+    return {"status": "success", "message": f"PED notification sent to {len(request.emails)} recipients", "details": result.get("results")}
+
+
+# ─── AFFILIATE EMAIL ENDPOINTS ───
+
+@api_router.post("/email/affiliate-payout")
+async def api_send_affiliate_payout(request: AffiliatePayoutRequest):
+    """Send affiliate payout notification"""
+    if request.status == "requested":
+        result = await send_affiliate_payout_requested_email(
+            to=request.recipient_email,
+            amount=request.amount,
+            paypal_email=request.paypal_email or ""
+        )
+    elif request.status == "paid":
+        result = await send_affiliate_payout_paid_email(
+            to=request.recipient_email,
+            amount=request.amount
+        )
+    else:
+        raise HTTPException(status_code=400, detail=f"Invalid status: {request.status}")
+    
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to send email"))
+    return {"status": "success", "message": f"Payout {request.status} email sent to {request.recipient_email}"}
+
+
+@api_router.post("/email/affiliate-referral")
+async def api_send_affiliate_referral(request: AffiliateNewReferralRequest):
+    """Send new referral notification to affiliate"""
+    result = await send_affiliate_new_referral_email(
+        to=request.recipient_email,
+        referred_email=request.referred_email,
+        status=request.referral_status
+    )
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to send email"))
+    return {"status": "success", "message": f"Referral notification sent to {request.recipient_email}"}
 
 
 # Include the router in the main app

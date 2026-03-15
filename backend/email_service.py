@@ -50,6 +50,31 @@ class NotificationEmailRequest(BaseModel):
     action_url: Optional[str] = None
     action_text: Optional[str] = None
 
+# New models for Collaborators and Affiliates
+class CollaboratorInviteRequest(BaseModel):
+    recipient_email: EmailStr
+    brand_name: str
+    role: str
+    inviter_name: Optional[str] = None
+    app_url: Optional[str] = None
+
+class PEDNotificationRequest(BaseModel):
+    emails: list[EmailStr]
+    brand_name: str
+    ped_url: str
+
+class AffiliatePayoutRequest(BaseModel):
+    recipient_email: EmailStr
+    amount: float
+    status: str  # "requested", "approved", "paid"
+    paypal_email: Optional[str] = None
+
+class AffiliateNewReferralRequest(BaseModel):
+    recipient_email: EmailStr
+    referred_email: str
+    referral_status: str  # "registered", "converted"
+    action_text: Optional[str] = None
+
 
 # Base email template with dark theme matching the app
 def get_base_template(content: str, preview_text: str = "") -> str:
@@ -253,6 +278,137 @@ def get_notification_email(title: str, message: str, action_url: Optional[str] =
     return get_base_template(content, title)
 
 
+# ─── COLLABORATOR EMAIL TEMPLATES ───
+
+def get_collaborator_invite_email(brand_name: str, role: str, inviter_name: Optional[str], app_url: str) -> str:
+    role_label = "modificare i contenuti" if role == "editor" else "visualizzare i contenuti"
+    inviter_text = f"<strong>{inviter_name}</strong> ti ha invitato" if inviter_name else "Sei stato invitato"
+    button = get_button_html("Accedi a Socialbase", f"{app_url}/auth")
+    
+    content = f'''
+        <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #F7F9F9;">
+            Sei stato invitato! 🎉
+        </h2>
+        <p style="margin: 0 0 8px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            {inviter_text} a collaborare sul brand <strong style="color: #1D9BF0;">{brand_name}</strong>.
+        </p>
+        <div style="margin: 16px 0; padding: 12px 16px; background-color: #202327; border-radius: 8px;">
+            <p style="margin: 0; font-size: 14px; color: #71767B;">
+                Ruolo assegnato: <strong style="color: #E7E9EA;">Può {role_label}</strong>
+            </p>
+        </div>
+        {button}
+        <p style="margin: 24px 0 0; font-size: 13px; color: #71767B;">
+            Se non hai ancora un account, creane uno con questa email per accedere al brand.
+        </p>
+    '''
+    return get_base_template(content, f"Invito a collaborare su {brand_name}")
+
+
+# ─── PED EMAIL TEMPLATES ───
+
+def get_ped_notification_email(brand_name: str, ped_url: str) -> str:
+    button = get_button_html("Visualizza Piano Editoriale", ped_url)
+    
+    content = f'''
+        <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #F7F9F9;">
+            Piano Editoriale Pronto! 🎉
+        </h2>
+        <p style="margin: 0 0 16px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            Il Piano Editoriale per <strong style="color: #1D9BF0;">{brand_name}</strong> è pronto per la revisione!
+        </p>
+        <p style="margin: 0 0 16px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            Puoi visionarlo e lasciare le tue note cliccando il pulsante qui sotto.
+        </p>
+        {button}
+        <p style="margin: 24px 0 0; font-size: 13px; color: #71767B;">
+            Se non riesci ad accedere, contatta chi gestisce il brand.
+        </p>
+    '''
+    return get_base_template(content, f"Piano Editoriale di {brand_name} pronto!")
+
+
+# ─── AFFILIATE EMAIL TEMPLATES ───
+
+def get_affiliate_payout_requested_email(amount: float, paypal_email: str) -> str:
+    content = f'''
+        <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #F7F9F9;">
+            Richiesta Pagamento Ricevuta 💰
+        </h2>
+        <p style="margin: 0 0 16px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            Abbiamo ricevuto la tua richiesta di pagamento per le commissioni affiliate.
+        </p>
+        <div style="margin: 16px 0; padding: 16px; background-color: #202327; border-radius: 8px;">
+            <p style="margin: 0 0 8px; font-size: 14px; color: #71767B;">Importo richiesto:</p>
+            <p style="margin: 0; font-size: 24px; font-weight: 700; color: #1D9BF0;">€{amount:.2f}</p>
+            <p style="margin: 12px 0 0; font-size: 13px; color: #71767B;">
+                PayPal: <strong style="color: #E7E9EA;">{paypal_email}</strong>
+            </p>
+        </div>
+        <p style="margin: 16px 0 0; font-size: 14px; color: #71767B;">
+            Il pagamento verrà elaborato entro 5-7 giorni lavorativi. Ti invieremo una conferma quando sarà completato.
+        </p>
+    '''
+    return get_base_template(content, "Richiesta pagamento affiliato")
+
+
+def get_affiliate_payout_paid_email(amount: float) -> str:
+    content = f'''
+        <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #F7F9F9;">
+            Pagamento Completato! 🎉
+        </h2>
+        <p style="margin: 0 0 16px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            Ottime notizie! Il tuo pagamento affiliato è stato completato con successo.
+        </p>
+        <div style="margin: 16px 0; padding: 16px; background-color: #202327; border-radius: 8px; text-align: center;">
+            <p style="margin: 0 0 8px; font-size: 14px; color: #71767B;">Importo pagato:</p>
+            <p style="margin: 0; font-size: 28px; font-weight: 700; color: #00BA7C;">€{amount:.2f}</p>
+        </div>
+        <p style="margin: 16px 0 0; font-size: 14px; color: #E7E9EA;">
+            Grazie per far parte del programma affiliazione {SITE_NAME}! Continua a condividere il tuo link per guadagnare ancora di più.
+        </p>
+    '''
+    return get_base_template(content, "Pagamento affiliato completato!")
+
+
+def get_affiliate_new_referral_email(referred_email: str, status: str) -> str:
+    if status == "converted":
+        title = "Nuovo Referral Convertito! 💰"
+        status_text = "si è abbonato"
+        status_color = "#00BA7C"
+        extra_text = "Hai guadagnato una nuova commissione! Controlla il tuo saldo nel pannello affiliazione."
+    else:
+        title = "Nuovo Referral Registrato! 🎉"
+        status_text = "si è registrato"
+        status_color = "#1D9BF0"
+        extra_text = "Quando si abbona, guadagnerai il 30% del primo mese e il 20% di ogni rinnovo successivo."
+    
+    button = get_button_html("Vedi i tuoi Referral", f"{SITE_URL}/affiliates")
+    
+    content = f'''
+        <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #F7F9F9;">
+            {title}
+        </h2>
+        <p style="margin: 0 0 16px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
+            Un nuovo utente {status_text} tramite il tuo link affiliato!
+        </p>
+        <div style="margin: 16px 0; padding: 16px; background-color: #202327; border-radius: 8px;">
+            <p style="margin: 0 0 8px; font-size: 13px; color: #71767B;">Email utente:</p>
+            <p style="margin: 0; font-size: 15px; color: #E7E9EA; font-weight: 500;">{referred_email}</p>
+            <p style="margin: 12px 0 0;">
+                <span style="display: inline-block; padding: 4px 12px; background-color: {status_color}20; color: {status_color}; border-radius: 20px; font-size: 12px; font-weight: 600;">
+                    {status.upper()}
+                </span>
+            </p>
+        </div>
+        <p style="margin: 0 0 16px; font-size: 14px; color: #71767B;">
+            {extra_text}
+        </p>
+        {button}
+    '''
+    return get_base_template(content, title)
+
+
 # Send email function (async, non-blocking)
 async def send_email(to: str, subject: str, html: str) -> dict:
     """Send email using Resend API"""
@@ -305,4 +461,46 @@ async def send_account_deleted_email(to: str, full_name: str) -> dict:
 
 async def send_notification_email(to: str, subject: str, title: str, message: str, action_url: Optional[str] = None, action_text: Optional[str] = None) -> dict:
     html = get_notification_email(title, message, action_url, action_text)
+    return await send_email(to, subject, html)
+
+
+# ─── COLLABORATOR EMAIL FUNCTIONS ───
+
+async def send_collaborator_invite_email(to: str, brand_name: str, role: str, inviter_name: Optional[str] = None, app_url: Optional[str] = None) -> dict:
+    url = app_url or SITE_URL
+    html = get_collaborator_invite_email(brand_name, role, inviter_name, url)
+    subject = f"Sei stato invitato a collaborare su {brand_name}"
+    return await send_email(to, subject, html)
+
+
+# ─── PED EMAIL FUNCTIONS ───
+
+async def send_ped_notification_emails(emails: list[str], brand_name: str, ped_url: str) -> dict:
+    """Send PED notification to multiple emails"""
+    html = get_ped_notification_email(brand_name, ped_url)
+    subject = f"Il Piano Editoriale di {brand_name} è pronto!"
+    
+    results = []
+    for email in emails:
+        result = await send_email(email, subject, html)
+        results.append({"email": email, **result})
+    
+    return {"success": True, "results": results}
+
+
+# ─── AFFILIATE EMAIL FUNCTIONS ───
+
+async def send_affiliate_payout_requested_email(to: str, amount: float, paypal_email: str) -> dict:
+    html = get_affiliate_payout_requested_email(amount, paypal_email)
+    subject = "Richiesta pagamento affiliato ricevuta"
+    return await send_email(to, subject, html)
+
+async def send_affiliate_payout_paid_email(to: str, amount: float) -> dict:
+    html = get_affiliate_payout_paid_email(amount)
+    subject = "Pagamento affiliato completato! 🎉"
+    return await send_email(to, subject, html)
+
+async def send_affiliate_new_referral_email(to: str, referred_email: str, status: str) -> dict:
+    html = get_affiliate_new_referral_email(referred_email, status)
+    subject = "Nuovo referral convertito! 💰" if status == "converted" else "Nuovo referral registrato! 🎉"
     return await send_email(to, subject, html)

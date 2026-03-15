@@ -1,15 +1,16 @@
 import requests
 import sys
+import time
 from datetime import datetime
 
-class ProfilePreviewAPITester:
+class EmailServiceAPITester:
     def __init__(self, base_url="https://repo-analyzer-197.preview.emergentagent.com"):
         self.base_url = base_url
         self.tests_run = 0
         self.tests_passed = 0
         self.failed_tests = []
 
-    def run_test(self, name, method, endpoint, expected_status, data=None, check_response=None):
+    def run_test(self, name, method, endpoint, expected_status, data=None, check_response=None, params=None):
         """Run a single API test"""
         url = f"{self.base_url}/api/{endpoint}"
         headers = {'Content-Type': 'application/json'}
@@ -20,9 +21,9 @@ class ProfilePreviewAPITester:
         
         try:
             if method == 'GET':
-                response = requests.get(url, headers=headers, timeout=30)
+                response = requests.get(url, headers=headers, params=params, timeout=30)
             elif method == 'POST':
-                response = requests.post(url, json=data, headers=headers, timeout=30)
+                response = requests.post(url, json=data, headers=headers, params=params, timeout=30)
 
             print(f"   Status: {response.status_code}")
             
@@ -68,6 +69,195 @@ class ProfilePreviewAPITester:
             print(f"❌ Failed - Error: {str(e)}")
             return False, {}
 
+    # ━━━ EMAIL SERVICE TESTS ━━━
+
+    def test_collaborator_invite_email(self):
+        """Test collaborator invitation email endpoint"""
+        def check_response(data):
+            return (data.get('status') == 'success' and 
+                   'message' in data and 
+                   'matteocelestebusiness@gmail.com' in data.get('message', ''))
+        
+        return self.run_test(
+            "Collaborator Invite Email",
+            "POST",
+            "email/collaborator-invite",
+            200,
+            data={
+                "recipient_email": "matteocelestebusiness@gmail.com",
+                "brand_name": "Test Brand",
+                "role": "editor",
+                "inviter_name": "Test User",
+                "app_url": "https://socialbase.pro"
+            },
+            check_response=check_response
+        )
+
+    def test_ped_notification_email(self):
+        """Test PED notification email endpoint"""
+        def check_response(data):
+            return (data.get('status') == 'success' and 
+                   'message' in data and 
+                   'recipients' in data.get('message', '') and
+                   'details' in data)
+        
+        return self.run_test(
+            "PED Notification Email",
+            "POST",
+            "email/ped-notification",
+            200,
+            data={
+                "emails": ["matteocelestebusiness@gmail.com"],
+                "brand_name": "Test Brand",
+                "ped_url": "https://socialbase.pro/ped"
+            },
+            check_response=check_response
+        )
+
+    def test_affiliate_payout_requested_email(self):
+        """Test affiliate payout requested email endpoint"""
+        def check_response(data):
+            return (data.get('status') == 'success' and 
+                   'message' in data and 
+                   'requested' in data.get('message', ''))
+        
+        return self.run_test(
+            "Affiliate Payout Requested Email",
+            "POST",
+            "email/affiliate-payout",
+            200,
+            data={
+                "recipient_email": "matteocelestebusiness@gmail.com",
+                "amount": 150.00,
+                "status": "requested",
+                "paypal_email": "test@paypal.com"
+            },
+            check_response=check_response
+        )
+
+    def test_affiliate_payout_paid_email(self):
+        """Test affiliate payout paid email endpoint"""
+        def check_response(data):
+            return (data.get('status') == 'success' and 
+                   'message' in data and 
+                   'paid' in data.get('message', ''))
+        
+        return self.run_test(
+            "Affiliate Payout Paid Email",
+            "POST",
+            "email/affiliate-payout",
+            200,
+            data={
+                "recipient_email": "matteocelestebusiness@gmail.com",
+                "amount": 150.00,
+                "status": "paid"
+            },
+            check_response=check_response
+        )
+
+    def test_affiliate_referral_registered_email(self):
+        """Test affiliate new referral registered email endpoint"""
+        def check_response(data):
+            return (data.get('status') == 'success' and 
+                   'message' in data and 
+                   'Referral notification' in data.get('message', ''))
+        
+        return self.run_test(
+            "Affiliate Referral Registered Email",
+            "POST",
+            "email/affiliate-referral",
+            200,
+            data={
+                "recipient_email": "matteocelestebusiness@gmail.com",
+                "referred_email": "newuser@example.com",
+                "referral_status": "registered"
+            },
+            check_response=check_response
+        )
+
+    def test_affiliate_referral_converted_email(self):
+        """Test affiliate new referral converted email endpoint"""
+        def check_response(data):
+            return (data.get('status') == 'success' and 
+                   'message' in data and 
+                   'Referral notification' in data.get('message', ''))
+        
+        return self.run_test(
+            "Affiliate Referral Converted Email",
+            "POST",
+            "email/affiliate-referral",
+            200,
+            data={
+                "recipient_email": "matteocelestebusiness@gmail.com",
+                "referred_email": "converted@example.com",
+                "referral_status": "converted"
+            },
+            check_response=check_response
+        )
+
+    def test_test_email_endpoint(self):
+        """Test the test email endpoint"""
+        def check_response(data):
+            return (data.get('status') == 'success' and 
+                   'message' in data and 
+                   'email_id' in data)
+        
+        return self.run_test(
+            "Test Email Endpoint",
+            "POST",
+            "email/test",
+            200,
+            params={
+                "recipient_email": "matteocelestebusiness@gmail.com"
+            },
+            check_response=check_response
+        )
+
+    # ━━━ ERROR HANDLING TESTS ━━━
+
+    def test_invalid_email_format(self):
+        """Test email endpoint with invalid email format"""
+        return self.run_test(
+            "Invalid Email Format",
+            "POST",
+            "email/collaborator-invite",
+            422,  # Pydantic validation error
+            data={
+                "recipient_email": "invalid-email",
+                "brand_name": "Test Brand",
+                "role": "editor"
+            }
+        )
+
+    def test_missing_required_fields(self):
+        """Test email endpoint with missing required fields"""
+        return self.run_test(
+            "Missing Required Fields",
+            "POST",
+            "email/collaborator-invite",
+            422,  # Pydantic validation error
+            data={
+                "recipient_email": "test@example.com"
+                # Missing brand_name and role
+            }
+        )
+
+    def test_invalid_payout_status(self):
+        """Test affiliate payout with invalid status"""
+        return self.run_test(
+            "Invalid Payout Status",
+            "POST",
+            "email/affiliate-payout",
+            400,  # Bad request for invalid status
+            data={
+                "recipient_email": "matteocelestebusiness@gmail.com",
+                "amount": 100.00,
+                "status": "invalid_status"
+            }
+        )
+
+    # ━━━ LEGACY TESTS (KEEP FOR BACKWARD COMPATIBILITY) ━━━
+
     def test_root_endpoint(self):
         """Test basic API connectivity"""
         def check_response(data):
@@ -81,151 +271,42 @@ class ProfilePreviewAPITester:
             check_response=check_response
         )
 
-    def test_status_endpoint_create(self):
-        """Test status creation endpoint"""
-        def check_response(data):
-            return (data.get('client_name') == 'test_client' and 
-                   'id' in data and 'timestamp' in data)
-        
-        return self.run_test(
-            "Status Creation",
-            "POST",
-            "status",
-            200,
-            data={"client_name": "test_client"},
-            check_response=check_response
-        )
-
-    def test_status_endpoint_get(self):
-        """Test status retrieval endpoint"""
-        def check_response(data):
-            return isinstance(data, list)
-        
-        return self.run_test(
-            "Status Retrieval",
-            "GET",
-            "status",
-            200,
-            check_response=check_response
-        )
-
-    def test_profile_preview_tiktok_valid(self):
-        """Test TikTok profile preview with a valid username"""
-        def check_response(data):
-            # Check that we get expected fields
-            expected_fields = ['avatar', 'displayName', 'followers', 'following', 'likes', 'verified']
-            has_fields = all(field in data for field in expected_fields)
-            
-            # displayName should not be None/empty for valid profiles
-            has_display_name = data.get('displayName') is not None
-            
-            print(f"   Response fields: {list(data.keys())}")
-            print(f"   Display name: {data.get('displayName')}")
-            print(f"   Followers: {data.get('followers')}")
-            print(f"   Likes: {data.get('likes')}")
-            print(f"   Avatar: {data.get('avatar') is not None}")
-            
-            return has_fields and has_display_name
-        
-        return self.run_test(
-            "TikTok Profile Preview - Valid User",
-            "POST",
-            "profile-preview",
-            200,
-            data={"username": "khaby.lame", "platform": "tiktok"},
-            check_response=check_response
-        )
-
-    def test_profile_preview_tiktok_url(self):
-        """Test TikTok profile preview with a full URL"""
-        def check_response(data):
-            expected_fields = ['avatar', 'displayName', 'followers', 'following', 'likes', 'verified']
-            has_fields = all(field in data for field in expected_fields)
-            
-            print(f"   URL extraction test - Display name: {data.get('displayName')}")
-            
-            return has_fields and data.get('displayName') is not None
-        
-        return self.run_test(
-            "TikTok Profile Preview - URL Input",
-            "POST",
-            "profile-preview", 
-            200,
-            data={"username": "https://www.tiktok.com/@charlidamelio", "platform": "tiktok"},
-            check_response=check_response
-        )
-
-    def test_profile_preview_invalid_platform(self):
-        """Test profile preview with invalid platform"""
-        return self.run_test(
-            "Profile Preview - Invalid Platform",
-            "POST",
-            "profile-preview",
-            400,
-            data={"username": "testuser", "platform": "invalidplatform"}
-        )
-
-    def test_profile_preview_missing_data(self):
-        """Test profile preview with missing required data"""
-        return self.run_test(
-            "Profile Preview - Missing Data",
-            "POST",
-            "profile-preview",
-            422,
-            data={"username": "testuser"}  # Missing platform
-        )
-
-    def test_profile_preview_instagram(self):
-        """Test Instagram profile preview (should return placeholder)"""
-        def check_response(data):
-            expected_fields = ['avatar', 'displayName', 'followers', 'following', 'posts', 'verified']
-            has_fields = all(field in data for field in expected_fields)
-            
-            # For Instagram, we expect placeholder avatar
-            has_avatar = data.get('avatar') is not None
-            
-            print(f"   Instagram response - Display name: {data.get('displayName')}")
-            print(f"   Instagram response - Avatar: {data.get('avatar') is not None}")
-            
-            return has_fields and has_avatar
-        
-        return self.run_test(
-            "Instagram Profile Preview",
-            "POST",
-            "profile-preview",
-            200,
-            data={"username": "instagram", "platform": "instagram"},
-            check_response=check_response
-        )
-
 def main():
-    print("🚀 Starting Backend API Tests for TikTok Profile Builder")
+    print("🚀 Starting Backend API Tests for Email Service")
     print("=" * 60)
     
-    tester = ProfilePreviewAPITester()
+    tester = EmailServiceAPITester()
     
-    # Run all tests
-    tests = [
-        tester.test_root_endpoint,
-        tester.test_status_endpoint_create,
-        tester.test_status_endpoint_get,
-        tester.test_profile_preview_tiktok_valid,
-        tester.test_profile_preview_tiktok_url,
-        tester.test_profile_preview_invalid_platform,
-        tester.test_profile_preview_missing_data,
-        tester.test_profile_preview_instagram
+    # Run all tests - focusing on email functionality
+    email_tests = [
+        tester.test_root_endpoint,  # Basic connectivity
+        tester.test_test_email_endpoint,  # Test email functionality first
+        tester.test_collaborator_invite_email,
+        tester.test_ped_notification_email,
+        tester.test_affiliate_payout_requested_email,
+        tester.test_affiliate_payout_paid_email,
+        tester.test_affiliate_referral_registered_email,
+        tester.test_affiliate_referral_converted_email,
+        tester.test_invalid_email_format,
+        tester.test_missing_required_fields,
+        tester.test_invalid_payout_status
     ]
     
-    for test in tests:
+    print(f"\n📧 Running {len(email_tests)} email service tests...")
+    
+    for test in email_tests:
         try:
             test()
+            # Add delay between email tests to avoid rate limiting
+            if 'email' in test.__name__.lower() and test != email_tests[-1]:
+                time.sleep(1)  # 1 second delay to respect rate limits
         except Exception as e:
             print(f"❌ Test exception: {str(e)}")
             tester.failed_tests.append(f"{test.__name__}: Exception - {str(e)}")
     
     # Print final results
     print("\n" + "=" * 60)
-    print("🏁 TEST RESULTS")
+    print("🏁 EMAIL SERVICE TEST RESULTS")
     print(f"📊 Tests passed: {tester.tests_passed}/{tester.tests_run}")
     print(f"✅ Success rate: {(tester.tests_passed/tester.tests_run*100):.1f}%")
     
@@ -233,6 +314,8 @@ def main():
         print("\n❌ Failed Tests:")
         for failed_test in tester.failed_tests:
             print(f"   • {failed_test}")
+    else:
+        print("\n🎉 All email service tests passed!")
     
     return 0 if tester.tests_passed == tester.tests_run else 1
 

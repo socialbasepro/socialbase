@@ -117,9 +117,19 @@ export default function Collaborators() {
         toast({ title: t("collab.invite_error"), description: error.message, variant: "destructive" });
       }
     } else {
+      // Send invitation email via our backend
       try {
-        await supabase.functions.invoke("send-collaborator-invite", {
-          body: { email: inviteEmail.trim().toLowerCase(), brandName: selectedClient.name, role: inviteRole, inviterName: user.email },
+        const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
+        await fetch(`${backendUrl}/api/email/collaborator-invite`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            recipient_email: inviteEmail.trim().toLowerCase(),
+            brand_name: selectedClient.name,
+            role: inviteRole,
+            inviter_name: user.user_metadata?.full_name || user.email,
+            app_url: window.location.origin
+          })
         });
       } catch (emailErr) { console.error("Email send failed:", emailErr); }
       toast({ title: t("collab.invited"), description: t("collab.invite_sent", { email: inviteEmail }) });
