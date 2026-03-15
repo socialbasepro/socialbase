@@ -263,12 +263,31 @@ export default function Profile() {
   const handleChangeEmail = async () => {
     if (!newEmail.trim()) return;
     setChangingEmail(true);
-    const { error } = await supabase.auth.updateUser({ email: newEmail.trim() });
-    if (error) {
-      toast({ title: t("error"), description: error.message, variant: "destructive" });
-    } else {
-      toast({ title: t("profile.email_change_sent"), description: t("profile.email_change_sent_desc") });
-      setNewEmail("");
+    try {
+      const { error } = await supabase.auth.updateUser({ email: newEmail.trim() });
+      if (error) {
+        toast({ title: t("error"), description: error.message, variant: "destructive" });
+      } else {
+        // Send email change confirmation via our backend
+        const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
+        try {
+          await fetch(`${backendUrl}/api/email/email-change`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              recipient_email: user?.email,
+              new_email: newEmail.trim(),
+              confirmation_url: `${window.location.origin}/auth?email_change=true`
+            })
+          });
+        } catch (e) {
+          console.log('Backup email notification failed', e);
+        }
+        toast({ title: t("profile.email_change_sent"), description: t("profile.email_change_sent_desc") });
+        setNewEmail("");
+      }
+    } catch (e) {
+      toast({ title: t("error"), description: String(e), variant: "destructive" });
     }
     setChangingEmail(false);
   };
@@ -287,6 +306,24 @@ export default function Profile() {
     if (error) {
       toast({ title: t("error"), description: error.message, variant: "destructive" });
     } else {
+      // Send password changed notification
+      const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
+      try {
+        await fetch(`${backendUrl}/api/email/notification`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            recipient_email: user?.email,
+            subject: "Password modificata",
+            title: "Password modificata con successo",
+            message: "La password del tuo account Socialbase è stata modificata. Se non sei stato tu, contattaci immediatamente.",
+            action_url: "https://socialbase.pro",
+            action_text: "Vai a Socialbase"
+          })
+        });
+      } catch (e) {
+        console.log('Backup email notification failed', e);
+      }
       toast({ title: t("profile.password_changed"), description: t("profile.password_changed_desc") });
       setCurrentPassword("");
       setNewPassword("");
@@ -296,7 +333,20 @@ export default function Profile() {
   };
 
   const handleDeleteAccount = async () => {
-    // Sign out user - actual deletion requires admin/edge function
+    // Send account deletion email
+    const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
+    try {
+      await fetch(`${backendUrl}/api/email/account-deleted`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recipient_email: user?.email,
+          full_name: fullName || user?.user_metadata?.full_name || "Utente"
+        })
+      });
+    } catch (e) {
+      console.log('Delete email notification failed', e);
+    }
     toast({ title: t("profile.delete_requested"), description: t("profile.delete_requested_desc") });
     await supabase.auth.signOut();
     navigate("/");

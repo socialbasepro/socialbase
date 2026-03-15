@@ -53,6 +53,23 @@ export default function Auth() {
           },
         });
         if (error) throw error;
+        
+        // Send welcome email via our backend
+        const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
+        try {
+          await fetch(`${backendUrl}/api/email/welcome`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              recipient_email: email,
+              full_name: fullName || "Utente",
+              confirmation_url: `${window.location.origin}/auth?confirm=true`
+            })
+          });
+        } catch (e) {
+          console.log('Welcome email failed', e);
+        }
+        
         if (refCode && signUpData.user) {
           const { data: codeData } = await supabase
             .from("affiliate_codes")

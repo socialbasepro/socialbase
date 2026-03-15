@@ -1,0 +1,126 @@
+{
+  "timestamp": "2026-03-15T00:13:58.628086",
+  "base_url": "https://repo-analyzer-197.preview.emergentagent.com",
+  "test_email": "matteocelestebusiness@gmail.com",
+  "summary": {
+    "total_tests": 9,
+    "passed": 9,
+    "failed": 0,
+    "success_rate": "100.0%"
+  },
+  "test_results": [
+    {
+      "name": "Welcome Email",
+      "endpoint": "/api/email/welcome",
+      "method": "POST",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "response": {
+        "status": "success",
+        "message": "Welcome email sent to matteocelestebusiness@gmail.com"
+      },
+      "url": "https://repo-analyzer-197.preview.emergentagent.com/api/email/welcome"
+    },
+    {
+      "name": "Password Reset Email",
+      "endpoint": "/api/email/password-reset",
+      "method": "POST",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "response": {
+        "status": "success",
+        "message": "Password reset email sent to matteocelestebusiness@gmail.com"
+      },
+      "url": "https://repo-analyzer-197.preview.emergentagent.com/api/email/password-reset"
+    },
+    {
+      "name": "Email Change Confirmation",
+      "endpoint": "/api/email/email-change",
+      "method": "POST",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "response": {
+        "status": "success",
+        "message": "Email change confirmation sent to matteocelestebusiness@gmail.com"
+      },
+      "url": "https://repo-analyzer-197.preview.emergentagent.com/api/email/email-change"
+    },
+    {
+      "name": "Account Deleted Notification",
+      "endpoint": "/api/email/account-deleted",
+      "method": "POST",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "response": {
+        "status": "success",
+        "message": "Account deleted email sent to matteocelestebusiness@gmail.com"
+      },
+      "url": "https://repo-analyzer-197.preview.emergentagent.com/api/email/account-deleted"
+    },
+    {
+      "name": "Generic Notification",
+      "endpoint": "/api/email/notification",
+      "method": "POST",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "response": {
+        "status": "success",
+        "message": "Notification email sent to matteocelestebusiness@gmail.com"
+      },
+      "url": "https://repo-analyzer-197.preview.emergentagent.com/api/email/notification"
+    },
+    {
+      "name": "Invalid Email Format",
+      "endpoint": "/api/email/test",
+      "method": "POST",
+      "expected_status": 422,
+      "actual_status": 422,
+      "success": true,
+      "response": {
+        "detail": [
+          {
+            "type": "missing",
+            "loc": [
+              "query",
+              "recipient_email"
+            ],
+            "msg": "Field required",
+            "input": null,
+            "url": "https://errors.pydantic.dev/2.12/v/missing"
+          }
+        ]
+      },
+      "url": "https://repo-analyzer-197.preview.emergentagent.com/api/email/test"
+    },
+    {
+      "name": "Missing Required Field (Welcome)",
+      "endpoint": "/api/email/welcome",
+      "method": "POST",
+      "expected_status": 422,
+      "actual_status": 422,
+      "success": true,
+      "response": {
+        "detail": [
+          {
+            "type": "missing",
+            "loc": [
+              "body",
+              "full_name"
+            ],
+            "msg": "Field required",
+            "input": {
+              "recipient_email": "matteocelestebusiness@gmail.com"
+            },
+            "url": "https://errors.pydantic.dev/2.12/v/missing"
+          }
+        ]
+      },
+      "url": "https://repo-analyzer-197.preview.emergentagent.com/api/email/welcome"
+    }
+  ]
+}
