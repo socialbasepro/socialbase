@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Plus, Trash2, Loader2, CheckCircle2, XCircle, Clock, Send,
   Film, Pencil, RotateCcw, Link2, Image as ImageIcon, Camera,
-  Hash, AtSign, Music, MapPin, Coins, Eye,
+  Hash, AtSign, Music, MapPin, Coins, Eye, Copy,
 } from "lucide-react";
 import InspirationSection from "@/components/ped/InspirationSection";
 import PostCommentPanel from "@/components/ped/PostCommentPanel";
@@ -222,6 +222,26 @@ export default function PED() {
       coverUrl: item.cover_url || null,
     });
     setShowForm(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const duplicatePost = (item: PedItem) => {
+    setEditingId(null);
+    setEditingData({
+      copy: item.copy || "",
+      contentUrl: item.content_url || "",
+      hashtags: item.hashtags || [],
+      tags: item.tags || [],
+      scheduledDate: "",
+      publicationTime: item.publication_time || "",
+      audio: item.audio || "",
+      location: item.location || "",
+      postType: item.post_type || "post_foto",
+      mediaUrls: item.media_urls || [],
+      coverUrl: item.cover_url || null,
+    });
+    setShowForm(true);
+    toast({ title: "Post duplicato! Imposta una nuova data." });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -500,12 +520,19 @@ export default function PED() {
                               </Badge>
                               {!isCollaborator && (
                                 <>
+                                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary"
+                                    onClick={() => duplicatePost(item)} data-testid={`duplicate-post-${item.id}`}
+                                    title="Duplica post">
+                                    <Copy className="w-3.5 h-3.5" />
+                                  </Button>
                                   <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                                    onClick={() => startEdit(item)} data-testid={`edit-post-${item.id}`}>
+                                    onClick={() => startEdit(item)} data-testid={`edit-post-${item.id}`}
+                                    title="Modifica post">
                                     <Pencil className="w-3.5 h-3.5" />
                                   </Button>
                                   <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                                    onClick={() => setTrashConfirmId(item.id)} data-testid={`trash-post-${item.id}`}>
+                                    onClick={() => setTrashConfirmId(item.id)} data-testid={`trash-post-${item.id}`}
+                                    title="Sposta nel cestino">
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </Button>
                                 </>
