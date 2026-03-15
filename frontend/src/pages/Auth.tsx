@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
+import { emailApi } from "@/lib/supabaseProxy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -55,19 +56,14 @@ export default function Auth() {
         if (error) throw error;
         
         // Send welcome email via our backend
-        const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
         try {
-          await fetch(`${backendUrl}/api/email/welcome`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              recipient_email: email,
-              full_name: fullName || "Utente",
-              confirmation_url: `${window.location.origin}/auth?confirm=true`
-            })
-          });
+          await emailApi.sendWelcome(
+            email,
+            fullName || "Utente",
+            `${window.location.origin}/auth?confirm=true`
+          );
         } catch (e) {
-          console.log('Welcome email failed', e);
+          console.warn('Welcome email failed:', e);
         }
         
         if (refCode && signUpData.user) {
@@ -94,18 +90,14 @@ export default function Auth() {
                 .maybeSingle();
               
               if (affiliateUser?.email) {
-                await fetch(`${backendUrl}/api/email/affiliate-referral`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    recipient_email: affiliateUser.email,
-                    referred_email: email,
-                    referral_status: "registered"
-                  })
-                });
+                await emailApi.sendAffiliateReferral(
+                  affiliateUser.email,
+                  email,
+                  "registered"
+                );
               }
             } catch (e) {
-              console.log('Affiliate referral email failed', e);
+              console.warn('Affiliate referral email failed:', e);
             }
           }
           localStorage.removeItem("sb_ref");

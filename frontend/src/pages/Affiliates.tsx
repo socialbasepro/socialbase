@@ -10,6 +10,7 @@ import {
   Clock, CheckCircle, Loader2, Gift, ArrowRight, Pencil,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { emailApi } from "@/lib/supabaseProxy";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -172,18 +173,15 @@ export default function Affiliates() {
     } else {
       // Send payout request confirmation email
       try {
-        const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
-        await fetch(`${backendUrl}/api/email/affiliate-payout`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            recipient_email: user.email,
-            amount: availableBalance,
-            status: "requested",
-            paypal_email: paypalEmail
-          })
-        });
-      } catch (e) { console.log('Payout email failed', e); }
+        await emailApi.sendAffiliatePayout(
+          user.email || "",
+          availableBalance,
+          "requested",
+          paypalEmail
+        );
+      } catch (e) {
+        console.warn('Payout email failed:', e);
+      }
       
       toast({ title: t("Richiesta inviata!", "Payout requested!") });
       const { data: pays } = await supabase

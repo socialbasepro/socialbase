@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import Cropper, { Area } from "react-easy-crop";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { emailApi } from "@/lib/supabaseProxy";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -269,19 +270,14 @@ export default function Profile() {
         toast({ title: t("error"), description: error.message, variant: "destructive" });
       } else {
         // Send email change confirmation via our backend
-        const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
         try {
-          await fetch(`${backendUrl}/api/email/email-change`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              recipient_email: user?.email,
-              new_email: newEmail.trim(),
-              confirmation_url: `${window.location.origin}/auth?email_change=true`
-            })
-          });
+          await emailApi.sendEmailChange(
+            user?.email || "",
+            newEmail.trim(),
+            `${window.location.origin}/auth?email_change=true`
+          );
         } catch (e) {
-          console.log('Backup email notification failed', e);
+          console.warn('Email change notification failed:', e);
         }
         toast({ title: t("profile.email_change_sent"), description: t("profile.email_change_sent_desc") });
         setNewEmail("");
@@ -307,22 +303,17 @@ export default function Profile() {
       toast({ title: t("error"), description: error.message, variant: "destructive" });
     } else {
       // Send password changed notification
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
       try {
-        await fetch(`${backendUrl}/api/email/notification`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            recipient_email: user?.email,
-            subject: "Password modificata",
-            title: "Password modificata con successo",
-            message: "La password del tuo account Socialbase è stata modificata. Se non sei stato tu, contattaci immediatamente.",
-            action_url: "https://socialbase.pro",
-            action_text: "Vai a Socialbase"
-          })
-        });
+        await emailApi.sendNotification(
+          user?.email || "",
+          "Password modificata",
+          "Password modificata con successo",
+          "La password del tuo account Socialbase è stata modificata. Se non sei stato tu, contattaci immediatamente.",
+          "https://socialbase.pro",
+          "Vai a Socialbase"
+        );
       } catch (e) {
-        console.log('Backup email notification failed', e);
+        console.warn('Password change notification failed:', e);
       }
       toast({ title: t("profile.password_changed"), description: t("profile.password_changed_desc") });
       setCurrentPassword("");
@@ -334,18 +325,13 @@ export default function Profile() {
 
   const handleDeleteAccount = async () => {
     // Send account deletion email
-    const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
     try {
-      await fetch(`${backendUrl}/api/email/account-deleted`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          recipient_email: user?.email,
-          full_name: fullName || user?.user_metadata?.full_name || "Utente"
-        })
-      });
+      await emailApi.sendAccountDeleted(
+        user?.email || "",
+        fullName || user?.user_metadata?.full_name || "Utente"
+      );
     } catch (e) {
-      console.log('Delete email notification failed', e);
+      console.warn('Delete email notification failed:', e);
     }
     toast({ title: t("profile.delete_requested"), description: t("profile.delete_requested_desc") });
     await supabase.auth.signOut();

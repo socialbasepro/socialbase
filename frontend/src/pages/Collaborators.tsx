@@ -12,6 +12,7 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { emailApi } from "@/lib/supabaseProxy";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -119,19 +120,16 @@ export default function Collaborators() {
     } else {
       // Send invitation email via our backend
       try {
-        const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
-        await fetch(`${backendUrl}/api/email/collaborator-invite`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            recipient_email: inviteEmail.trim().toLowerCase(),
-            brand_name: selectedClient.name,
-            role: inviteRole,
-            inviter_name: user.user_metadata?.full_name || user.email,
-            app_url: window.location.origin
-          })
-        });
-      } catch (emailErr) { console.error("Email send failed:", emailErr); }
+        await emailApi.sendCollaboratorInvite(
+          inviteEmail.trim().toLowerCase(),
+          selectedClient.name,
+          inviteRole,
+          user.user_metadata?.full_name || user.email,
+          window.location.origin
+        );
+      } catch (emailErr) {
+        console.warn("Collaborator invite email failed:", emailErr);
+      }
       toast({ title: t("collab.invited"), description: t("collab.invite_sent", { email: inviteEmail }) });
       setInviteEmail(""); setShowInvite(false); setInvitePages(["ped"]); setInviteBrands([]); fetchCollaborators();
     }

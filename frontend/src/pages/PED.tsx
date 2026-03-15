@@ -26,7 +26,7 @@ import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { deductCredits } from "@/lib/deductCredits";
 import { CREDIT_COSTS } from "@/lib/creditCosts";
 import { supabase } from "@/integrations/supabase/client";
-import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
+import { invokeSupabaseFunction, emailApi } from "@/lib/supabaseProxy";
 import { useAuth } from "@/hooks/useAuth";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useToast } from "@/hooks/use-toast";
@@ -401,16 +401,11 @@ export default function PED() {
       const pedUrl = `${window.location.origin}/ped`;
 
       // Send PED notification via our backend
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
-      await fetch(`${backendUrl}/api/email/ped-notification`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          emails: emails,
-          brand_name: selectedClient.name,
-          ped_url: pedUrl
-        })
-      });
+      try {
+        await emailApi.sendPedNotification(emails, selectedClient.name, pedUrl);
+      } catch (emailErr) {
+        console.warn("PED notification email failed:", emailErr);
+      }
 
       toast({ title: t("ped.notification_sent") });
       setShowSendApproval(false);

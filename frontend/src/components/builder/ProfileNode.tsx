@@ -2,7 +2,7 @@ import { Handle, Position, NodeResizer } from "@xyflow/react";
 import { UserCircle, Trash2, ExternalLink, Pencil, Check, Loader2, BadgeCheck } from "lucide-react";
 import { memo, useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
+import { invokeSupabaseFunction, callBackendApi } from "@/lib/supabaseProxy";
 
 type ProfilePreview = {
   avatar: string | null;
@@ -51,55 +51,32 @@ function ProfileNode({ id, data, selected }: { id: string; selected?: boolean; d
     setLoading(true);
     try {
       // Use our backend API for profile preview (more reliable for TikTok)  
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || '';
-      const apiUrl = backendUrl ? `${backendUrl}/api/profile-preview` : '/api/profile-preview';
+      const profileData = await callBackendApi<any>("/api/profile-preview", { username, platform });
       
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, platform }),
-      });
-      
-      if (response.ok) {
-        const profileData = await response.json();
+      // Map backend response to preview format
+      if (profileData.avatar || profileData.followers || profileData.displayName) {
+        const preview: ProfilePreview = {
+          avatar: profileData.avatar || null,
+          displayName: profileData.displayName || null,
+          bio: profileData.bio || null,
+          followers: profileData.followers || null,
+          following: profileData.following || null,
+          posts: profileData.posts || null,
+          verified: profileData.verified || false,
+        };
         
-        // Map backend response to preview format
-        if (profileData.avatar || profileData.followers || profileData.displayName) {
-          const preview: ProfilePreview = {
-            avatar: profileData.avatar || null,
-            displayName: profileData.displayName || null,
-            bio: profileData.bio || null,
-            followers: profileData.followers || null,
-            following: profileData.following || null,
-            posts: profileData.posts || null,
-            verified: profileData.verified || false,
-          };
-          
-          // For TikTok, store likes separately (we'll display it)
-          if (platform === 'tiktok' && profileData.likes) {
-            (preview as any).likes = profileData.likes;
-          }
-          
-          setPreview(preview);
-          data.onUpdate?.(id, { preview });
+        // For TikTok, store likes separately (we'll display it)
+        if (platform === 'tiktok' && profileData.likes) {
+          (preview as any).likes = profileData.likes;
         }
-      } else {
-        // Fallback: try Supabase edge function via proxy
-        const { data: profileData, error } = await invokeSupabaseFunction("profile-preview", {
-          username, platform,
-        });
         
-        if (!error && profileData) {
-          if (profileData.avatar || profileData.followers || profileData.displayName) {
-            setPreview(profileData);
-            data.onUpdate?.(id, { preview: profileData });
-          }
-        }
+        setPreview(preview);
+        data.onUpdate?.(id, { preview });
       }
     } catch (err) {
       console.error("Profile preview fetch failed:", err);
       
-      // Last resort fallback to proxy
+      // Fallback: try Supabase edge function via proxy
       try {
         const { data: profileData, error } = await invokeSupabaseFunction("profile-preview", {
           username, platform,
