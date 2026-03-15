@@ -90,7 +90,7 @@ Analyze the connected GitHub repository (socialbasepro/socialbaseapp.git) and re
 - Test file: `/app/test_reports/iteration_8.json`
 
 ## Pending Issues
-- **P1: Auto-reload** - HMR disabled, realtime throttled. User needs to verify if issue persists.
+- ~~**P1: Auto-reload** - FIXED! Root cause: Vite client WebSocket reconnection in Kubernetes. Fixed by removing @vite/client via plugin.~~
 - **P1: Builder AI Intelligence** - AI analysis quality needs user validation and prompt improvement.
 
 ## Next Tasks
@@ -98,4 +98,14 @@ Analyze the connected GitHub repository (socialbasepro/socialbaseapp.git) and re
 - User verification of collaborator invitation email delivery
 - Improve Builder AI analysis prompts for deeper insights
 - Systematic email audit for all transactional email triggers
+
+### Session 7: Auto-Reload Fix + Post Duplication
+- **ROOT CAUSE FOUND AND FIXED**: The auto-reload bug was caused by Vite's dev client (`/@vite/client`) WebSocket connection. When the WebSocket disconnected in the Kubernetes environment, the client would poll for server restart and trigger `location.reload()`. Fix: Created `stripViteClient` Vite plugin that removes the client script from HTML via `transformIndexHtml`. Also set `watch: null` to disable file watching entirely.
+- **Post Duplication**: Added "Duplica" button (Copy icon) on each post card in PED. Copies all fields (media, copy, hashtags, tags, audio, location, post type) but clears the date for rescheduling. Toast notification "Post duplicato! Imposta una nuova data."
+
+## Test Results (Session 7)
+- Backend: 100%
+- Frontend: 100% (no Vite client, no WebSocket, no auto-reload)
+- Vite client removal: Verified via curl (HTML comment instead of script tag)
+- Test file: `/app/test_reports/iteration_9.json`
 - Apply Social Friendly design to remaining pages if needed
