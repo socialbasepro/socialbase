@@ -615,6 +615,11 @@ async def scrape_tiktok_videos(username: str) -> list:
                     s = item.get("stats", item.get("statsV2", {}))
                     vid_id = item.get("id", "")
                     desc = item.get("desc", "")
+                    # Extract video cover/thumbnail
+                    video_obj = item.get("video", {})
+                    cover_url = video_obj.get("cover", "") or video_obj.get("originCover", "") or video_obj.get("dynamicCover", "")
+                    if cover_url:
+                        cover_url = cover_url.replace("\\u002F", "/").replace("\\/", "/")
                     videos.append({
                         "id": vid_id,
                         "description": desc[:200],
@@ -624,6 +629,7 @@ async def scrape_tiktok_videos(username: str) -> list:
                         "shares": int(s.get("shareCount", 0)),
                         "engagement": int(s.get("diggCount", 0)) + int(s.get("commentCount", 0)) + int(s.get("shareCount", 0)),
                         "url": f"https://www.tiktok.com/@{clean}/video/{vid_id}",
+                        "cover_url": cover_url or None,
                     })
                 logger.info(f"TikTok @{clean}: {len(videos)} real videos from itemList")
             else:
@@ -655,6 +661,7 @@ async def scrape_tiktok_videos(username: str) -> list:
                         "engagement": est_likes + est_comments + est_shares,
                         "url": profile_url,
                         "estimated": True,
+                        "cover_url": None,
                         "profile_metrics": {
                             "followers": followers,
                             "total_likes": total_likes,
@@ -708,6 +715,7 @@ Rispondi SOLO con il JSON array, nessun altro testo.""",
                         "engagement": likes + comments + shares,
                         "url": f"https://www.instagram.com/{clean}/",
                         "estimated": True,
+                        "cover_url": None,
                     })
                 logger.info(f"Instagram Gemini content for @{clean}: {len(posts)} items")
         except Exception as e:
@@ -733,6 +741,7 @@ Rispondi SOLO con il JSON array, nessun altro testo.""",
                 "id": f"ig-est-{clean}-{i}", "description": f"{display_name} - Top #{i+1}",
                 "likes": est_likes, "comments": est_comments, "shares": 0, "plays": 0,
                 "engagement": est_likes + est_comments, "url": f"https://www.instagram.com/{clean}/", "estimated": True,
+                "cover_url": None,
             })
     return posts
 

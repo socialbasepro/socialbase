@@ -9,9 +9,9 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Plus, Trash2, Loader2, RefreshCw, Trophy, ExternalLink,
-  Heart, MessageCircle, Share2, Play, TrendingUp,
-  Zap, X, Crown, Medal, Award, BarChart3, Link2,
-  Users, Eye,
+  Heart, MessageCircle, Share2, TrendingUp,
+  Zap, Crown, Medal, Award, BarChart3, Link2,
+  Users, Eye, Play, Copy, CheckCheck,
 } from "lucide-react";
 import { callBackendApi } from "@/lib/supabaseProxy";
 import { useAuth } from "@/hooks/useAuth";
@@ -50,6 +50,7 @@ type RankedContent = {
   shares: number;
   engagement: number;
   url: string;
+  cover_url?: string | null;
   estimated?: boolean;
   profile_metrics?: {
     followers: number;
@@ -91,7 +92,6 @@ function ProfileAvatar({ src, username, size = "md" }: { src: string | null; use
   const [failed, setFailed] = useState(false);
   const sizeClasses = { sm: "w-8 h-8", md: "w-12 h-12", lg: "w-16 h-16" };
   const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=random&color=fff&bold=true&size=128`;
-
   return (
     <img
       src={failed || !src ? fallback : src}
@@ -102,80 +102,87 @@ function ProfileAvatar({ src, username, size = "md" }: { src: string | null; use
   );
 }
 
+/* ─── VIDEO THUMBNAIL ─── */
+function VideoThumbnail({ src, className }: { src?: string | null; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <div className={cn("bg-muted/60 flex items-center justify-center rounded-lg", className)}>
+        <Play className="w-5 h-5 text-muted-foreground/40" />
+      </div>
+    );
+  }
+  return (
+    <div className={cn("relative overflow-hidden rounded-lg group", className)}>
+      <img src={src} alt="cover" className="w-full h-full object-cover" onError={() => setFailed(true)} />
+      <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+        <Play className="w-5 h-5 text-white fill-white" />
+      </div>
+    </div>
+  );
+}
+
+/* ─── TIKTOK VIDEO EMBED ─── */
+function TikTokEmbed({ url }: { url: string }) {
+  // Extract video ID from URL like https://www.tiktok.com/@user/video/1234567890
+  const videoIdMatch = url.match(/\/video\/(\d+)/);
+  if (!videoIdMatch) {
+    return (
+      <div className="w-full aspect-[9/16] max-h-[400px] bg-muted/40 rounded-xl flex items-center justify-center">
+        <div className="text-center space-y-2">
+          <Play className="w-8 h-8 text-muted-foreground/40 mx-auto" />
+          <p className="text-xs text-muted-foreground">Anteprima non disponibile</p>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => window.open(url, "_blank")}>
+            <ExternalLink className="w-3 h-3" /> Apri su TikTok
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  const videoId = videoIdMatch[1];
+  return (
+    <div className="w-full flex justify-center">
+      <iframe
+        src={`https://www.tiktok.com/embed/v2/${videoId}?lang=it`}
+        className="w-full max-w-[325px] h-[580px] rounded-xl border-0"
+        allow="encrypted-media"
+        allowFullScreen
+        sandbox="allow-scripts allow-same-origin allow-popups"
+        data-testid="tiktok-embed"
+      />
+    </div>
+  );
+}
+
 /* ─── PROFILE CARD (for ANALIZZA tab) ─── */
 function ProfileCard({ profile, onDelete }: { profile: CompetitorProfile; onDelete: (id: string) => void }) {
   const colors = PLATFORM_COLORS[profile.platform as keyof typeof PLATFORM_COLORS] || PLATFORM_COLORS.tiktok;
-
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      layout
-    >
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} layout>
       <Card className={cn("p-4 border transition-all hover:shadow-lg h-[160px] flex flex-col", colors.border)} data-testid={`profile-card-${profile.id}`}>
         <div className="flex items-start gap-4 flex-1 min-h-0">
-          {/* Avatar */}
           <ProfileAvatar src={profile.avatar_url} username={profile.username} size="lg" />
-
-          {/* Info */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <h3 className="font-semibold text-sm truncate">{profile.display_name}</h3>
-              {profile.verified && (
-                <Badge variant="outline" className="text-[9px] px-1 py-0 border-blue-400/50 text-blue-400">Verificato</Badge>
-              )}
+              {profile.verified && <Badge variant="outline" className="text-[9px] px-1 py-0 border-blue-400/50 text-blue-400">Verificato</Badge>}
             </div>
             <div className="flex items-center gap-1.5 mt-0.5">
               <PlatformIcon platform={profile.platform} className={cn("w-3.5 h-3.5", colors.accent)} />
               <span className="text-xs text-muted-foreground">@{profile.username}</span>
             </div>
-
-            {/* Stats row */}
             <div className="flex items-center gap-4 mt-3">
-              {profile.followers && (
-                <div className="text-center">
-                  <p className="text-sm font-bold">{profile.followers}</p>
-                  <p className="text-[10px] text-muted-foreground">Follower</p>
-                </div>
-              )}
-              {profile.likes && (
-                <div className="text-center">
-                  <p className="text-sm font-bold">{profile.likes}</p>
-                  <p className="text-[10px] text-muted-foreground">Like totali</p>
-                </div>
-              )}
-              {profile.posts && (
-                <div className="text-center">
-                  <p className="text-sm font-bold">{profile.posts}</p>
-                  <p className="text-[10px] text-muted-foreground">Post</p>
-                </div>
-              )}
+              {profile.followers && <div className="text-center"><p className="text-sm font-bold">{profile.followers}</p><p className="text-[10px] text-muted-foreground">Follower</p></div>}
+              {profile.likes && <div className="text-center"><p className="text-sm font-bold">{profile.likes}</p><p className="text-[10px] text-muted-foreground">Like totali</p></div>}
+              {profile.posts && <div className="text-center"><p className="text-sm font-bold">{profile.posts}</p><p className="text-[10px] text-muted-foreground">Post</p></div>}
             </div>
-
-            {profile.bio && (
-              <p className="text-xs text-muted-foreground mt-2 line-clamp-1 italic">"{profile.bio}"</p>
-            )}
+            {profile.bio && <p className="text-xs text-muted-foreground mt-2 line-clamp-1 italic">"{profile.bio}"</p>}
           </div>
-
-          {/* Actions */}
           <div className="flex flex-col gap-1 shrink-0">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-muted-foreground hover:text-foreground"
-              onClick={() => window.open(profile.profile_link || `https://www.${profile.platform}.com/@${profile.username}`, "_blank")}
-              data-testid={`visit-profile-${profile.id}`}
-            >
+            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground" onClick={() => window.open(profile.profile_link || `https://www.${profile.platform}.com/@${profile.username}`, "_blank")} data-testid={`visit-profile-${profile.id}`}>
               <ExternalLink className="w-3.5 h-3.5" />
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-muted-foreground hover:text-destructive"
-              onClick={() => onDelete(profile.id)}
-              data-testid={`delete-profile-${profile.id}`}
-            >
+            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => onDelete(profile.id)} data-testid={`delete-profile-${profile.id}`}>
               <Trash2 className="w-3.5 h-3.5" />
             </Button>
           </div>
@@ -185,8 +192,8 @@ function ProfileCard({ profile, onDelete }: { profile: CompetitorProfile; onDele
   );
 }
 
-/* ─── RANKING ROW ─── */
-function RankingRow({ item, index, onClick }: { item: RankedContent; index: number; onClick: () => void }) {
+/* ─── RANKING CARD (rich card with thumbnail) ─── */
+function RankingCard({ item, index, onClick }: { item: RankedContent; index: number; onClick: () => void }) {
   const isTop3 = item.rank <= 3;
   const rankIcons = { 1: Crown, 2: Medal, 3: Award };
   const rankColors = {
@@ -195,102 +202,120 @@ function RankingRow({ item, index, onClick }: { item: RankedContent; index: numb
     3: "text-orange-400 bg-orange-500/10 border-orange-500/20",
   };
   const RankIcon = isTop3 ? rankIcons[item.rank as 1 | 2 | 3] : null;
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyDesc = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(item.description || "");
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: -10 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.03 }}
-      data-testid={`rank-row-${item.rank}`}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.04 }}
+      data-testid={`rank-card-${item.rank}`}
     >
       <div
         className={cn(
-          "flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all hover:shadow-md h-[64px]",
+          "flex gap-3 p-3 rounded-xl border cursor-pointer transition-all hover:shadow-lg h-[120px]",
           isTop3
             ? `${rankColors[item.rank as 1 | 2 | 3]} bg-gradient-to-r from-transparent`
             : "border-border/30 hover:border-border/60 bg-card"
         )}
         onClick={onClick}
       >
-        {/* Rank */}
-        <div className={cn(
-          "w-9 h-9 rounded-lg flex items-center justify-center shrink-0 font-bold",
-          isTop3 ? rankColors[item.rank as 1 | 2 | 3] : "bg-muted/40 text-muted-foreground"
-        )}>
-          {RankIcon ? <RankIcon className="w-4.5 h-4.5" /> : <span className="text-xs">{item.rank}</span>}
+        {/* Thumbnail */}
+        <div className="shrink-0 relative">
+          <VideoThumbnail src={item.cover_url} className="w-[68px] h-[96px]" />
+          {/* Rank badge overlay */}
+          <div className={cn(
+            "absolute -top-1.5 -left-1.5 w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shadow-lg",
+            isTop3 ? rankColors[item.rank as 1 | 2 | 3] + " border" : "bg-muted border border-border text-muted-foreground"
+          )}>
+            {RankIcon ? <RankIcon className="w-3.5 h-3.5" /> : <span>{item.rank}</span>}
+          </div>
         </div>
-
-        {/* Avatar */}
-        <ProfileAvatar src={item.avatar_url} username={item.username} size="sm" />
 
         {/* Content info */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-medium opacity-70">@{item.username}</span>
-            <PlatformIcon platform={item.platform} className="w-3 h-3 opacity-50" />
-          </div>
-          <p className="text-sm font-medium line-clamp-1 mt-0.5">{item.description || `Contenuto di @${item.username}`}</p>
-        </div>
-
-        {/* Metrics bar */}
-        <div className="hidden md:flex items-center gap-3 text-xs text-muted-foreground shrink-0">
-          {item.plays > 0 && (
-            <div className="flex items-center gap-1" title="Views">
-              <Eye className="w-3.5 h-3.5 text-blue-400" />
-              <span className="font-semibold text-foreground/80">{formatK(item.plays)}</span>
+        <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+          {/* Top: profile + platform */}
+          <div>
+            <div className="flex items-center gap-2">
+              <ProfileAvatar src={item.avatar_url} username={item.username} size="sm" />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-sm font-semibold truncate">@{item.username}</span>
+                  <PlatformIcon platform={item.platform} className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                </div>
+                <span className="text-[10px] text-muted-foreground">{item.display_name}</span>
+              </div>
             </div>
-          )}
-          <div className="flex items-center gap-1" title="Likes">
-            <Heart className="w-3.5 h-3.5 text-rose-400" />
-            <span className="font-semibold text-foreground/80">{formatK(item.likes)}</span>
-          </div>
-          <div className="flex items-center gap-1" title="Commenti">
-            <MessageCircle className="w-3.5 h-3.5 text-amber-400" />
-            <span className="font-semibold text-foreground/80">{formatK(item.comments)}</span>
-          </div>
-          {item.shares > 0 && (
-            <div className="flex items-center gap-1" title="Condivisioni">
-              <Share2 className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="font-semibold text-foreground/80">{formatK(item.shares)}</span>
+            {/* Description */}
+            <div className="flex items-start gap-1 mt-1.5">
+              <p className="text-xs text-muted-foreground line-clamp-2 flex-1">{item.description || `Contenuto di @${item.username}`}</p>
+              <button
+                onClick={handleCopyDesc}
+                className="shrink-0 p-0.5 text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+                title="Copia descrizione"
+              >
+                {copied ? <CheckCheck className="w-3 h-3 text-green-400" /> : <Copy className="w-3 h-3" />}
+              </button>
             </div>
-          )}
+          </div>
+
+          {/* Bottom: metrics */}
+          <div className="flex items-center gap-2 flex-wrap">
+            {item.plays > 0 && (
+              <div className="flex items-center gap-0.5 text-[10px]" title="Views">
+                <Eye className="w-3 h-3 text-blue-400" />
+                <span className="font-semibold text-foreground/80">{formatK(item.plays)}</span>
+              </div>
+            )}
+            <div className="flex items-center gap-0.5 text-[10px]" title="Likes">
+              <Heart className="w-3 h-3 text-rose-400" />
+              <span className="font-semibold text-foreground/80">{formatK(item.likes)}</span>
+            </div>
+            <div className="flex items-center gap-0.5 text-[10px]" title="Commenti">
+              <MessageCircle className="w-3 h-3 text-amber-400" />
+              <span className="font-semibold text-foreground/80">{formatK(item.comments)}</span>
+            </div>
+            {item.shares > 0 && (
+              <div className="flex items-center gap-0.5 text-[10px]" title="Condivisioni">
+                <Share2 className="w-3 h-3 text-emerald-400" />
+                <span className="font-semibold text-foreground/80">{formatK(item.shares)}</span>
+              </div>
+            )}
+            {/* Engagement total */}
+            <div className="flex items-center gap-1 ml-auto px-2 py-0.5 rounded-md bg-primary/10">
+              <TrendingUp className="w-3 h-3 text-primary" />
+              <span className="font-bold text-xs text-primary">{formatK(item.engagement)}</span>
+            </div>
+          </div>
         </div>
 
-        {/* Engagement total */}
-        <div className="flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-lg bg-primary/10">
-          <TrendingUp className="w-3.5 h-3.5 text-primary" />
-          <span className="font-bold text-sm text-primary">{formatK(item.engagement)}</span>
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center gap-1 shrink-0">
+        {/* Right actions */}
+        <div className="flex flex-col items-center justify-between shrink-0 py-0.5">
           <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 text-muted-foreground hover:text-primary"
+            variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary"
             onClick={(e) => {
               e.stopPropagation();
               const existing = JSON.parse(sessionStorage.getItem("competitor_insights") || "[]");
               if (!existing.find((c: any) => c.url === item.url)) {
-                existing.push({
-                  url: item.url, description: item.description, username: item.username,
-                  platform: item.platform, rank: item.rank, engagement: item.engagement,
-                  likes: item.likes, plays: item.plays,
-                });
+                existing.push({ url: item.url, description: item.description, username: item.username, platform: item.platform, rank: item.rank, engagement: item.engagement, likes: item.likes, plays: item.plays });
                 sessionStorage.setItem("competitor_insights", JSON.stringify(existing));
               }
             }}
-            title="Aggiungi al Builder"
-            data-testid={`builder-btn-${item.rank}`}
+            title="Aggiungi al Builder" data-testid={`builder-btn-${item.rank}`}
           >
             <Zap className="w-4 h-4" />
           </Button>
           <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 text-muted-foreground hover:text-foreground"
+            variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
             onClick={(e) => { e.stopPropagation(); window.open(item.url, "_blank", "noopener,noreferrer"); }}
-            data-testid={`link-btn-${item.rank}`}
+            title="Apri video" data-testid={`link-btn-${item.rank}`}
           >
             <ExternalLink className="w-3.5 h-3.5" />
           </Button>
@@ -358,10 +383,7 @@ export default function Competitors() {
     }
     setAddingProfile(true);
     try {
-      await callBackendApi("/api/competitors/profiles", {
-        client_id: clientId,
-        profile_link: linkInput.trim(),
-      });
+      await callBackendApi("/api/competitors/profiles", { client_id: clientId, profile_link: linkInput.trim() });
       setLinkInput("");
       toast({ title: "Profilo aggiunto!" });
       await loadData();
@@ -415,11 +437,8 @@ export default function Competitors() {
     setAnalyzing(false);
   };
 
-  // Filter by platform
   const filteredProfiles = platformFilter === "all" ? profiles : profiles.filter(p => p.platform === platformFilter);
   const filteredRanking = platformFilter === "all" ? ranking : ranking.filter(r => r.platform === platformFilter);
-
-  // Re-rank after filtering
   const reRankedItems = filteredRanking.map((item, i) => ({ ...item, rank: i + 1 }));
 
   if (!selectedClient) {
@@ -444,9 +463,7 @@ export default function Competitors() {
             </div>
             Competitors
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Analizza i tuoi competitor e scopri i loro contenuti migliori
-          </p>
+          <p className="text-muted-foreground text-sm mt-1">Analizza i tuoi competitor e scopri i loro contenuti migliori</p>
         </div>
       </div>
 
@@ -458,19 +475,12 @@ export default function Competitors() {
         </div>
         <div className="flex gap-2">
           <Input
-            value={linkInput}
-            onChange={(e) => setLinkInput(e.target.value)}
+            value={linkInput} onChange={(e) => setLinkInput(e.target.value)}
             placeholder="Incolla il link del profilo (es: https://www.tiktok.com/@username)"
-            className="flex-1"
-            data-testid="link-input"
+            className="flex-1" data-testid="link-input"
             onKeyDown={(e) => e.key === "Enter" && handleAddProfile()}
           />
-          <Button
-            onClick={handleAddProfile}
-            disabled={addingProfile || !linkInput.trim()}
-            className="gap-2 shrink-0"
-            data-testid="connect-btn"
-          >
+          <Button onClick={handleAddProfile} disabled={addingProfile || !linkInput.trim()} className="gap-2 shrink-0" data-testid="connect-btn">
             {addingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
             Connetti
           </Button>
@@ -488,7 +498,7 @@ export default function Competitors() {
         )}
       </Card>
 
-      {/* Main Tabs: ANALIZZA + CLASSIFICA */}
+      {/* Main Tabs */}
       <Tabs value={mainTab} onValueChange={setMainTab} className="w-full">
         <div className="flex items-center justify-between gap-3">
           <TabsList className="h-10">
@@ -499,21 +509,14 @@ export default function Competitors() {
               <Trophy className="w-4 h-4" /> Classifica
             </TabsTrigger>
           </TabsList>
-
-          {/* Platform sub-filter */}
           <div className="flex items-center gap-1 bg-muted/40 rounded-lg p-0.5">
             {[
               { key: "all", label: "Tutti", icon: Users },
               { key: "instagram", label: "IG", icon: null },
               { key: "tiktok", label: "TT", icon: null },
             ].map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                onClick={() => setPlatformFilter(key)}
-                className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
-                  platformFilter === key ? "bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground"
-                )}
+              <button key={key} onClick={() => setPlatformFilter(key)}
+                className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all", platformFilter === key ? "bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground")}
                 data-testid={`filter-${key}`}
               >
                 {Icon ? <Icon className="w-3.5 h-3.5" /> : <PlatformIcon platform={key} className="w-3.5 h-3.5" />}
@@ -523,48 +526,33 @@ export default function Competitors() {
           </div>
         </div>
 
-        {/* ─── ANALIZZA TAB ─── */}
+        {/* ANALIZZA TAB */}
         <TabsContent value="analizza" className="mt-4">
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-40 rounded-xl" />)}
-            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">{[1,2,3,4].map(i => <Skeleton key={i} className="h-40 rounded-xl" />)}</div>
           ) : filteredProfiles.length === 0 ? (
             <Card className="p-10 text-center space-y-3 border-dashed">
               <Users className="w-10 h-10 text-muted-foreground/30 mx-auto" />
               <p className="text-muted-foreground text-sm">
-                {profiles.length === 0
-                  ? "Nessun competitor aggiunto. Incolla un link qui sopra per iniziare."
-                  : `Nessun profilo ${platformFilter === "instagram" ? "Instagram" : "TikTok"} collegato.`}
+                {profiles.length === 0 ? "Nessun competitor aggiunto. Incolla un link qui sopra per iniziare." : `Nessun profilo ${platformFilter === "instagram" ? "Instagram" : "TikTok"} collegato.`}
               </p>
             </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <AnimatePresence>
-                {filteredProfiles.map(p => (
-                  <ProfileCard key={p.id} profile={p} onDelete={handleDelete} />
-                ))}
-              </AnimatePresence>
+              <AnimatePresence>{filteredProfiles.map(p => <ProfileCard key={p.id} profile={p} onDelete={handleDelete} />)}</AnimatePresence>
             </div>
           )}
         </TabsContent>
 
-        {/* ─── CLASSIFICA TAB ─── */}
+        {/* CLASSIFICA TAB */}
         <TabsContent value="classifica" className="mt-4 space-y-3">
-          {/* Refresh bar */}
           <div className="flex items-center justify-between">
             <div className="text-xs text-muted-foreground">
               {refreshedAt && <>Ultimo aggiornamento: {new Date(refreshedAt).toLocaleString("it-IT")}</>}
               {!refreshedAt && profiles.length > 0 && "Classifica non ancora generata"}
             </div>
             {profiles.length > 0 && (
-              <Button
-                onClick={handleRefresh}
-                disabled={refreshing}
-                size="sm"
-                className="gap-2 rounded-full"
-                data-testid="refresh-btn"
-              >
+              <Button onClick={handleRefresh} disabled={refreshing} size="sm" className="gap-2 rounded-full" data-testid="refresh-btn">
                 {refreshing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                 Aggiorna
               </Button>
@@ -572,16 +560,12 @@ export default function Competitors() {
           </div>
 
           {loading ? (
-            <div className="space-y-2">
-              {[1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-16 rounded-xl" />)}
-            </div>
+            <div className="space-y-2">{[1,2,3,4,5].map(i => <Skeleton key={i} className="h-[120px] rounded-xl" />)}</div>
           ) : reRankedItems.length === 0 ? (
             <Card className="p-10 text-center space-y-3 border-dashed">
               <Trophy className="w-10 h-10 text-muted-foreground/30 mx-auto" />
               <p className="text-muted-foreground text-sm">
-                {profiles.length === 0
-                  ? "Aggiungi dei profili competitor per generare la classifica"
-                  : "Clicca 'Aggiorna' per generare la classifica dei migliori contenuti"}
+                {profiles.length === 0 ? "Aggiungi dei profili competitor per generare la classifica" : "Clicca 'Aggiorna' per generare la classifica dei migliori contenuti"}
               </p>
               {profiles.length > 0 && (
                 <Button onClick={handleRefresh} disabled={refreshing} size="sm" className="gap-2 rounded-full">
@@ -591,83 +575,123 @@ export default function Competitors() {
               )}
             </Card>
           ) : (
-            <div className="space-y-1.5" data-testid="ranking-list">
+            <div className="space-y-2" data-testid="ranking-list">
               {reRankedItems.map((item, i) => (
-                <RankingRow key={`${item.id}-${i}`} item={item} index={i} onClick={() => handleAnalyze(item)} />
+                <RankingCard key={`${item.id}-${i}`} item={item} index={i} onClick={() => handleAnalyze(item)} />
               ))}
             </div>
           )}
         </TabsContent>
       </Tabs>
 
-      {/* ─── AI ANALYSIS DIALOG ─── */}
+      {/* ─── DETAIL DIALOG with Video Embed ─── */}
       <Dialog open={!!selectedContent} onOpenChange={(open) => !open && setSelectedContent(null)}>
-        <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto p-0">
           {selectedContent && (
-            <>
-              <DialogHeader>
+            <div className="flex flex-col">
+              {/* Header */}
+              <DialogHeader className="p-5 pb-3">
                 <DialogTitle className="flex items-center gap-3">
                   <div className={cn(
                     "w-9 h-9 rounded-lg flex items-center justify-center font-bold",
                     selectedContent.rank <= 3
-                      ? [
-                          "text-amber-400 bg-amber-500/10",
-                          "text-slate-300 bg-slate-400/10",
-                          "text-orange-400 bg-orange-500/10",
-                        ][selectedContent.rank - 1]
+                      ? ["text-amber-400 bg-amber-500/10", "text-slate-300 bg-slate-400/10", "text-orange-400 bg-orange-500/10"][selectedContent.rank - 1]
                       : "bg-muted text-muted-foreground"
                   )}>
-                    {selectedContent.rank <= 3 ? (
-                      [<Crown key="c" className="w-5 h-5" />, <Medal key="m" className="w-5 h-5" />, <Award key="a" className="w-5 h-5" />][selectedContent.rank - 1]
-                    ) : (
-                      <span className="text-sm">{selectedContent.rank}</span>
-                    )}
+                    {selectedContent.rank <= 3
+                      ? [<Crown key="c" className="w-5 h-5" />, <Medal key="m" className="w-5 h-5" />, <Award key="a" className="w-5 h-5" />][selectedContent.rank - 1]
+                      : <span className="text-sm">{selectedContent.rank}</span>}
                   </div>
-                  <div>
-                    <p className="text-base font-semibold">#{selectedContent.rank} in classifica</p>
-                    <p className="text-xs text-muted-foreground font-normal flex items-center gap-1.5">
-                      <PlatformIcon platform={selectedContent.platform} className="w-3 h-3" />
-                      @{selectedContent.username}
-                    </p>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <ProfileAvatar src={selectedContent.avatar_url} username={selectedContent.username} size="sm" />
+                      <div>
+                        <p className="text-base font-semibold flex items-center gap-1.5">
+                          @{selectedContent.username}
+                          <PlatformIcon platform={selectedContent.platform} className="w-3.5 h-3.5 opacity-60" />
+                        </p>
+                        <p className="text-xs text-muted-foreground font-normal">#{selectedContent.rank} in classifica</p>
+                      </div>
+                    </div>
                   </div>
                 </DialogTitle>
               </DialogHeader>
 
-              {/* Metrics grid */}
-              <div className="grid grid-cols-4 gap-2 py-3">
-                {[
-                  { label: "Views", val: selectedContent.plays, icon: Eye, color: "text-blue-400" },
-                  { label: "Likes", val: selectedContent.likes, icon: Heart, color: "text-rose-400" },
-                  { label: "Commenti", val: selectedContent.comments, icon: MessageCircle, color: "text-amber-400" },
-                  { label: "Condivisioni", val: selectedContent.shares, icon: Share2, color: "text-emerald-400" },
-                ].map(({ label, val, icon: Icon, color }) => (
-                  <div key={label} className="text-center p-2.5 rounded-lg bg-muted/40 border border-border/20">
-                    <Icon className={cn("w-4 h-4 mx-auto mb-1", color)} />
-                    <p className="text-sm font-bold">{formatK(val)}</p>
-                    <p className="text-[10px] text-muted-foreground">{label}</p>
+              {/* Video Embed / Preview */}
+              <div className="px-5 pb-3">
+                {selectedContent.platform === "tiktok" && selectedContent.url.includes("/video/") ? (
+                  <TikTokEmbed url={selectedContent.url} />
+                ) : selectedContent.cover_url ? (
+                  <div className="relative w-full max-w-[325px] mx-auto aspect-[9/16] rounded-xl overflow-hidden cursor-pointer group"
+                    onClick={() => window.open(selectedContent.url, "_blank")}
+                  >
+                    <img src={selectedContent.cover_url} alt="cover" className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-black/30 flex items-center justify-center group-hover:bg-black/50 transition-colors">
+                      <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                        <Play className="w-7 h-7 text-white fill-white ml-1" />
+                      </div>
+                    </div>
                   </div>
-                ))}
+                ) : (
+                  <div className="w-full max-w-[325px] mx-auto aspect-[9/16] rounded-xl bg-muted/40 flex items-center justify-center">
+                    <div className="text-center space-y-2">
+                      <Play className="w-8 h-8 text-muted-foreground/40 mx-auto" />
+                      <p className="text-xs text-muted-foreground">Anteprima non disponibile</p>
+                      <Button variant="outline" size="sm" className="gap-1.5" onClick={() => window.open(selectedContent.url, "_blank")}>
+                        <ExternalLink className="w-3 h-3" /> Apri {selectedContent.platform === "tiktok" ? "su TikTok" : "su Instagram"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Description */}
+              {selectedContent.description && (
+                <div className="px-5 pb-3">
+                  <p className="text-sm text-muted-foreground bg-muted/20 p-3 rounded-lg border border-border/20">
+                    {selectedContent.description}
+                  </p>
+                </div>
+              )}
+
+              {/* Metrics grid */}
+              <div className="px-5 pb-3">
+                <div className="grid grid-cols-4 gap-2">
+                  {[
+                    { label: "Views", val: selectedContent.plays, icon: Eye, color: "text-blue-400" },
+                    { label: "Likes", val: selectedContent.likes, icon: Heart, color: "text-rose-400" },
+                    { label: "Commenti", val: selectedContent.comments, icon: MessageCircle, color: "text-amber-400" },
+                    { label: "Condivisioni", val: selectedContent.shares, icon: Share2, color: "text-emerald-400" },
+                  ].map(({ label, val, icon: Icon, color }) => (
+                    <div key={label} className="text-center p-2.5 rounded-lg bg-muted/40 border border-border/20">
+                      <Icon className={cn("w-4 h-4 mx-auto mb-1", color)} />
+                      <p className="text-sm font-bold">{formatK(val)}</p>
+                      <p className="text-[10px] text-muted-foreground">{label}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               {/* Profile metrics */}
               {selectedContent.profile_metrics && (
-                <div className="flex items-center gap-3 text-xs text-muted-foreground bg-muted/20 p-2.5 rounded-lg">
-                  <span>Follower: <b className="text-foreground">{formatK(selectedContent.profile_metrics.followers)}</b></span>
-                  <span>Avg likes: <b className="text-foreground">{formatK(selectedContent.profile_metrics.avg_likes_per_video)}</b></span>
-                  <span>Eng. rate: <b className="text-foreground">{selectedContent.profile_metrics.engagement_rate}%</b></span>
+                <div className="px-5 pb-3">
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground bg-muted/20 p-2.5 rounded-lg">
+                    <span>Follower: <b className="text-foreground">{formatK(selectedContent.profile_metrics.followers)}</b></span>
+                    <span>Avg likes: <b className="text-foreground">{formatK(selectedContent.profile_metrics.avg_likes_per_video)}</b></span>
+                    <span>Eng. rate: <b className="text-foreground">{selectedContent.profile_metrics.engagement_rate}%</b></span>
+                  </div>
                 </div>
               )}
 
               {/* AI Analysis */}
-              <div className="space-y-2">
+              <div className="px-5 pb-3 space-y-2">
                 <h4 className="text-sm font-semibold flex items-center gap-2">
                   <Zap className="w-4 h-4 text-primary" />
                   Perché ha funzionato
                 </h4>
                 {analyzing ? (
                   <div className="flex items-center gap-2 py-8 justify-center text-sm text-muted-foreground">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Analisi in corso...
+                    <Loader2 className="w-4 h-4 animate-spin" /> Analisi in corso...
                   </div>
                 ) : analysis ? (
                   <div className="prose prose-sm prose-invert max-w-none text-sm leading-relaxed whitespace-pre-wrap bg-muted/20 p-4 rounded-lg border border-border/20">
@@ -676,39 +700,25 @@ export default function Competitors() {
                 ) : null}
               </div>
 
-              {/* Dialog actions */}
-              <div className="flex gap-2 pt-2">
-                <Button
-                  variant="outline"
-                  className="flex-1 gap-2"
-                  onClick={() => window.open(selectedContent.url, "_blank", "noopener,noreferrer")}
-                  data-testid="dialog-open-content"
-                >
+              {/* Actions */}
+              <div className="px-5 pb-5 flex gap-2">
+                <Button variant="outline" className="flex-1 gap-2" onClick={() => window.open(selectedContent.url, "_blank", "noopener,noreferrer")} data-testid="dialog-open-content">
                   <ExternalLink className="w-4 h-4" />
-                  Apri profilo
+                  {selectedContent.url.includes("/video/") ? "Apri video" : "Apri profilo"}
                 </Button>
-                <Button
-                  className="flex-1 gap-2"
-                  onClick={() => {
-                    const existing = JSON.parse(sessionStorage.getItem("competitor_insights") || "[]");
-                    if (!existing.find((c: any) => c.url === selectedContent.url)) {
-                      existing.push({
-                        url: selectedContent.url, description: selectedContent.description,
-                        username: selectedContent.username, platform: selectedContent.platform,
-                        rank: selectedContent.rank, engagement: selectedContent.engagement,
-                      });
-                      sessionStorage.setItem("competitor_insights", JSON.stringify(existing));
-                    }
-                    toast({ title: "Aggiunto al Builder!" });
-                    setSelectedContent(null);
-                  }}
-                  data-testid="dialog-add-builder"
-                >
-                  <Zap className="w-4 h-4" />
-                  Aggiungi al Builder
+                <Button className="flex-1 gap-2" onClick={() => {
+                  const existing = JSON.parse(sessionStorage.getItem("competitor_insights") || "[]");
+                  if (!existing.find((c: any) => c.url === selectedContent.url)) {
+                    existing.push({ url: selectedContent.url, description: selectedContent.description, username: selectedContent.username, platform: selectedContent.platform, rank: selectedContent.rank, engagement: selectedContent.engagement });
+                    sessionStorage.setItem("competitor_insights", JSON.stringify(existing));
+                  }
+                  toast({ title: "Aggiunto al Builder!" });
+                  setSelectedContent(null);
+                }} data-testid="dialog-add-builder">
+                  <Zap className="w-4 h-4" /> Aggiungi al Builder
                 </Button>
               </div>
-            </>
+            </div>
           )}
         </DialogContent>
       </Dialog>
@@ -716,10 +726,7 @@ export default function Competitors() {
       {/* Refreshing overlay */}
       <AnimatePresence>
         {refreshing && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-background/60 backdrop-blur-sm z-50 flex items-center justify-center"
           >
             <Card className="p-8 text-center space-y-3 shadow-2xl border-primary/20">
