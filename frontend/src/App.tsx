@@ -20,6 +20,7 @@ import Accounts from "./pages/Accounts";
 import Collaborators from "./pages/Collaborators";
 import Affiliates from "./pages/Affiliates";
 import Workflow from "./pages/Workflow";
+import Competitors from "./pages/Competitors";
 
 import Auth from "./pages/Auth";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
@@ -82,6 +83,7 @@ const App = () => (
                   <Route path="/collaborators" element={<Collaborators />} />
                   <Route path="/affiliates" element={<Affiliates />} />
                   <Route path="/workflow" element={<Workflow />} />
+                  <Route path="/competitors" element={<Competitors />} />
                   
                 </Route>
                 <Route path="*" element={<NotFound />} />
