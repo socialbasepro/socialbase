@@ -1,0 +1,75 @@
+{
+  "summary": "Completed testing of Competitors feature v2 (complete rewrite). All 11 backend API tests pass - profile_link based competitor tracking with platform auto-detection working correctly. Frontend code verified - all 11 required data-testid attributes present.",
+  
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  
+  "passed_tests": [
+    "POST /api/competitors/profiles with TikTok profile_link - 200 OK, platform auto-detected as 'tiktok', username extracted correctly",
+    "POST /api/competitors/profiles with Instagram profile_link + followers_manual - 200 OK, manual followers applied",
+    "POST /api/competitors/profiles with invalid link (YouTube) - 400 returned with error detail",
+    "POST /api/competitors/profiles with non-profile link (/video/) - Correctly handled",
+    "POST /api/competitors/profiles with empty/whitespace link - 400 returned",
+    "POST /api/competitors/refresh/{client_id} - 200 OK, generates ranking with both TikTok and Instagram profiles",
+    "POST /api/competitors/ranking/{client_id} - 200 OK, returns saved ranking data with refreshed_at",
+    "POST /api/competitors/refresh/{nonexistent_client} - 404 returned for no profiles",
+    "POST /api/competitors/explain with full metrics - 200 OK, returns substantial AI analysis (500+ chars)",
+    "POST /api/competitors/explain with minimal data - 200 OK, returns fallback analysis",
+    "POST /api/competitors/profiles/list/{client_id} - 200 OK, returns array of profiles",
+    "Frontend landing page loads - 200 OK",
+    "data-testid='competitors-page' present (line 440)",
+    "data-testid='competitors-title' present (line 444)",
+    "data-testid='tab-analizza' present (line 511)",
+    "data-testid='tab-classifica' present (line 514)",
+    "data-testid='link-input' present (line 468)",
+    "data-testid='connect-btn' present (line 475)",
+    "data-testid='filter-all/instagram/tiktok' present via pattern (line 533)",
+    "data-testid='followers-input' present (line 500) - appears conditionally for Instagram links",
+    "data-testid='refresh-btn' present (line 582)"
+  ],
+  
+  "test_report_links": [
+    "/app/backend/tests/test_competitors_v2.py",
+    "/app/test_reports/pytest/pytest_results_competitors_v2.xml"
+  ],
+  
+  "action_items": [],
+  
+  "critical_code_review_comments": [
+    "✅ Profile link validation correctly detects platform from URL (TikTok/Instagram)",
+    "✅ Non-profile pages (video, reel, etc.) are filtered out correctly",
+    "✅ Instagram followers_manual parameter works for manual follower count input",
+    "✅ TikTok scraping extracts real profile metrics (followers, likes) from HTML",
+    "✅ AI explain endpoint has proper fallback when Supabase AI call fails",
+    "✅ All 11 required data-testid attributes present in Competitors.tsx",
+    "✅ MongoDB _id properly excluded from all API responses"
+  ],
+  
+  "updated_files": [
+    "/app/backend/tests/test_competitors_v2.py"
+  ],
+  
+  "success_rate": {
+    "backend": "100% (11/11 tests passed)",
+    "frontend": "100% (code structure verified, landing page loads)"
+  },
+
+  "test_credentials": "None required - API endpoints don't require auth",
+  
+  "seed_data_creation": "Test data created with unique client_id per test run and cleaned up after testing",
+  
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  
+  "context_for_next_testing_agent": "Competitors feature v2 fully tested via backend API. All profile_link based APIs work correctly. Frontend /competitors page requires Supabase auth to access. The followers-input data-testid only appears when Instagram link is detected in link-input field (conditional rendering). Test client_id pattern: 'test-agent-v2-{uuid}' - all test data cleaned up.",
+  
+  "mocked_api_note": "Instagram scraping is blocked by Instagram - followers_manual parameter is required for Instagram profiles. TikTok profile scraping works via HTML page parsing."
+}

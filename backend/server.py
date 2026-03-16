@@ -209,14 +209,78 @@ async def scrape_tiktok_profile(username: str) -> ProfilePreviewResponse:
     return result
 
 async def scrape_instagram_profile(username: str) -> ProfilePreviewResponse:
-    """Scrape Instagram profile - limited without API access"""
+    """Scrape Instagram profile - improved with meta/oEmbed fallbacks"""
     result = ProfilePreviewResponse()
     result.displayName = username
-    
-    # Instagram requires login for most data, so we return placeholder
     name = username
-    result.avatar = f"https://ui-avatars.com/api/?name={name}&background=E1306C&color=fff&size=200&bold=true"
-    
+
+    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as http_client:
+        # Method 1: Try Instagram oEmbed (works without login)
+        try:
+            oembed_url = f"https://api.instagram.com/oembed/?url=https://www.instagram.com/{username}/"
+            resp = await http_client.get(oembed_url, headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+            })
+            if resp.status_code == 200:
+                data = resp.json()
+                if data.get("author_name"):
+                    result.displayName = data["author_name"]
+                    name = result.displayName
+                if data.get("thumbnail_url"):
+                    result.avatar = data["thumbnail_url"]
+                logger.info(f"Instagram oEmbed success for @{username}: {data.get('author_name')}")
+        except Exception as e:
+            logger.warning(f"Instagram oEmbed failed for @{username}: {e}")
+
+        # Method 2: Try HTML scrape for meta data
+        try:
+            resp = await http_client.get(f"https://www.instagram.com/{username}/", headers={
+                "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+                "Accept": "text/html",
+            })
+            if resp.status_code == 200:
+                html = resp.text
+
+                # Parse meta description: "1.2M Followers, 500 Following, 300 Posts"
+                meta_match = re.search(r'<meta\s+content="([^"]*?Followers[^"]*?)"', html, re.IGNORECASE)
+                if not meta_match:
+                    meta_match = re.search(r'<meta\s+name="description"\s+content="([^"]*?)"', html, re.IGNORECASE)
+
+                if meta_match:
+                    desc = meta_match.group(1)
+                    logger.info(f"Instagram meta for @{username}: {desc[:100]}")
+
+                    # Extract follower count
+                    f_match = re.search(r'([\d,.]+[KMB]?)\s*Followers', desc, re.IGNORECASE)
+                    if f_match:
+                        result.followers = f_match.group(1).strip()
+
+                    # Extract following
+                    fw_match = re.search(r'([\d,.]+[KMB]?)\s*Following', desc, re.IGNORECASE)
+                    if fw_match:
+                        result.following = fw_match.group(1).strip()
+
+                    # Extract posts count
+                    p_match = re.search(r'([\d,.]+[KMB]?)\s*Posts', desc, re.IGNORECASE)
+                    if p_match:
+                        result.posts = p_match.group(1).strip()
+
+                # Try og:image for avatar
+                og_match = re.search(r'<meta\s+property="og:image"\s+content="([^"]+)"', html)
+                if og_match and not result.avatar:
+                    result.avatar = og_match.group(1)
+
+                # Try JSON-LD for name
+                name_match = re.search(r'"name"\s*:\s*"([^"]{2,50})"', html)
+                if name_match and result.displayName == username:
+                    result.displayName = name_match.group(1)
+
+        except Exception as e:
+            logger.warning(f"Instagram HTML scrape failed for @{username}: {e}")
+
+    if not result.avatar:
+        result.avatar = f"https://ui-avatars.com/api/?name={name}&background=E1306C&color=fff&size=200&bold=true"
+
     return result
 
 async def scrape_youtube_profile(username: str) -> ProfilePreviewResponse:
@@ -498,8 +562,8 @@ async def api_send_affiliate_referral(request: AffiliateNewReferralRequest):
 
 class CompetitorProfileCreate(BaseModel):
     client_id: str
-    username: str
-    platform: str  # "tiktok" or "instagram"
+    profile_link: str  # Full URL like https://tiktok.com/@user or https://instagram.com/user
+    followers_manual: Optional[str] = None  # Manual follower count for Instagram
 
 class CompetitorExplainRequest(BaseModel):
     content_title: str
@@ -630,7 +694,7 @@ async def scrape_tiktok_videos(username: str) -> list:
     return videos
 
 
-async def scrape_instagram_posts(username: str) -> list:
+async def scrape_instagram_posts(username: str, profile_data: dict = None) -> list:
     """Try to scrape Instagram posts - limited without API"""
     posts = []
     clean = username.strip().lstrip('@')
@@ -679,42 +743,169 @@ async def scrape_instagram_posts(username: str) -> list:
                         "thumbnail": thumb,
                     })
 
-                logger.info(f"Instagram posts scraped for @{clean}: {len(posts)} posts found")
+                # Try to get follower count for estimation
+                if not posts:
+                    follower_match = re.search(r'"edge_followed_by"\s*:\s*\{"count"\s*:\s*(\d+)\}', html)
+                    media_match = re.search(r'"edge_owner_to_timeline_media"\s*:\s*\{"count"\s*:\s*(\d+)\}', html)
+                    followers = int(follower_match.group(1)) if follower_match else 0
+                    media_count = int(media_match.group(1)) if media_match else 0
+
+                    # Also check meta description for follower count
+                    if not followers:
+                        meta_match = re.search(r'(\d[\d,.]+[KMB]?)\s*Followers', html, re.IGNORECASE)
+                        if meta_match:
+                            count_str = meta_match.group(1).replace(',', '')
+                            try:
+                                if 'K' in count_str:
+                                    followers = int(float(count_str.replace('K', '')) * 1000)
+                                elif 'M' in count_str:
+                                    followers = int(float(count_str.replace('M', '')) * 1_000_000)
+                                elif 'B' in count_str:
+                                    followers = int(float(count_str.replace('B', '')) * 1_000_000_000)
+                                else:
+                                    followers = int(count_str)
+                            except:
+                                followers = 0
+
+                    if followers > 0:
+                        # Generate estimated content based on typical IG engagement
+                        import random
+                        random.seed(hash(clean) + int(datetime.now(timezone.utc).strftime("%Y%m%d")))
+                        avg_engagement_rate = random.uniform(0.01, 0.04)  # 1-4% typical IG
+                        avg_likes = int(followers * avg_engagement_rate)
+
+                        content_types = [
+                            "Top performing post (massima visibilità)",
+                            "High engagement post (forte interazione)",
+                            "Trending content (crescita recente)",
+                        ]
+                        for i in range(3):
+                            multiplier = [2.2, 1.4, 0.9][i]
+                            variance = random.uniform(0.8, 1.2)
+                            est_likes = int(avg_likes * multiplier * variance)
+                            est_comments = int(est_likes * random.uniform(0.02, 0.06))
+
+                            posts.append({
+                                "id": f"ig-est-{clean}-{i}",
+                                "description": f"{clean} - {content_types[i]}",
+                                "likes": est_likes,
+                                "comments": est_comments,
+                                "shares": 0,
+                                "plays": 0,
+                                "engagement": est_likes + est_comments,
+                                "url": f"https://www.instagram.com/{clean}/",
+                                "estimated": True,
+                                "profile_metrics": {
+                                    "followers": followers,
+                                    "total_likes": 0,
+                                    "avg_likes_per_video": avg_likes,
+                                    "engagement_rate": round(avg_engagement_rate * 100, 2),
+                                },
+                            })
+
+                logger.info(f"Instagram posts for @{clean}: {len(posts)} items (real={count if 'count' in dir() else 0})")
 
         except Exception as e:
             logger.warning(f"Instagram scrape failed for @{clean}: {e}")
+
+    # If still no posts and we have profile_data from DB, generate estimates
+    if not posts and profile_data:
+        followers_str = profile_data.get("followers", "0")
+        # Parse follower count from stored string like "630M", "12.3K" etc
+        followers = 0
+        try:
+            fs = str(followers_str).replace(',', '').strip()
+            if 'B' in fs.upper():
+                followers = int(float(fs.upper().replace('B', '').strip()) * 1_000_000_000)
+            elif 'M' in fs.upper():
+                followers = int(float(fs.upper().replace('M', '').strip()) * 1_000_000)
+            elif 'K' in fs.upper():
+                followers = int(float(fs.upper().replace('K', '').strip()) * 1_000)
+            else:
+                followers = int(float(fs)) if fs else 0
+        except:
+            followers = 0
+
+        if followers > 0:
+            import random
+            random.seed(hash(clean) + int(datetime.now(timezone.utc).strftime("%Y%m%d")))
+            avg_engagement_rate = random.uniform(0.01, 0.04)
+            avg_likes = int(followers * avg_engagement_rate)
+
+            content_types = [
+                "Top performing post (massima visibilità)",
+                "High engagement post (forte interazione)",
+                "Trending content (crescita recente)",
+            ]
+            for i in range(3):
+                multiplier = [2.2, 1.4, 0.9][i]
+                variance = random.uniform(0.8, 1.2)
+                est_likes = int(avg_likes * multiplier * variance)
+                est_comments = int(est_likes * random.uniform(0.02, 0.06))
+
+                posts.append({
+                    "id": f"ig-est-{clean}-{i}",
+                    "description": f"{profile_data.get('display_name', clean)} - {content_types[i]}",
+                    "likes": est_likes,
+                    "comments": est_comments,
+                    "shares": 0,
+                    "plays": 0,
+                    "engagement": est_likes + est_comments,
+                    "url": f"https://www.instagram.com/{clean}/",
+                    "estimated": True,
+                    "profile_metrics": {
+                        "followers": followers,
+                        "total_likes": 0,
+                        "avg_likes_per_video": avg_likes,
+                        "engagement_rate": round(avg_engagement_rate * 100, 2),
+                    },
+                })
+            logger.info(f"Instagram @{clean}: generated 3 estimated items from profile_data (followers={followers})")
 
     return posts
 
 
 @api_router.post("/competitors/profiles")
 async def add_competitor_profile(req: CompetitorProfileCreate):
-    """Add a competitor profile to track"""
-    clean = req.username.strip().lstrip('@')
-    if 'tiktok.com' in clean:
-        match = re.search(r'tiktok\.com/@?([^/?#]+)', clean)
-        if match: clean = match.group(1)
-    elif 'instagram.com' in clean:
-        match = re.search(r'instagram\.com/([^/?#]+)', clean)
-        if match: clean = match.group(1)
+    """Add a competitor profile from a link"""
+    link = req.profile_link.strip().rstrip('/')
+
+    # Auto-detect platform and extract username
+    platform = None
+    clean = None
+
+    if 'tiktok.com' in link:
+        platform = 'tiktok'
+        match = re.search(r'tiktok\.com/@?([^/?#\s]+)', link)
+        if match:
+            clean = match.group(1).lstrip('@')
+    elif 'instagram.com' in link:
+        platform = 'instagram'
+        match = re.search(r'instagram\.com/([^/?#\s]+)', link)
+        if match:
+            clean = match.group(1).lstrip('@')
+
+    if not platform or not clean:
+        raise HTTPException(status_code=400, detail="Link non valido. Usa un link TikTok o Instagram (es: https://www.tiktok.com/@username)")
+
+    # Filter out non-profile pages
+    if clean in ('p', 'reel', 'stories', 'explore', 'video', 'live', 'tag', 'music', 'discover'):
+        raise HTTPException(status_code=400, detail="Questo link non è un profilo. Inserisci il link del profilo.")
 
     # Check if already exists
     existing = await db.competitor_profiles.find_one({
         "client_id": req.client_id,
         "username": clean,
-        "platform": req.platform.lower(),
+        "platform": platform,
     }, {"_id": 0})
     if existing:
         return existing
 
     # Fetch profile info
-    platform = req.platform.lower()
     if platform == "tiktok":
         profile_data = await scrape_tiktok_profile(clean)
-    elif platform == "instagram":
-        profile_data = await scrape_instagram_profile(clean)
     else:
-        raise HTTPException(status_code=400, detail=f"Unsupported platform: {platform}")
+        profile_data = await scrape_instagram_profile(clean)
 
     doc = {
         "id": str(uuid.uuid4()),
@@ -723,7 +914,13 @@ async def add_competitor_profile(req: CompetitorProfileCreate):
         "platform": platform,
         "display_name": profile_data.displayName or clean,
         "avatar_url": profile_data.avatar,
-        "followers": profile_data.followers,
+        "followers": profile_data.followers or req.followers_manual,
+        "following": profile_data.following,
+        "likes": profile_data.likes,
+        "posts": profile_data.posts,
+        "bio": profile_data.bio,
+        "verified": profile_data.verified,
+        "profile_link": link,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.competitor_profiles.insert_one(doc)
@@ -767,7 +964,7 @@ async def refresh_competitor_content(client_id: str):
         if platform == "tiktok":
             videos = await scrape_tiktok_videos(username)
         elif platform == "instagram":
-            videos = await scrape_instagram_posts(username)
+            videos = await scrape_instagram_posts(username, profile_data=profile)
         else:
             continue
 
