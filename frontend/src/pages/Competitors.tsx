@@ -113,8 +113,8 @@ function ProfileCard({ profile, onDelete }: { profile: CompetitorProfile; onDele
       exit={{ opacity: 0, scale: 0.95 }}
       layout
     >
-      <Card className={cn("p-4 border transition-all hover:shadow-lg", colors.border)} data-testid={`profile-card-${profile.id}`}>
-        <div className="flex items-start gap-4">
+      <Card className={cn("p-4 border transition-all hover:shadow-lg h-[160px] flex flex-col", colors.border)} data-testid={`profile-card-${profile.id}`}>
+        <div className="flex items-start gap-4 flex-1 min-h-0">
           {/* Avatar */}
           <ProfileAvatar src={profile.avatar_url} username={profile.username} size="lg" />
 
@@ -154,7 +154,7 @@ function ProfileCard({ profile, onDelete }: { profile: CompetitorProfile; onDele
             </div>
 
             {profile.bio && (
-              <p className="text-xs text-muted-foreground mt-2 line-clamp-2 italic">"{profile.bio}"</p>
+              <p className="text-xs text-muted-foreground mt-2 line-clamp-1 italic">"{profile.bio}"</p>
             )}
           </div>
 
@@ -205,7 +205,7 @@ function RankingRow({ item, index, onClick }: { item: RankedContent; index: numb
     >
       <div
         className={cn(
-          "flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all hover:shadow-md",
+          "flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all hover:shadow-md h-[64px]",
           isTop3
             ? `${rankColors[item.rank as 1 | 2 | 3]} bg-gradient-to-r from-transparent`
             : "border-border/30 hover:border-border/60 bg-card"
@@ -314,7 +314,6 @@ export default function Competitors() {
   const [addingProfile, setAddingProfile] = useState(false);
 
   const [linkInput, setLinkInput] = useState("");
-  const [followersInput, setFollowersInput] = useState("");
   const [mainTab, setMainTab] = useState("analizza");
   const [platformFilter, setPlatformFilter] = useState("all");
 
@@ -362,10 +361,8 @@ export default function Competitors() {
       await callBackendApi("/api/competitors/profiles", {
         client_id: clientId,
         profile_link: linkInput.trim(),
-        followers_manual: platform === "instagram" && followersInput ? followersInput.trim() : null,
       });
       setLinkInput("");
-      setFollowersInput("");
       toast({ title: "Profilo aggiunto!" });
       await loadData();
     } catch (e: any) {
@@ -487,19 +484,6 @@ export default function Competitors() {
             <span className="text-xs text-muted-foreground">
               {detectPlatform(linkInput) === "tiktok" ? "TikTok" : "Instagram"} rilevato automaticamente
             </span>
-          </div>
-        )}
-        {linkInput && detectPlatform(linkInput) === "instagram" && (
-          <div className="mt-2 flex items-center gap-2">
-            <Users className="w-4 h-4 text-pink-400 shrink-0" />
-            <Input
-              value={followersInput}
-              onChange={(e) => setFollowersInput(e.target.value)}
-              placeholder="Numero follower (es: 650M, 12.5K, 50000)"
-              className="flex-1 h-9 text-sm"
-              data-testid="followers-input"
-            />
-            <span className="text-[10px] text-muted-foreground shrink-0">(richiesto per IG)</span>
           </div>
         )}
       </Card>

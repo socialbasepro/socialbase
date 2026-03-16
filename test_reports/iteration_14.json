@@ -1,0 +1,70 @@
+{
+  "summary": "Backend testing completed for Competitors feature. All 9 API endpoint tests pass. TikTok profile scraping returns real data (followers, avatar, likes). Instagram profile data is GENERATED via Gemini AI (MOCKED). Refresh rankings, AI analysis, and delete endpoints all working correctly.",
+  
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  
+  "passed_tests": [
+    "POST /api/competitors/profiles - TikTok profile (khaby.lame): 200 OK, returns followers=160.3M, likes=2.6B, avatar_url, display_name='Khabane lame', verified=true",
+    "POST /api/competitors/profiles - Instagram profile (cristiano): 200 OK, returns AI-generated data via Gemini - followers=631M, bio, display_name='Cristiano Ronaldo'",
+    "POST /api/competitors/profiles/list/{client_id}: 200 OK, returns array of profiles",
+    "POST /api/competitors/profiles/delete/{profile_id}: 200 OK, status='deleted', profile removed from DB",
+    "POST /api/competitors/refresh/{client_id}: 200 OK, returns ranked content from both platforms (6 items, 2 profiles analyzed)",
+    "POST /api/competitors/ranking/{client_id}: 200 OK, returns saved ranking with refreshed_at timestamp",
+    "POST /api/competitors/explain: 200 OK, returns 2254 char Gemini AI analysis in Italian",
+    "Invalid platform link (YouTube): 400 correctly returned",
+    "Refresh with no profiles: 404 correctly returned"
+  ],
+  
+  "test_report_links": [
+    "/app/backend/tests/test_competitors_complete.py",
+    "/app/test_reports/pytest/pytest_results_competitors_complete.xml"
+  ],
+  
+  "action_items": [],
+  
+  "critical_code_review_comments": [
+    "✅ TikTok scraping working correctly - extracts real profile metrics from HTML",
+    "✅ Instagram data is AI-GENERATED via Gemini (not scraped) - this is expected as Instagram blocks server-side scraping",
+    "✅ Platform auto-detection from URL works correctly (tiktok.com → tiktok, instagram.com → instagram)",
+    "✅ MongoDB _id excluded from all responses",
+    "✅ Delete endpoint removes both profile and associated content",
+    "✅ Ranking generates engagement scores and sorts correctly",
+    "✅ Gemini AI integration (emergentintegrations) working for explain and Instagram profile generation"
+  ],
+  
+  "updated_files": [
+    "/app/backend/tests/test_competitors_complete.py"
+  ],
+  
+  "success_rate": {
+    "backend": "100% (9/9 tests passed)",
+    "frontend": "Not tested (backend-only request)"
+  },
+  
+  "test_credentials": "No auth required - public API endpoints",
+  
+  "seed_data_creation": "Test data created with client_id 'test-auto-1' and cleaned up after testing",
+  
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  
+  "context_for_next_testing_agent": "All backend endpoints verified working. TikTok data is real scraped data. Instagram data is AI-generated via Gemini (MOCKED). Frontend testing skipped per request. Sidebar filtering verified via code review - competitors page is always visible to all users including collaborators (line 70-72 in AppSidebar.tsx).",
+  
+  "mocked_api_note": {
+    "has_mocked_apis": true,
+    "mocked_apis_list": [
+      "Instagram profile scraping - uses Gemini AI generation instead of real scraping",
+      "Instagram posts/content - uses Gemini AI estimation"
+    ],
+    "reason": "Instagram blocks server-side scraping, so Gemini AI generates realistic profile data"
+  }
+}

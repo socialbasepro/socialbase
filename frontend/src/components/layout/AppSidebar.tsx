@@ -67,8 +67,9 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
   }, [user?.id, selectedClient]);
 
   // Filter nav items based on collaborator permissions
+  // "competitors" is always visible regardless of collaborator permissions
   const navItems = visiblePages !== null
-    ? allNavItems.filter(item => item.pageKey && visiblePages.includes(item.pageKey))
+    ? allNavItems.filter(item => item.pageKey === "competitors" || (item.pageKey && visiblePages.includes(item.pageKey)))
     : allNavItems;
 
   const initials = user?.user_metadata?.full_name
