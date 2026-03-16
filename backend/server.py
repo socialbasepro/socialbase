@@ -780,6 +780,25 @@ async def add_competitor_profile(req: CompetitorProfileCreate):
         "platform": platform,
     }, {"_id": 0})
     if existing:
+        # If profile has stale data (no followers), re-fetch and update
+        if not existing.get("followers"):
+            if platform == "tiktok":
+                profile_data = await scrape_tiktok_profile(clean)
+            else:
+                profile_data = await scrape_instagram_profile(clean)
+            update_fields = {}
+            if profile_data.followers: update_fields["followers"] = profile_data.followers
+            if profile_data.following: update_fields["following"] = profile_data.following
+            if profile_data.likes: update_fields["likes"] = profile_data.likes
+            if profile_data.posts: update_fields["posts"] = profile_data.posts
+            if profile_data.bio: update_fields["bio"] = profile_data.bio
+            if profile_data.displayName and profile_data.displayName != clean: update_fields["display_name"] = profile_data.displayName
+            if profile_data.verified: update_fields["verified"] = profile_data.verified
+            if profile_data.avatar and "ui-avatars" not in profile_data.avatar: update_fields["avatar_url"] = profile_data.avatar
+            if update_fields:
+                await db.competitor_profiles.update_one({"id": existing["id"]}, {"$set": update_fields})
+                existing.update(update_fields)
+                logger.info(f"Updated stale profile @{clean} with fresh data: {list(update_fields.keys())}")
         return existing
 
     # Fetch profile info
