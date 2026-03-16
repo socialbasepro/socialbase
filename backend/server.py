@@ -1013,7 +1013,8 @@ async def proxy_supabase_function(function_name: str, request: Request):
         headers["Authorization"] = f"Bearer {SUPABASE_ANON_KEY}"
 
     target_url = f"{SUPABASE_URL}/functions/v1/{function_name}"
-    logger.info(f"Proxying to Supabase function: {function_name}")
+    has_user_token = bool(auth_header and auth_header != f"Bearer {SUPABASE_ANON_KEY}")
+    logger.info(f"Proxying to Supabase function: {function_name} (user_auth={'yes' if has_user_token else 'NO - using anon key'})")
 
     async with httpx.AsyncClient(timeout=60.0) as client:
         resp = await client.post(target_url, content=body, headers=headers)
