@@ -187,67 +187,90 @@ function generateAIInsights(analytics: AnalyticsData, postPerformanceData: any[]
   const insights: { type: "warning" | "success" | "tip"; title: string; description: string }[] = [];
   const followers = analytics.profile?.followers_count || analytics.profile?.follower_count || 0;
   const engRate = parseFloat(engagementRate);
+  const totalPosts = postPerformanceData.length;
 
-  if (engRate < 1) {
-    insights.push({ type: "warning", title: "Engagement Rate molto basso", description: `Il tuo ER è ${engRate}%. La media Instagram è 1-3%. I tuoi contenuti non generano abbastanza interazioni rispetto ai follower. Prova a usare CTA dirette, sticker interattivi nelle stories e rispondi sempre ai commenti entro 1h.` });
-  } else if (engRate < 3) {
-    insights.push({ type: "tip", title: "Engagement Rate nella media", description: `ER ${engRate}% — nella media. Per superare il 3%, punta su contenuti che generano salvataggi (tutorial, liste, infografiche) e condivisioni (meme di settore, contenuti controversi).` });
+  if (totalPosts === 0) {
+    insights.push({ type: "warning", title: "Nessun dato disponibile", description: "Non ci sono post nel periodo selezionato. Pubblica contenuti per iniziare a ricevere analisi dettagliate sulla tua strategia." });
+    return insights;
+  }
+
+  // ── Engagement Rate Analysis (with follower-tier benchmarks) ──
+  const tierBenchmark = followers > 100000 ? 1.5 : followers > 10000 ? 2.5 : followers > 1000 ? 3.5 : 5;
+  if (engRate < tierBenchmark * 0.5) {
+    insights.push({ type: "warning", title: `ER critico per la tua fascia (${followers > 1000 ? Math.round(followers/1000)+'K' : followers} follower)`, description: `Il tuo ER è ${engRate}%, ma per account con ${followers > 1000 ? Math.round(followers/1000)+'K' : followers} follower la media è ${tierBenchmark}%. Sei al ${((engRate/tierBenchmark)*100).toFixed(0)}% del benchmark. Azioni urgenti: 1) Rispondi a ogni commento entro 1h. 2) Usa CTA dirette ("Salva questo post", "Scrivi nei commenti"). 3) Pubblica quando i tuoi follower sono attivi.` });
+  } else if (engRate < tierBenchmark) {
+    insights.push({ type: "tip", title: `ER nella media (benchmark: ${tierBenchmark}%)`, description: `Il tuo ER è ${engRate}% vs benchmark di ${tierBenchmark}% per ${followers > 1000 ? Math.round(followers/1000)+'K' : followers} follower. Per migliorare del ${((tierBenchmark - engRate) / engRate * 100).toFixed(0)}%: punta su contenuti che generano salvataggi (tutorial, infografiche) — i salvataggi pesano 3x nell'algoritmo rispetto ai like.` });
   } else {
-    insights.push({ type: "success", title: "Engagement Rate eccellente", description: `ER ${engRate}% — superiore alla media. Continua con questa strategia. Analizza i tuoi top 3 post per replicare il formato vincente.` });
+    insights.push({ type: "success", title: `ER sopra il benchmark! (${engRate}% vs ${tierBenchmark}%)`, description: `Stai superando la media della tua fascia del ${((engRate/tierBenchmark - 1)*100).toFixed(0)}%. I tuoi contenuti performano eccezionalmente. Analizza i 3 post migliori e identifica il pattern ricorrente (formato, orario, tema).` });
   }
 
-  const avgSaves = postPerformanceData.length > 0 ? postPerformanceData.reduce((s, p) => s + p.saves, 0) / postPerformanceData.length : 0;
-  const avgLikes = postPerformanceData.length > 0 ? postPerformanceData.reduce((s, p) => s + p.likes, 0) / postPerformanceData.length : 0;
-  if (avgSaves < avgLikes * 0.05 && postPerformanceData.length > 0) {
-    insights.push({ type: "warning", title: "Salvataggi troppo bassi", description: `Media salvataggi: ${Math.round(avgSaves)} vs ${Math.round(avgLikes)} like. I salvataggi sono il segnale più forte per l'algoritmo. Crea contenuti "salvabili": checklist, tutorial step-by-step, template, citazioni, liste di risorse.` });
-  } else if (avgSaves > 0) {
-    insights.push({ type: "success", title: "Buon rapporto salvataggi/like", description: `I tuoi contenuti vengono salvati (media: ${Math.round(avgSaves)}). Questo indica alto valore percepito.` });
+  // ── Saves vs Likes ratio (algorithm signal) ──
+  const avgSaves = totalPosts > 0 ? postPerformanceData.reduce((s, p) => s + p.saves, 0) / totalPosts : 0;
+  const avgLikes = totalPosts > 0 ? postPerformanceData.reduce((s, p) => s + p.likes, 0) / totalPosts : 0;
+  const saveRatio = avgLikes > 0 ? (avgSaves / avgLikes) * 100 : 0;
+  if (saveRatio < 3 && totalPosts > 0) {
+    insights.push({ type: "warning", title: `Rapporto salvataggi/like: ${saveRatio.toFixed(1)}% (target: >10%)`, description: `Solo ${Math.round(avgSaves)} salvataggi medi per post vs ${Math.round(avgLikes)} like. I salvataggi sono il segnale #1 per l'algoritmo di Instagram. Contenuti "salvabili": checklist pratiche, tutorial step-by-step, template scaricabili, liste di risorse, "salva per dopo".` });
+  } else if (saveRatio >= 10 && avgSaves > 0) {
+    insights.push({ type: "success", title: `Eccellente rapporto salvataggi (${saveRatio.toFixed(1)}%)`, description: `${Math.round(avgSaves)} salvataggi medi per post — il tuo pubblico trova i contenuti utili. Questo è il segnale più potente per l'algoritmo. Continua con questo tipo di contenuti.` });
   }
 
-  const avgShares = postPerformanceData.length > 0 ? postPerformanceData.reduce((s, p) => s + p.shares, 0) / postPerformanceData.length : 0;
-  if (avgShares < 2 && postPerformanceData.length > 0) {
-    insights.push({ type: "warning", title: "Condivisioni quasi assenti", description: `Media condivisioni: ${Math.round(avgShares)}. Le condivisioni sono il motore della viralità. Crea contenuti che le persone VOGLIONO inviare: meme relatable, statistiche scioccanti, contenuti "tag un amico che...".` });
+  // ── Shares analysis (virality) ──
+  const avgShares = totalPosts > 0 ? postPerformanceData.reduce((s, p) => s + p.shares, 0) / totalPosts : 0;
+  if (avgShares < 2 && totalPosts > 0) {
+    insights.push({ type: "warning", title: `Condivisioni basse: media ${Math.round(avgShares)} per post`, description: `Le condivisioni guidano la viralità. Per aumentarle: crea meme di settore relatable, statistiche che sorprendono, contenuti "tag un amico che...", prese di posizione su temi attuali del tuo settore.` });
   }
 
-  const avgComments = postPerformanceData.length > 0 ? postPerformanceData.reduce((s, p) => s + p.comments, 0) / postPerformanceData.length : 0;
-  if (avgComments < 5 && postPerformanceData.length > 0) {
-    insights.push({ type: "tip", title: "Pochi commenti — manca la conversazione", description: `Media commenti: ${Math.round(avgComments)}. Per stimolare i commenti: fai domande dirette nel copy, usa "Cosa ne pensi?", crea sondaggi, prendi posizioni su temi del settore.` });
+  // ── Comments depth ──
+  const avgComments = totalPosts > 0 ? postPerformanceData.reduce((s, p) => s + p.comments, 0) / totalPosts : 0;
+  if (avgComments < 3 && totalPosts > 0) {
+    insights.push({ type: "tip", title: `Commenti scarsi: media ${Math.round(avgComments)} per post`, description: `I commenti creano community e segnalano all'algoritmo. Tecniche efficaci: 1) "Qual è la tua opinione?" a fine caption. 2) Poll nelle stories. 3) Rispondi con domande. 4) Contenuti polarizzanti (senza eccedere).` });
+  } else if (avgComments >= 10) {
+    insights.push({ type: "success", title: `Community attiva: media ${Math.round(avgComments)} commenti`, description: `Il tuo pubblico è coinvolto nella conversazione — indicatore di una community forte. Sfrutta i commenti per creare contenuti UGC e rispondi sempre.` });
   }
 
-  const avgReach = postPerformanceData.length > 0 ? postPerformanceData.reduce((s, p) => s + p.reach, 0) / postPerformanceData.length : 0;
+  // ── Reach efficiency ──
+  const avgReach = totalPosts > 0 ? postPerformanceData.reduce((s, p) => s + p.reach, 0) / totalPosts : 0;
   if (avgReach > 0 && followers > 0) {
     const reachRate = (avgReach / followers) * 100;
-    if (reachRate < 20) {
-      insights.push({ type: "warning", title: "Reach troppo basso rispetto ai follower", description: `Solo il ${reachRate.toFixed(0)}% dei tuoi follower vede i tuoi contenuti. Pubblica negli orari di picco, usa 3-5 hashtag mirati e posta almeno 4-5 volte a settimana con Reels.` });
-    } else if (reachRate > 50) {
-      insights.push({ type: "success", title: "Ottima copertura organica", description: `Il ${reachRate.toFixed(0)}% dei follower viene raggiunto — ben sopra la media.` });
+    if (reachRate < 15) {
+      insights.push({ type: "warning", title: `Reach critico: solo ${reachRate.toFixed(0)}% dei follower`, description: `Media reach: ${Math.round(avgReach)} su ${followers > 1000 ? Math.round(followers/1000)+'K' : followers} follower. L'algoritmo non distribuisce i tuoi contenuti. Fix: 1) Pubblica Reels (reach 2-3x superiore). 2) Posta negli orari di picco. 3) Usa 3-5 hashtag super mirati (no hashtag generici).` });
+    } else if (reachRate > 60) {
+      insights.push({ type: "success", title: `Reach eccezionale: ${reachRate.toFixed(0)}% dei follower`, description: `Stai raggiungendo ${Math.round(avgReach)} persone per post — nettamente sopra la media del 20-30%. L'algoritmo favorisce i tuoi contenuti.` });
     }
   }
 
+  // ── Video retention ──
   const videoPosts = postPerformanceData.filter(p => p.views > 0);
   if (videoPosts.length > 0) {
+    const avgViews = videoPosts.reduce((s, p) => s + p.views, 0) / videoPosts.length;
     const avgRetention = videoPosts.reduce((s, p) => s + p.retentionProxy, 0) / videoPosts.length;
     if (avgRetention < 3) {
-      insights.push({ type: "warning", title: "Retention video basso", description: `Retention proxy medio: ${avgRetention.toFixed(1)}%. I video non trattengono gli spettatori. Hook nei primi 3 secondi, ritmo veloce, sottotitoli, e chiudi con una CTA forte.` });
+      insights.push({ type: "warning", title: `Retention video basso (${avgRetention.toFixed(1)}%)`, description: `Media ${Math.round(avgViews)} views ma bassa retention. I primi 3 secondi sono critici: usa hook visivi forti, testo grande, movimento. Sottotitoli obbligatori (85% guarda senza audio). Durata ottimale: 15-30 secondi per Reels.` });
     }
   }
 
-  const types: Record<string, { count: number; avgEng: number }> = {};
+  // ── Content type performance comparison ──
+  const types: Record<string, { count: number; totalEng: number; avgEng: number }> = {};
   postPerformanceData.forEach(p => {
     const type = p.type === "CAROUSEL_ALBUM" ? "Carousel" : p.type === "VIDEO" ? "Video" : p.type === "REELS" ? "Reel" : "Immagine";
-    if (!types[type]) types[type] = { count: 0, avgEng: 0 };
+    if (!types[type]) types[type] = { count: 0, totalEng: 0, avgEng: 0 };
     types[type].count++;
-    types[type].avgEng += p.engagementRate;
+    types[type].totalEng += p.engagementRate;
   });
-  Object.keys(types).forEach(t => types[t].avgEng = types[t].avgEng / types[t].count);
-  const bestType = Object.entries(types).sort((a, b) => b[1].avgEng - a[1].avgEng)[0];
-  const worstType = Object.entries(types).sort((a, b) => a[1].avgEng - b[1].avgEng)[0];
-  if (bestType && worstType && bestType[0] !== worstType[0]) {
-    insights.push({ type: "tip", title: `I ${bestType[0]} performano meglio`, description: `${bestType[0]}: ER medio ${bestType[1].avgEng.toFixed(2)}% vs ${worstType[0]}: ${worstType[1].avgEng.toFixed(2)}%. Concentra la produzione sui ${bestType[0]}.` });
+  Object.keys(types).forEach(t => types[t].avgEng = types[t].totalEng / types[t].count);
+  const sorted = Object.entries(types).sort((a, b) => b[1].avgEng - a[1].avgEng);
+  if (sorted.length >= 2) {
+    const best = sorted[0];
+    const worst = sorted[sorted.length - 1];
+    const diff = ((best[1].avgEng / worst[1].avgEng - 1) * 100).toFixed(0);
+    insights.push({ type: "tip", title: `${best[0]} performa ${diff}% meglio di ${worst[0]}`, description: `${best[0]}: ER medio ${best[1].avgEng.toFixed(2)}% (${best[1].count} post) vs ${worst[0]}: ${worst[1].avgEng.toFixed(2)}% (${worst[1].count} post). Strategia: usa ${best[0]} come formato principale (60-70% dei contenuti) e ${worst[0]} per varietà.` });
   }
 
-  if (postPerformanceData.length < 5 && postPerformanceData.length > 0) {
-    insights.push({ type: "tip", title: "Frequenza di pubblicazione bassa", description: `Solo ${postPerformanceData.length} post nel periodo. Per crescere servono minimo 4-5 post/settimana.` });
+  // ── Publishing frequency ──
+  if (totalPosts < 4) {
+    insights.push({ type: "tip", title: `Frequenza troppo bassa: ${totalPosts} post nel periodo`, description: `Per crescere su Instagram servono 4-7 contenuti a settimana. Suggerimento: pianifica 3 Reels + 2 Carousel + 2 Stories a settimana. Usa il PED per organizzare il calendario.` });
+  } else if (totalPosts >= 20) {
+    insights.push({ type: "success", title: `Ottima frequenza: ${totalPosts} contenuti`, description: `La costanza è fondamentale per l'algoritmo. Mantieni questo ritmo e concentrati sulla qualità dei contenuti che performano meglio.` });
   }
 
   return insights;

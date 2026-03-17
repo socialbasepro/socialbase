@@ -249,7 +249,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       response_type: "code", auth_type: "reauthenticate", return_scopes: "true", enable_profile_selector: "true",
     });
     oauthParams.set("auth_nonce", crypto.randomUUID());
-    window.location.href = `https://www.facebook.com/v21.0/dialog/oauth?${oauthParams.toString()}`;
+    window.open(`https://www.facebook.com/v21.0/dialog/oauth?${oauthParams.toString()}`, "_blank", "noopener,noreferrer");
   }, [user, selectedClient, currentWorkspace, bootstrapWorkspace]);
 
   const connectTikTok = useCallback(async () => {
@@ -277,7 +277,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const clientKey = keyData?.client_key;
     if (keyError || !clientKey) { alert("TikTok Client Key non configurato."); return; }
     const scopes = "user.info.basic,user.info.stats,video.list";
-    window.location.href = `https://www.tiktok.com/v2/auth/authorize/?client_key=${clientKey}&scope=${scopes}&response_type=code&redirect_uri=${redirectUri}&state=${state}`;
+    window.open(`https://www.tiktok.com/v2/auth/authorize/?client_key=${clientKey}&scope=${scopes}&response_type=code&redirect_uri=${redirectUri}&state=${state}`, "_blank", "noopener,noreferrer");
   }, [user, selectedClient, currentWorkspace, bootstrapWorkspace]);
 
   return (

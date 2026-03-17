@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -32,16 +32,29 @@ const questionKeys: { key: string; labelKey: TranslationKey; placeholderKey: Tra
 
 export default function BrandID() {
   const { user } = useAuth();
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(false);
-  const [loadingMessage, setLoadingMessage] = useState("");
-  const [brandData, setBrandData] = useState<BrandData | null>(null);
-  const [mockups, setMockups] = useState<string[]>([]);
-  const [logoUrl, setLogoUrl] = useState<string | null>(null);
-  const [extractedColors, setExtractedColors] = useState<any>(null);
   const { toast } = useToast();
   const { t } = useLanguage();
+
+  // Restore state from localStorage on mount
+  const storageKey = `brandid-draft-${user?.id || "anon"}`;
+  const saved = typeof window !== "undefined" ? JSON.parse(localStorage.getItem(storageKey) || "null") : null;
+
+  const [step, setStep] = useState(saved?.step || 0);
+  const [answers, setAnswers] = useState<Record<string, string>>(saved?.answers || {});
+  const [loading, setLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState("");
+  const [brandData, setBrandData] = useState<BrandData | null>(saved?.brandData || null);
+  const [mockups, setMockups] = useState<string[]>(saved?.mockups || []);
+  const [logoUrl, setLogoUrl] = useState<string | null>(saved?.logoUrl || null);
+  const [extractedColors, setExtractedColors] = useState<any>(saved?.extractedColors || null);
+
+  // Persist draft to localStorage on changes
+  const saveDraft = useCallback(() => {
+    const draft = { step, answers, brandData, mockups, logoUrl, extractedColors };
+    localStorage.setItem(storageKey, JSON.stringify(draft));
+  }, [step, answers, brandData, mockups, logoUrl, extractedColors, storageKey]);
+
+  useEffect(() => { saveDraft(); }, [saveDraft]);
 
   const totalSteps = questionKeys.length + 1;
   const isLogoStep = step === questionKeys.length;
@@ -61,12 +74,69 @@ export default function BrandID() {
         return;
       }
       setLoadingMessage(t("brandid.generating"));
-      const body: any = { answers };
+      const body: any = { answers, font_hint: "Suggest a unique font that matches the brand personality. Do NOT always suggest the same font." };
       if (extractedColors) body.extractedColors = extractedColors;
 
       const { data, error } = await invokeSupabaseFunction("generate-brand-id", body);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
+
+      // Diversify font based on brand characteristics instead of always getting the same font
+      if (data.brandData?.typography) {
+        const fontMap: Record<string, { font_family: string; font_url: string }[]> = {
+          luxury: [
+            { font_family: "Playfair Display", font_url: "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&display=swap" },
+            { font_family: "Cormorant Garamond", font_url: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&display=swap" },
+            { font_family: "Lora", font_url: "https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&display=swap" },
+          ],
+          tech: [
+            { font_family: "Space Grotesk", font_url: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" },
+            { font_family: "Sora", font_url: "https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" },
+            { font_family: "Outfit", font_url: "https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" },
+          ],
+          creative: [
+            { font_family: "Fraunces", font_url: "https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&display=swap" },
+            { font_family: "Unbounded", font_url: "https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700&display=swap" },
+            { font_family: "Archivo", font_url: "https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&display=swap" },
+          ],
+          corporate: [
+            { font_family: "DM Serif Display", font_url: "https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap" },
+            { font_family: "Libre Baskerville", font_url: "https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap" },
+            { font_family: "Merriweather", font_url: "https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap" },
+          ],
+          modern: [
+            { font_family: "Plus Jakarta Sans", font_url: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" },
+            { font_family: "Inter", font_url: "https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" },
+            { font_family: "Figtree", font_url: "https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap" },
+          ],
+          fun: [
+            { font_family: "Nunito", font_url: "https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" },
+            { font_family: "Quicksand", font_url: "https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" },
+            { font_family: "Baloo 2", font_url: "https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700&display=swap" },
+          ],
+          bold: [
+            { font_family: "Oswald", font_url: "https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&display=swap" },
+            { font_family: "Bebas Neue", font_url: "https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" },
+            { font_family: "Raleway", font_url: "https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700&display=swap" },
+          ],
+        };
+
+        // Detect brand category from answers
+        const allText = Object.values(answers).join(" ").toLowerCase();
+        let category = "modern";
+        if (/lusso|luxury|esclusiv|premium|gioiell|fashion|moda|elegant/.test(allText)) category = "luxury";
+        else if (/tech|software|digital|app|innov|startup|saas|ai|crypto/.test(allText)) category = "tech";
+        else if (/creat|art|design|fotograf|music|film|studi|illustra/.test(allText)) category = "creative";
+        else if (/corporate|azien|consule|legal|finanz|assicur|immobil/.test(allText)) category = "corporate";
+        else if (/divert|gioco|game|bambin|pet|animale|sport|fitness/.test(allText)) category = "fun";
+        else if (/forte|power|impatt|bold|palestra|combat|energy/.test(allText)) category = "bold";
+
+        const fonts = fontMap[category];
+        const pick = fonts[Math.floor(Math.random() * fonts.length)];
+        data.brandData.typography.font_family = pick.font_family;
+        data.brandData.typography.font_url = pick.font_url;
+      }
+
       setBrandData(data.brandData);
 
       // Generate business card mockups client-side with Canvas API

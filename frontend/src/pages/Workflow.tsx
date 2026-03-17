@@ -145,6 +145,19 @@ export default function Workflow() {
         body: payload.title,
       });
       toast({ title: language === "it" ? "Task creata!" : "Task created!" });
+      // Send email notification if task is assigned to someone
+      if (payload.assigned_to_email) {
+        try {
+          const { callBackendApi } = await import("@/lib/supabaseProxy");
+          await callBackendApi("/api/email/collaborator-invite", {
+            recipient_email: payload.assigned_to_email,
+            brand_name: selectedClient.name,
+            role: "task",
+            inviter_name: user.user_metadata?.full_name || user.email || "Team",
+            app_url: window.location.origin + "/workflow",
+          });
+        } catch { /* email is best-effort */ }
+      }
     }
     setDialogOpen(false);
     fetchTasks();
