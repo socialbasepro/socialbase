@@ -340,7 +340,6 @@ export default function Competitors() {
 
   const [linkInput, setLinkInput] = useState("");
   const [mainTab, setMainTab] = useState("analizza");
-  const [platformFilter, setPlatformFilter] = useState("all");
 
   // AI Analysis dialog
   const [selectedContent, setSelectedContent] = useState<RankedContent | null>(null);
@@ -370,7 +369,6 @@ export default function Competitors() {
 
   const detectPlatform = (link: string): string | null => {
     if (link.includes("tiktok.com")) return "tiktok";
-    if (link.includes("instagram.com")) return "instagram";
     return null;
   };
 
@@ -378,7 +376,7 @@ export default function Competitors() {
     if (!clientId || !linkInput.trim()) return;
     const platform = detectPlatform(linkInput);
     if (!platform) {
-      toast({ title: "Link non valido", description: "Inserisci un link di TikTok o Instagram", variant: "destructive" });
+      toast({ title: "Link non valido", description: "Inserisci un link di un profilo TikTok", variant: "destructive" });
       return;
     }
     setAddingProfile(true);
@@ -437,9 +435,7 @@ export default function Competitors() {
     setAnalyzing(false);
   };
 
-  const filteredProfiles = platformFilter === "all" ? profiles : profiles.filter(p => p.platform === platformFilter);
-  const filteredRanking = platformFilter === "all" ? ranking : ranking.filter(r => r.platform === platformFilter);
-  const reRankedItems = filteredRanking.map((item, i) => ({ ...item, rank: i + 1 }));
+  const reRankedItems = ranking.map((item, i) => ({ ...item, rank: i + 1 }));
 
   if (!selectedClient) {
     return (
@@ -476,7 +472,7 @@ export default function Competitors() {
         <div className="flex gap-2">
           <Input
             value={linkInput} onChange={(e) => setLinkInput(e.target.value)}
-            placeholder="Incolla il link del profilo (es: https://www.tiktok.com/@username)"
+            placeholder="Incolla il link del profilo TikTok (es: https://www.tiktok.com/@username)"
             className="flex-1" data-testid="link-input"
             onKeyDown={(e) => e.key === "Enter" && handleAddProfile()}
           />
@@ -486,14 +482,12 @@ export default function Competitors() {
           </Button>
         </div>
         {linkInput && !detectPlatform(linkInput) && linkInput.length > 5 && (
-          <p className="text-xs text-destructive mt-1.5">Inserisci un link valido di TikTok o Instagram</p>
+          <p className="text-xs text-destructive mt-1.5">Inserisci un link valido di TikTok (es: https://www.tiktok.com/@username)</p>
         )}
         {linkInput && detectPlatform(linkInput) && (
           <div className="flex items-center gap-1.5 mt-1.5">
-            <PlatformIcon platform={detectPlatform(linkInput)!} className={cn("w-3.5 h-3.5", detectPlatform(linkInput) === "tiktok" ? "text-white" : "text-pink-400")} />
-            <span className="text-xs text-muted-foreground">
-              {detectPlatform(linkInput) === "tiktok" ? "TikTok" : "Instagram"} rilevato automaticamente
-            </span>
+            <PlatformIcon platform="tiktok" className="w-3.5 h-3.5 text-white" />
+            <span className="text-xs text-muted-foreground">TikTok rilevato automaticamente</span>
           </div>
         )}
       </Card>
@@ -509,37 +503,20 @@ export default function Competitors() {
               <Trophy className="w-4 h-4" /> Classifica
             </TabsTrigger>
           </TabsList>
-          <div className="flex items-center gap-1 bg-muted/40 rounded-lg p-0.5">
-            {[
-              { key: "all", label: "Tutti", icon: Users },
-              { key: "instagram", label: "IG", icon: null },
-              { key: "tiktok", label: "TT", icon: null },
-            ].map(({ key, label, icon: Icon }) => (
-              <button key={key} onClick={() => setPlatformFilter(key)}
-                className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all", platformFilter === key ? "bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground")}
-                data-testid={`filter-${key}`}
-              >
-                {Icon ? <Icon className="w-3.5 h-3.5" /> : <PlatformIcon platform={key} className="w-3.5 h-3.5" />}
-                {label}
-              </button>
-            ))}
-          </div>
         </div>
 
         {/* ANALIZZA TAB */}
         <TabsContent value="analizza" className="mt-4">
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">{[1,2,3,4].map(i => <Skeleton key={i} className="h-40 rounded-xl" />)}</div>
-          ) : filteredProfiles.length === 0 ? (
+          ) : profiles.length === 0 ? (
             <Card className="p-10 text-center space-y-3 border-dashed">
               <Users className="w-10 h-10 text-muted-foreground/30 mx-auto" />
-              <p className="text-muted-foreground text-sm">
-                {profiles.length === 0 ? "Nessun competitor aggiunto. Incolla un link qui sopra per iniziare." : `Nessun profilo ${platformFilter === "instagram" ? "Instagram" : "TikTok"} collegato.`}
-              </p>
+              <p className="text-muted-foreground text-sm">Nessun competitor aggiunto. Incolla un link TikTok qui sopra per iniziare.</p>
             </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <AnimatePresence>{filteredProfiles.map(p => <ProfileCard key={p.id} profile={p} onDelete={handleDelete} />)}</AnimatePresence>
+              <AnimatePresence>{profiles.map(p => <ProfileCard key={p.id} profile={p} onDelete={handleDelete} />)}</AnimatePresence>
             </div>
           )}
         </TabsContent>

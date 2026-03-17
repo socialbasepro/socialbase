@@ -761,13 +761,10 @@ async def add_competitor_profile(req: CompetitorProfileCreate):
         if match:
             clean = match.group(1).lstrip('@')
     elif 'instagram.com' in link:
-        platform = 'instagram'
-        match = re.search(r'instagram\.com/([^/?#\s]+)', link)
-        if match:
-            clean = match.group(1).lstrip('@')
+        raise HTTPException(status_code=400, detail="Instagram non è supportato. Inserisci un link di un profilo TikTok.")
 
     if not platform or not clean:
-        raise HTTPException(status_code=400, detail="Link non valido. Usa un link TikTok o Instagram (es: https://www.tiktok.com/@username)")
+        raise HTTPException(status_code=400, detail="Link non valido. Inserisci un link TikTok (es: https://www.tiktok.com/@username)")
 
     # Filter out non-profile pages
     if clean in ('p', 'reel', 'stories', 'explore', 'video', 'live', 'tag', 'music', 'discover'):
