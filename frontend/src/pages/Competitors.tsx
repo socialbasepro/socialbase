@@ -64,7 +64,6 @@ type RankedContent = {
 
 const PLATFORM_COLORS = {
   tiktok: { border: "border-white/20", bg: "bg-white/5", accent: "text-white", badge: "bg-white/10 text-white" },
-  instagram: { border: "border-pink-500/30", bg: "bg-pink-500/5", accent: "text-pink-400", badge: "bg-pink-500/10 text-pink-300" },
 };
 
 function formatK(n: number): string {
@@ -459,15 +458,26 @@ export default function Competitors() {
             </div>
             Competitors
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">Analizza i tuoi competitor e scopri i loro contenuti migliori</p>
+          <p className="text-muted-foreground text-sm mt-1">Analizza i profili TikTok dei tuoi competitors.</p>
         </div>
       </div>
+
+      {/* Accordion */}
+      <details className="group rounded-xl border border-border/40 bg-card" data-testid="why-tiktok-accordion">
+        <summary className="flex items-center justify-between cursor-pointer px-4 py-3 text-sm font-medium select-none">
+          <span>Perch&eacute; TikTok e non altri social?</span>
+          <svg className="w-4 h-4 text-muted-foreground transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+        </summary>
+        <div className="px-4 pb-4 text-sm text-muted-foreground leading-relaxed">
+          Perch&eacute; TikTok &egrave; la piattaforma contenuti video pi&ugrave; potente al mondo ed &egrave; l'unica dalla quale esportare contenuti virali e conversibili, ad oggi.
+        </div>
+      </details>
 
       {/* Add Profile Input */}
       <Card className="p-4 border-primary/20">
         <div className="flex items-center gap-2 mb-2">
-          <Link2 className="w-4 h-4 text-primary" />
-          <span className="text-sm font-medium">Aggiungi un profilo competitor</span>
+          <PlatformIcon platform="tiktok" className="w-4 h-4 text-white" />
+          <span className="text-sm font-medium">Aggiungi un profilo TikTok competitor</span>
         </div>
         <div className="flex gap-2">
           <Input
@@ -615,7 +625,7 @@ export default function Competitors() {
                       <Play className="w-8 h-8 text-muted-foreground/40 mx-auto" />
                       <p className="text-xs text-muted-foreground">Anteprima non disponibile</p>
                       <Button variant="outline" size="sm" className="gap-1.5" onClick={() => window.open(selectedContent.url, "_blank")}>
-                        <ExternalLink className="w-3 h-3" /> Apri {selectedContent.platform === "tiktok" ? "su TikTok" : "su Instagram"}
+                        <ExternalLink className="w-3 h-3" /> Apri su TikTok
                       </Button>
                     </div>
                   </div>
