@@ -20,7 +20,21 @@ Analyze the connected GitHub repository (socialbasepro/socialbaseapp.git) and re
 ### Session 9: Deployment Fix + Inspiration Redesign + Competitors (March 2026)
 - Fixed production build, Inspiration Section Redesign, Initial Competitors feature
 
-### Session 10: Competitors Feature Complete + Rich UI (March 2026)
+### Session 11: Bug Fixes - Builder AI, PED Gateway, Assistenza (March 2026)
+
+**Builder AI Chat - Response Limit Fix:**
+- Increased streaming proxy timeout from 120s to 300s (read timeout)
+- Added `max_tokens: 16000` to Builder AI request body for longer responses
+- Fixed separate read/connect/write timeouts using httpx.Timeout
+
+**PED Gateway Error Fix:**
+- Increased non-streaming proxy timeout from 60s to 120s (read timeout)
+- This prevents 502 Gateway errors when Supabase Edge Functions take longer to respond
+
+**Assistenza Chat - Instant Open:**
+- Pre-loads Tawk.to widget on app mount (hidden)
+- Click "Assistenza" now instantly opens the chat (no loading delay)
+- Widget stays hidden until user clicks the button
 
 **Backend:**
 - TikTok profile scraping: Real data extraction (followers, likes, avatar, bio, verified status)
@@ -66,10 +80,14 @@ Analyze the connected GitHub repository (socialbasepro/socialbaseapp.git) and re
 - Ranking cards too basic (no video preview): FIXED with rich cards + TikTok embed
 
 ## Pending / Future Tasks
-- **P1: Builder AI Intelligence** - Improve prompt engineering for Gemini
-- **P1: Builder integration with Competitors** - Use sessionStorage data in Builder
-- **P2: Email Integration Audit** - Verify all emails go through Resend
-- **P2: Move infinite credits to backend** - More secure than frontend check
+- **P0: Stripe pagamenti** - Ricollegare pacchetti con calcolo margini (60% netto + commissioni affiliati)
+- **P1: Mail Workflow** - Debug invio email collaboratori (Resend)
+- **P1: Brand ID logo + font** - Migliorare generazione logo e variare suggerimento font
+- **P1: Persistenza dati cambio pagina** - Salvare bozze in localStorage/DB
+- **P1: Apertura account in nuova pagina** - Modificare flusso collegamento account
+- **P1: Riepilogo strategico Dashboard** - Migliorare prompt AI per risposte più mirate
+- **P2: Upload media PED + Google Drive** - Integrazione upload file e Drive per ogni account
+- **P2: Builder integration with Competitors** - Use sessionStorage data in Builder
 
 ## Key Files
 - `/app/frontend/src/pages/Competitors.tsx` - Competitors page with rich ranking UI

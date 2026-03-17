@@ -5,7 +5,7 @@ import {
   Info, KanbanSquare, Trophy
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -38,6 +38,27 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
   const { maxCredits } = usePlanLimits();
   const { selectedClient } = useWorkspace();
   const [visiblePages, setVisiblePages] = useState<string[] | null>(null);
+  const tawkLoaded = useRef(false);
+
+  // Pre-load Tawk.to widget (hidden) on mount
+  useEffect(() => {
+    if (tawkLoaded.current) return;
+    tawkLoaded.current = true;
+    (window as any).Tawk_API = (window as any).Tawk_API || {};
+    (window as any).Tawk_API.onLoad = () => {
+      // Hide widget on load - user will open via button
+      if ((window as any).Tawk_API?.hideWidget) {
+        (window as any).Tawk_API.hideWidget();
+      }
+    };
+    (window as any).Tawk_LoadStart = new Date();
+    const s = document.createElement("script");
+    s.async = true;
+    s.src = "https://embed.tawk.to/69ab625d44500c1c344695d7/1jj2ngfob";
+    s.charset = "UTF-8";
+    s.setAttribute("crossorigin", "*");
+    document.body.appendChild(s);
+  }, []);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -160,21 +181,8 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
         {/* Assistenza button */}
         <button
           onClick={() => {
-            // Load Tawk.to on demand if not loaded
-            if (!(window as any).Tawk_API) {
-              (window as any).Tawk_API = {};
-              (window as any).Tawk_LoadStart = new Date();
-              const s = document.createElement("script");
-              s.async = true;
-              s.src = "https://embed.tawk.to/69ab625d44500c1c344695d7/1jj2ngfob";
-              s.charset = "UTF-8";
-              s.setAttribute("crossorigin", "*");
-              document.body.appendChild(s);
-              // Wait for Tawk to load then maximize
-              (window as any).Tawk_API.onLoad = () => {
-                (window as any).Tawk_API.maximize();
-              };
-            } else if ((window as any).Tawk_API.maximize) {
+            if ((window as any).Tawk_API?.maximize) {
+              (window as any).Tawk_API.showWidget();
               (window as any).Tawk_API.maximize();
             }
           }}

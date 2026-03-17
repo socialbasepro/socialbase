@@ -1016,7 +1016,7 @@ async def proxy_supabase_function(function_name: str, request: Request):
     has_user_token = bool(auth_header and auth_header != f"Bearer {SUPABASE_ANON_KEY}")
     logger.info(f"Proxying to Supabase function: {function_name} (user_auth={'yes' if has_user_token else 'NO - using anon key'})")
 
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(connect=10.0, read=120.0, write=10.0, pool=10.0)) as client:
         resp = await client.post(target_url, content=body, headers=headers)
 
     return Response(
@@ -1048,7 +1048,7 @@ async def proxy_supabase_function_stream(function_name: str, request: Request):
     target_url = f"{SUPABASE_URL}/functions/v1/{function_name}"
 
     async def stream_response():
-        async with httpx.AsyncClient(timeout=120.0) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(connect=10.0, read=300.0, write=10.0, pool=10.0)) as client:
             async with client.stream("POST", target_url, content=body, headers=headers) as resp:
                 async for chunk in resp.aiter_bytes():
                     yield chunk

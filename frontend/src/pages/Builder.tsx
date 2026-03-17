@@ -783,6 +783,7 @@ function BuilderInner() {
           payload: buildCanvasContext(),
           message: userMsg,
           history: chatMessages,
+          max_tokens: 16000,
         }),
       });
 
