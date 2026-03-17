@@ -31,10 +31,31 @@ Analyze the connected GitHub repository (socialbasepro/socialbaseapp.git) and re
 - Increased non-streaming proxy timeout from 60s to 120s (read timeout)
 - This prevents 502 Gateway errors when Supabase Edge Functions take longer to respond
 
-**Assistenza Chat - Instant Open:**
-- Pre-loads Tawk.to widget on app mount (hidden)
-- Click "Assistenza" now instantly opens the chat (no loading delay)
-- Widget stays hidden until user clicks the button
+**Workflow Email Notifications:**
+- Added email sending when creating tasks with assigned_to_email
+- Uses existing Resend email service (/api/email/collaborator-invite with role='task')
+
+**OAuth Account Connection in New Tab:**
+- Changed window.location.href to window.open("_blank") for both Meta and TikTok OAuth
+- User's current page is preserved while OAuth opens in new tab
+
+**BrandID Draft Persistence:**
+- Added localStorage auto-save for BrandID page (step, answers, brandData, mockups, logoUrl, extractedColors)
+- Draft key is user-specific (brandid-draft-{userId})
+- Automatically restores on page load
+
+**BrandID Font Diversification:**
+- Added 7 font categories (luxury, tech, creative, corporate, modern, fun, bold) with 3 Google Fonts each
+- Auto-detects brand category from user answers (keyword matching in Italian + English)
+- Random font selection within category ensures variety
+- Overrides Edge Function's default font with contextually appropriate alternative
+
+**Dashboard Strategic Insights:**
+- Rewrote generateAIInsights with follower-tier benchmarks (>100K=1.5%, >10K=2.5%, >1K=3.5%, else=5%)
+- Insights now include exact percentages, ratios, and comparisons to benchmarks
+- Added save-to-like ratio analysis (algorithm signal)
+- Content type performance comparison with percentage difference
+- More actionable and specific recommendations
 
 **Backend:**
 - TikTok profile scraping: Real data extraction (followers, likes, avatar, bio, verified status)
@@ -81,12 +102,7 @@ Analyze the connected GitHub repository (socialbasepro/socialbaseapp.git) and re
 
 ## Pending / Future Tasks
 - **P0: Stripe pagamenti** - Ricollegare pacchetti con calcolo margini (60% netto + commissioni affiliati)
-- **P1: Mail Workflow** - Debug invio email collaboratori (Resend)
-- **P1: Brand ID logo + font** - Migliorare generazione logo e variare suggerimento font
-- **P1: Persistenza dati cambio pagina** - Salvare bozze in localStorage/DB
-- **P1: Apertura account in nuova pagina** - Modificare flusso collegamento account
-- **P1: Riepilogo strategico Dashboard** - Migliorare prompt AI per risposte più mirate
-- **P2: Upload media PED + Google Drive** - Integrazione upload file e Drive per ogni account
+- **P1: Upload media PED + Google Drive** - Integrazione upload file e Drive per ogni account
 - **P2: Builder integration with Competitors** - Use sessionStorage data in Builder
 
 ## Key Files
