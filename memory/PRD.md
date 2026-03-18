@@ -20,7 +20,23 @@ Analyze the connected GitHub repository (socialbasepro/socialbaseapp.git) and re
 ### Session 9: Deployment Fix + Inspiration Redesign + Competitors (March 2026)
 - Fixed production build, Inspiration Section Redesign, Initial Competitors feature
 
-### Session 11: Bug Fixes - Builder AI, PED Gateway, Assistenza (March 2026)
+### Session 12: Claude Opus 4.6 - Full AI Migration (March 2026)
+
+**Replaced ALL AI with Claude Opus 4.6 (most powerful version):**
+- Builder chat: Claude-powered streaming content creation (/api/ai/builder-chat)
+- BrandID: Claude-powered brand identity generation with unique fonts (/api/ai/brand-id)
+- PED Inspiration: Claude-powered editorial plan ideas (/api/ai/ped-inspiration)
+- PED Suggest: Claude-powered caption improvement (/api/ai/ped-suggest)
+- Dashboard: Claude-powered strategic summary (/api/ai/dashboard-summary)
+- Competitors analysis: Claude-powered content analysis (/api/competitors/explain)
+- Removed Gemini completely
+
+**Instagram removed from Competitors:**
+- Backend rejects Instagram links with 400 error
+- Frontend only shows TikTok input
+- Accordion "Perché TikTok e non altri social?" added
+
+All 9 backend tests passing (100%).
 
 **Builder AI Chat - Response Limit Fix:**
 - Increased streaming proxy timeout from 120s to 300s (read timeout)
