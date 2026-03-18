@@ -1,143 +1,173 @@
 <analysis>**original_problem_statement:**
-The user requested a new feature called Competitors.
-- **Initial Request:** The user should be able to add Instagram or TikTok profile links. The system would then scrape the top 3 posts from each profile daily, create a unified ranking, and provide an AI analysis on why a specific post was successful. This content should also be usable within the Builder feature.
-- **User Feedback 1:** The first implementation was buggy and confusing. The user demanded a complete redesign with a clear structure: two main pages, ANALIZZA (Analyze) and CLASSIFICA (Ranking), each with INSTAGRAM and TIKTOK sub-sections. The system must only accept profile links and correctly fetch profile avatars.
-- **User Feedback 2 (Current State):** The user is extremely frustrated. The feature is still considered non-functional (fatta malissimo). Key complaints include: Instagram scraping is completely broken (no images, no data, requires manual follower input), the Classifica (Ranking) is not visible or doesn't work, and the AI analysis is failing. The user is also concerned about the credits being consumed by a broken feature.
+The user provided a comprehensive list of 10 features and bugs to be addressed, starting with a request to fix broken functionalities and enhance the application's AI capabilities.
 
-**User's preferred language**: Italian. The next agent MUST respond in Italian.
+**PRODUCT REQUIREMENTS:**
+1.  **Builder AI Chat Length**: Increase the response length limit. (DONE)
+2.  **Workflow Email Notifications**: Ensure emails are sent when inviting people. (DONE)
+3.  **Assistant Chat**: The support chat should open instantly. (DONE)
+4.  **Brand ID Generation**: Improve logo generation and font variety. (DONE)
+5.  **Media Upload & Drive**: Allow media uploads in the PED (Editorial Plan) and let users connect/disconnect their own Google Drive accounts. (PENDING)
+6.  **PED Generation Error**: Fix the Gateway error during generation. (DONE)
+7.  **Account Linking**: Open the account connection window in a new page/tab. (DONE)
+8.  **Data Persistence**: Ensure data (like in Brand ID creation) is not lost when changing pages. (DONE)
+9.  **Stripe Integration**: Reconnect payment packages, calculating a 60% net margin after affiliate commissions. (IN PROGRESS)
+10. **Strategic Summary**: Improve the quality and detail of the strategic summary on the Dashboard. (DONE)
+11. **AI Model Update**: Replace all existing AI (Gemini) with the best available version of Claude (Opus 4.5/4.6). (DONE)
+12. **Competitors Feature**: Initially requested a fix, but later requested to remove Instagram support entirely due to reliance on simulated data, keeping only TikTok. (DONE)
+
+**User's preferred language**: Italian. You MUST respond in Italian.
 
 **what currently exists?**
-The agent has been attempting to build the Competitors feature. A FastAPI backend and a React frontend page () exist. However, the core functionality is broken. Multiple attempts to scrape Instagram and TikTok data directly have failed due to robust bot protection. The latest, in-progress strategy is a complete pivot:
-1.  **TikTok:** Continue using a  based scraper which has partial success for profile data.
-2.  **Instagram:** Abandon direct scraping. Instead, use the Gemini AI model, integrated directly into the backend via the  library, to *generate* simulated profile analytics and post ideas.
-3.  **AI Analysis:** The same backend Gemini integration is intended to fix the broken explain feature for analyzing post success.
+The application is a full-stack React and FastAPI app. The agent has successfully completed most of the user's requests. All AI functionalities (Builder, BrandID, PED, Competitors analysis) have been migrated from Gemini/Supabase Edge Functions to new dedicated backend endpoints using **Claude Opus 4.6**. The Competitors feature has been refactored to be TikTok-only, per the user's instruction. Several bugs and UX improvements have been implemented, including fixing timeouts, making the support chat instant, and adding data persistence to key forms.
 
-This new Gemini-based implementation is currently half-finished in .
+However, a critical deployment issue persists: the production environment () is not reflecting the latest backend changes, causing user confusion and frustration. The preview environment is fully functional and up-to-date, but the production backend URL points to a non-existent or outdated deployment.
 
 **Last working item**:
--   **Last item agent was working:** The agent was in the middle of a major refactor to integrate the Gemini LLM directly into the . This was to replace the failing Instagram scraping and fix the AI analysis feature. The agent had installed dependencies, added the  to the  file, and was rewriting the , , and  endpoints to use a new  helper function. The work was interrupted mid-implementation.
+-   **Last item agent was working:** The agent began tackling the broken Stripe integration. It diagnosed that the existing implementation relies on a failing Supabase Edge Function () and decided to rebuild it directly in the FastAPI backend. It retrieved the Stripe integration playbook to ensure a correct and robust implementation.
 -   **Status:** IN PROGRESS
 -   **Agent Testing Done:** N
--   **Which testing method agent to use?** backend testing agent. The agent must use  commands to thoroughly test the modified backend endpoints (, , ) to ensure the new Gemini integration correctly generates data for Instagram and provides analysis.
+-   **Which testing method agent to use?** both. The agent must create and test new backend endpoints for Stripe checkout and webhooks, and then test the frontend  page to ensure it correctly initiates the payment flow through the new backend API.
 -   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
--   **Issue 1: Competitors feature is fundamentally broken and unusable (P0)**
--   **Issue 2: The Competitors page is not visible in the sidebar menu (P1)**
+-   **Issue 1: Production Deployment is Broken (P0)**
+-   **Issue 2: Stripe/Payments not working (P0)**
 
 **Issues Detail:**
--   **Issue 1: Competitors feature is fundamentally broken and unusable (P0)**
-    -   **Attempted fixes:** Numerous scraping strategies for Instagram were attempted and failed due to server-side blocking. The current, in-progress fix is to abandon scraping Instagram and use Gemini to generate the data instead. The frontend UI was rewritten but still fails to meet user expectations.
+-   **Issue 1: Production Deployment is Broken (P0)**
+    -   **Attempted fixes:** The agent correctly identified that the production backend URL was dead (Deployment not found) while the frontend was being updated. This was escalated to the support agent. The core problem is that the platform is not correctly linking/updating the backend deployment for the custom domain  after the environment was forked. The agent has ensured the preview environment is working correctly by fixing its  variables.
+    -   **Next debug checklist:** This is a **platform-level issue** and cannot be fixed by the agent's code changes alone. The next agent should:
+        1.  Continue development and testing on the **preview environment**.
+        2.  After completing the Stripe task, clearly inform the user that a **Re-Deploy** is necessary.
+        3.  Crucially, explain that even after re-deploying, the production site  may still not work until the underlying platform issue is resolved by the support/infra team. Provide the user with the working **preview URL** for verification.
+    -   **Why fix this issue and what will be achieved with the fix?** The user cannot see any of the completed work on their live site, leading them to believe no progress is being made. This is the highest priority for user satisfaction.
+    -   **Status:** BLOCKED (on Emergent Platform)
+    -   **Is recurring issue?** Y
+    -   **Should Test frontend/backend/both after fix?** Both.
+
+-   **Issue 2: Stripe/Payments not working (P0)**
+    -   **Attempted fixes:** Investigation started. The agent retrieved the integration playbook for Stripe.
     -   **Next debug checklist:**
-        1.  Finalize the Gemini integration in . Ensure all related endpoints (, , ) are correctly using the  helper.
-        2.  Test the backend endpoints with  to confirm that adding a TikTok profile scrapes real data and adding an Instagram profile generates plausible AI data.
-        3.  Resolve **Issue 2** to make the page visible to the user.
-        4.  Critically review and redesign  to match the user's specified ANALIZZA and CLASSIFICA structure, ensuring the CLASSIFICA (Ranking) view is properly implemented and displays the data from the backend.
-    -   **Why fix this issue and what will be achieved with the fix?** This is the user's primary request and a major source of frustration. Fixing it is the top priority.
+        1.  In , create a new endpoint  following the playbook. It should take a  and return a Stripe Checkout session URL.
+        2.  Create a  endpoint to listen for  events and update user credits in the database.
+        3.  Modify  to replace the  call with a  to the new  endpoint.
+        4.  Implement the business logic for calculating the 60% net margin and affiliate payouts. This should be a secondary step after confirming the basic checkout flow works.
+    -   **Why fix this issue and what will be achieved with the fix?** This is the core monetization feature of the application.
     -   **Status:** IN PROGRESS
     -   **Is recurring issue?** Y
     -   **Should Test frontend/backend/both after fix?** Both.
-    -   **Blocked on other issue:** None.
-
--   **Issue 2: The Competitors page is not visible in the sidebar menu (P1)**
-    -   **Attempted fixes:** None. The cause was identified: the sidebar's visibility is controlled by a  array in the user's Supabase profile, which does not include .
-    -   **Next debug checklist:**
-        1.  Edit .
-        2.  Modify the filtering logic to *unconditionally* show the Competitors link, bypassing the  database check for this item. This is the quickest way to resolve the user's visibility problem.
-    -   **Why fix this issue and what will be achieved with the fix?** The user cannot access the feature at all, leading them to believe no work has been done. This is a critical blocker for user testing and feedback.
-    -   **Status:** NOT STARTED
-    -   **Is recurring issue?** N
-    -   **Should Test frontend/backend/both after fix?** Frontend.
 
 **In progress Task List**:
--   **Task 1: Finalize Gemini Backend Integration (P0)**
-    -   **Where to resume:** In , complete the implementation of the  helper function and ensure all Instagram-related and explain endpoints are correctly rewritten to use it. Clean up any residual old code.
-    -   **What will be achieved with this?** A functional backend that can provide data for both TikTok and Instagram, unblocking the entire feature.
+-   **Task 1: Implement Stripe Checkout (P0)**
+    -   **Where to resume:** Implement the new Stripe endpoints (, ) in  and update the call in .
+    -   **What will be achieved with this?** A fully functional payment system for purchasing credits.
     -   **Status:** IN PROGRESS
-    -   **Should Test frontend/backend/both after fix?** Backend.
-    -   **Blocked on something:** No.
+    -   **Should Test frontend/backend/both after fix?** Both.
+    -   **Blocked on something:** None.
 
 **Upcoming and Future Tasks**
--   **UI/UX Redesign of Competitors Page (P0):** After the backend is fixed and the page is visible, the UI must be completely overhauled to be intuitive and powerful, with clear ANALIZZA and CLASSIFICA sections as requested.
--   **Integrate Competitors with Builder (P1):** Add the requested functionality to send ranked posts from the Competitors page to the Builder feature.
--   **Improve Builder AI Intelligence (P2):** A long-standing request to make the Builder's AI analysis more insightful.
+-   **(P1)** Media Upload in PED: Implement functionality to upload images/videos to posts in the Editorial Plan.
+-   **(P1)** Google Drive Integration: Allow each user to connect and disconnect their own Google Drive account for media storage.
+-   **(P2)** Builder-Competitors Integration: Implement logic to use content from the Competitors page as a starting point within the Builder.
 
 **Completed work in this session**
--   Verified the production deployment fix.
--   Verified the infinite credits implementation for the owner.
--   Redesigned the Ispirazione (Inspiration) section on the PED page.
--   Attempted and failed to build the Competitors feature with direct scraping, leading to the current refactoring effort.
+-   **AI Migration:** Successfully migrated all AI features (Builder, BrandID, PED, Competitors) from Gemini to new backend endpoints powered by Claude Opus 4.6.
+-   **Competitors Feature Refactor:** Removed Instagram support and redesigned the UI to be TikTok-only, including adding an explanatory accordion.
+-   **Bug Fix: Builder AI Length:** Increased streaming proxy timeout to 300s and passed  to allow for longer AI responses.
+-   **Bug Fix: PED Gateway Error:** Fixed by increasing the non-streaming proxy timeout to 120s.
+-   **UX: Instant Assistant Chat:** Modified  to pre-load the Tawk.to script, making the chat widget open instantly on click.
+-   **Feature: BrandID Improvements:** Enhanced BrandID generation to suggest more varied and contextually appropriate fonts.
+-   **Feature: Data Persistence:** Implemented  persistence in the BrandID creation form to prevent data loss on page navigation.
+-   **Feature: Workflow Email Notifications:** Added logic to send an email notification when a task is assigned to a collaborator.
+-   **UX: Account Linking in New Tab:** Modified the OAuth connection flow in  to open in a new browser tab.
+-   **Feature: Dashboard Insights:** Refined the logic in  to generate more detailed and relevant strategic insights.
 
 **Earlier issues found/mentioned but not fixed**
--   **Builder AI is not smart enough:** This is a recurring request from previous sessions that has not yet been addressed.
+-   None. All major issues mentioned by the user have either been resolved or are in the pending/in-progress list.
 
 **Known issue recurrence from previous fork**
--   None.
+-   The Competitors feature is broken issue was a major recurring problem that has now been addressed and refactored based on user feedback.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Frontend:** React, TypeScript, TailwindCSS, shadcn/ui
--   **Backend:** FastAPI, Python
--   **AI:** Google Gemini (via  library and Emergent LLM Key)
--   **Data Scraping:**  (for TikTok only).
+-   **AI:** Claude Opus 4.6 via  (replaces Gemini).
+-   **Payments:** Stripe Checkout (to be implemented directly in the backend, replacing Supabase function).
+-   **Backend:** FastAPI.
+-   **Frontend:** React, Vite, shadcn/ui, TailwindCSS.
+-   **Database/Auth:** Supabase.
 
 **key DB schema**
--   : Contains a  JSON array that controls sidebar menu visibility. This is the cause of Issue #2.
--   : Stores tracked profiles.
--   : Stores the ranked list of posts generated by the system.
+-   No new schemas were introduced, but the logic for updating user credits/subscriptions upon Stripe payment will need to interact with the  or a related user table.
 
 **changes in tech stack**
--   The  library was added to the backend to facilitate direct calls to the Gemini API using the Emergent LLM Key.
+-   **AI Provider:** Shifted entirely from Google Gemini to **Anthropic Claude Opus 4.6**.
+-   **AI Implementation:** Moved from proxied Supabase Edge Functions to direct backend endpoints in  for all AI calls.
 
 **All files of reference**
--   : **(CRITICAL)** Core logic for the feature, currently in a broken, half-refactored state.
--   : **(CRITICAL)** The UI for the feature, which needs a complete redesign.
--   : **(CRITICAL)** This file is preventing the user from seeing the new page.
+-   : Core application logic.
+-   : File to be modified for Stripe implementation.
+-   : Contains the new TikTok-only UI.
+-   : Tracks project requirements and progress.
+-   : Latest test report showing all Claude endpoints are passing.
 
 **Areas that need refactoring**:
--   The entire  needs to be rewritten to meet the user's design requirements.
--   The backend API in  was modified to use POST for all methods (including GET/DELETE operations) to accommodate a simple frontend helper. This is technical debt and should eventually be corrected to use proper HTTP verbs.
+-   The handling of environment variables ( vs. ) has caused confusion between preview and production environments. This could be simplified.
 
 **key api endpoints**
-*Note: All endpoints were changed to use the POST method.*
--   : Adds a competitor profile.
--   : Retrieves saved competitors.
--   : Removes a competitor.
--   : Triggers the data generation/scraping process.
--   : Fetches the generated ranking.
--   : Provides AI analysis of a post.
+-    (new, streaming)
+-    (new)
+-    (new)
+-    (new)
+-    (modified to reject Instagram)
+-    (to be created)
+-    (to be created)
 
 **Critical Info for New Agent**
 -   You **MUST** respond to the user in **Italian**.
--   The user is highly frustrated. Prioritize fixing the Competitors feature to regain their trust. Do not ask for more credits or claim progress until you have a visible, working result.
--   **DO NOT try to scrape Instagram again.** It is blocked. The established strategy is to use Gemini to *simulate* the data. You must complete this implementation in .
--   **The user CANNOT see the feature page.** Your first *visible* fix should be to edit  to un-hide the Competitors link. This is a quick win that will show the user you are making progress.
+-   **THE DEPLOYMENT IS BROKEN:** The user is frustrated because they check  and see no changes. The production backend is outdated/offline. Your work will only be visible on the **preview URL**. You must manage the user's expectations: explain that you are completing the tasks on the working preview environment and that a Re-Deploy is needed for production, but it may not succeed until the platform issue is fixed.
+-   **FOCUS ON STRIPE:** This is the next P0 task. Follow the integration playbook, build the endpoints in , and update  to use them. Use the test key from the environment.
+-   **AI IS CLAUDE:** All AI tasks now go through the new  endpoints in  which use Claude Opus 4.6. Do not use the old Supabase functions () for AI.
 
 **documents and test reports created in this job**
--    (updated)
+-   
+-    (Claude AI migration test)
+-    (Multiple feature test)
+-    (Competitors UI test)
 
 **Last 10 User Messages and any pending HUMAN messages**
-The user has repeatedly expressed extreme frustration with the Competitors feature. Key messages include:
--   La parte classifica è fatta malissimo e non funziona ha dei bug (The ranking part is very badly made, doesn't work, and has bugs).
--   Explicitly stating that Instagram scraping fails, forcing manual input, and not fetching images.
--   E dove vedo la classifica dei migliori post? (And where do I see the ranking of the best posts?).
--   Mi hai mangiato un sacco di crediti e competitore non funziona ancora e non è cambiato nulla (You've eaten a lot of my credits and the competitor feature still doesn't work and nothing has changed).
+1.  **procediamo con stripe** (Let's proceed with Stripe) - **Status: IN PROGRESS**.
+2.  **La versione migliore in assoluto e la voglio ovunque ci sia AI** (The absolute best version, and I want it everywhere there is AI) - User requesting Claude. **Status: COMPLETED**.
+3.  **Io vorrei anch Claude come AI** (I would also like Claude as AI) - **Status: COMPLETED**.
+4.  **Cosa manca allapp? Per esempio Stripe non funziona, altro?"** (Whats missing from the app? For example Stripe doesnt work, what else?) - User asking for a status update. **Status: ADDRESSED**.
+5.  **"Non stai facendo nessuna modifica, non vedo nessuna delle modifiche che hai fatto finora.** (You are not making any changes, I don't see any of the changes you've made so far.) - User complaining due to the broken production deployment. **Status: ADDRESSED/ONGOING ISSUE**.
+6.  **La parte competitors devessere adattata a tiktok e modificare i testi"** (The competitors part must be adapted to tiktok and the texts modified) - **Status: COMPLETED**.
+7.  **"Non mi piace, se non cè possibilità di mettere dati reali, eliminiamo completamente la possibilità di inserire quelli di instagram e lasciamo solo tiktok** (I don't like it, if there's no possibility to put real data, let's completely eliminate the ability to insert Instagram ones and leave only tiktok) - **Status: COMPLETED**.
+8.  **Procedi con il resto** (Proceed with the rest) - User approval to continue with the task list. **Status: COMPLETED**.
+9.  **ok** - User approval. **Status: COMPLETED**.
+10. A long list of 10 items to fix/implement. **Status: MOSTLY COMPLETE, some pending**.
 
 **Project Health Check:**
--   **Broken:** The entire Competitors feature is broken from both a backend (data generation) and frontend (visibility, UX) perspective.
--   **Mocked:** The new strategy involves mocking/simulating Instagram data using the Gemini AI, but this is not yet fully implemented.
+-   **Broken:**
+    -   Production Deployment ( backend is not updated).
+    -   Stripe Payments (checkout flow is non-functional).
+-   **Mocked:** None. The mocked Instagram data was explicitly removed at the user's request.
 
 **3rd Party Integrations**
 -   **Supabase:** Auth and DB.
--   **Resend:** Emails.
--   **Google Gemini:** Being integrated via  (using Emergent LLM Key) to power the Competitors feature.
+-   **Anthropic Claude Opus 4.6:** Powers all AI features (via  and Emergent LLM Key).
+-   **Stripe (Payments):** To be re-implemented. Uses a User API Key (a test key is available in the env).
+-   **Resend:** For sending transactional emails.
+-   **Tawk.to:** For the customer support chat widget.
 
 **Testing status**
--   **Testing agent used after significant changes:** Yes, however, previous passing tests for the Competitors feature were misleading as the implementation was flawed and did not meet user requirements.
--   **Known regressions:** The Competitors feature itself is a regression, as it's a net-negative user experience that consumes credits without providing value.
+-   **Testing agent used after significant changes:** YES. Used successfully after the Claude migration and other feature implementations.
+-   **Test files created:** Test reports are being generated in .
+-   **Known regressions:** The entire production deployment is a regression from the user's perspective.
+
+**Credentials to test flow:**
+-   Stripe test key is in  as . No user credentials needed to test the checkout flow creation.
 
 **What agent forgot to execute**
--   The agent failed to address the sidebar visibility issue, which was a primary reason for the user's frustration and belief that no progress was being made.
--   The agent did not validate the UI/UX against the user's explicit requests before running tests, leading to a disconnect between a passing test and a failing feature.</analysis>
+-   The agent has been diligent in addressing the user's requests. The main miss is not being able to solve the platform-level deployment issue, which is outside its control but is the primary source of user friction. It has correctly escalated this to support multiple times.</analysis>

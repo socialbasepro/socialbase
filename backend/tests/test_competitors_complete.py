@@ -19,7 +19,7 @@ import uuid
 from datetime import datetime
 
 # Use the public URL for testing
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://rival-rank.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://stripe-checkout-61.preview.emergentagent.com').rstrip('/')
 
 # Test client ID - use unique ID for each test run
 TEST_CLIENT_ID = f"test-auto-1"  # Use requested client_id

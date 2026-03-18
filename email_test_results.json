@@ -1,6 +1,6 @@
 {
   "timestamp": "2026-03-15T00:13:58.628086",
-  "base_url": "https://rival-rank.preview.emergentagent.com",
+  "base_url": "https://stripe-checkout-61.preview.emergentagent.com",
   "test_email": "matteocelestebusiness@gmail.com",
   "summary": {
     "total_tests": 9,
@@ -20,7 +20,7 @@
         "status": "success",
         "message": "Welcome email sent to matteocelestebusiness@gmail.com"
       },
-      "url": "https://rival-rank.preview.emergentagent.com/api/email/welcome"
+      "url": "https://stripe-checkout-61.preview.emergentagent.com/api/email/welcome"
     },
     {
       "name": "Password Reset Email",
@@ -33,7 +33,7 @@
         "status": "success",
         "message": "Password reset email sent to matteocelestebusiness@gmail.com"
       },
-      "url": "https://rival-rank.preview.emergentagent.com/api/email/password-reset"
+      "url": "https://stripe-checkout-61.preview.emergentagent.com/api/email/password-reset"
     },
     {
       "name": "Email Change Confirmation",
@@ -46,7 +46,7 @@
         "status": "success",
         "message": "Email change confirmation sent to matteocelestebusiness@gmail.com"
       },
-      "url": "https://rival-rank.preview.emergentagent.com/api/email/email-change"
+      "url": "https://stripe-checkout-61.preview.emergentagent.com/api/email/email-change"
     },
     {
       "name": "Account Deleted Notification",
@@ -59,7 +59,7 @@
         "status": "success",
         "message": "Account deleted email sent to matteocelestebusiness@gmail.com"
       },
-      "url": "https://rival-rank.preview.emergentagent.com/api/email/account-deleted"
+      "url": "https://stripe-checkout-61.preview.emergentagent.com/api/email/account-deleted"
     },
     {
       "name": "Generic Notification",
@@ -72,7 +72,7 @@
         "status": "success",
         "message": "Notification email sent to matteocelestebusiness@gmail.com"
       },
-      "url": "https://rival-rank.preview.emergentagent.com/api/email/notification"
+      "url": "https://stripe-checkout-61.preview.emergentagent.com/api/email/notification"
     },
     {
       "name": "Invalid Email Format",
@@ -95,7 +95,7 @@
           }
         ]
       },
-      "url": "https://rival-rank.preview.emergentagent.com/api/email/test"
+      "url": "https://stripe-checkout-61.preview.emergentagent.com/api/email/test"
     },
     {
       "name": "Missing Required Field (Welcome)",
@@ -120,7 +120,7 @@
           }
         ]
       },
-      "url": "https://rival-rank.preview.emergentagent.com/api/email/welcome"
+      "url": "https://stripe-checkout-61.preview.emergentagent.com/api/email/welcome"
     }
   ]
 }
