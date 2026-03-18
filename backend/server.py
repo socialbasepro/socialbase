@@ -14,6 +14,7 @@ import httpx
 import re
 import json as json_mod
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 
 # Load environment variables first
 ROOT_DIR = Path(__file__).parent
@@ -39,6 +40,27 @@ db = client[os.environ['DB_NAME']]
 
 # Claude AI helper (Opus 4.6 - most powerful)
 EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
+
+# Stripe configuration
+STRIPE_API_KEY = os.environ.get("STRIPE_API_KEY", "")
+
+# ─── PRICING: 60% net margin after Stripe fees (~3% + €0.30) ───
+# Cost per credit ≈ €0.008 (Claude API average)
+# Formula: Price = (StripeFix + Cost) / (1 - Stripe% - DesiredMargin)
+# Price = (0.30 + credits*0.008) / 0.37
+CREDIT_PACK_PRICES = {
+    "pack_100":  {"credits": 100,  "price": 3.99,   "label": "100 Crediti"},
+    "pack_250":  {"credits": 250,  "price": 8.99,   "label": "250 Crediti"},
+    "pack_500":  {"credits": 500,  "price": 15.99,  "label": "500 Crediti"},
+    "pack_1000": {"credits": 1000, "price": 29.99,  "label": "1.000 Crediti"},
+    "pack_5000": {"credits": 5000, "price": 109.99, "label": "5.000 Crediti"},
+}
+
+SUBSCRIPTION_TIERS = {
+    "starter":  {"label": "Starter",  "price": 39.00,  "credits": 200},
+    "pro":      {"label": "Pro",      "price": 89.00,  "credits": 1500},
+    "business": {"label": "Business", "price": 189.00, "credits": 5000},
+}
 
 async def ask_claude(prompt: str, session_id: str = "default", system_message: str = "Sei un esperto di social media marketing italiano. Rispondi sempre in italiano.") -> str:
     """Call Claude Opus 4.6 via emergentintegrations"""
@@ -1229,6 +1251,149 @@ Fornisci un riepilogo strategico in 3-5 punti chiave con azioni concrete da impl
 
     result = await ask_claude(prompt, session_id="dashboard-summary")
     return {"summary": result}
+
+
+# ─── STRIPE PAYMENT ENDPOINTS ───
+
+class StripeCheckoutRequest(BaseModel):
+    pack_id: Optional[str] = None
+    tier_key: Optional[str] = None
+    origin_url: str
+
+class StripeStatusRequest(BaseModel):
+    session_id: str
+
+@api_router.post("/stripe/create-checkout-session")
+async def stripe_create_checkout(req: StripeCheckoutRequest, http_request: Request):
+    """Create a Stripe Checkout session for subscription or credit pack"""
+    if not STRIPE_API_KEY:
+        raise HTTPException(status_code=500, detail="Stripe non configurato")
+
+    # Determine what to charge
+    if req.tier_key and req.tier_key in SUBSCRIPTION_TIERS:
+        tier = SUBSCRIPTION_TIERS[req.tier_key]
+        amount = tier["price"]
+        metadata = {"type": "subscription", "tier_key": req.tier_key, "credits": str(tier["credits"])}
+        product_label = f"Abbonamento {tier['label']}"
+    elif req.pack_id and req.pack_id in CREDIT_PACK_PRICES:
+        pack = CREDIT_PACK_PRICES[req.pack_id]
+        amount = pack["price"]
+        metadata = {"type": "credit_pack", "pack_id": req.pack_id, "credits": str(pack["credits"])}
+        product_label = pack["label"]
+    else:
+        raise HTTPException(status_code=400, detail="Pacchetto non valido")
+
+    origin = req.origin_url.rstrip("/")
+    success_url = f"{origin}/credits?success=true&session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{origin}/credits?canceled=true"
+
+    try:
+        host_url = str(http_request.base_url).rstrip("/")
+        webhook_url = f"{host_url}/api/webhook/stripe"
+        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+
+        checkout_req = CheckoutSessionRequest(
+            amount=float(amount),
+            currency="eur",
+            success_url=success_url,
+            cancel_url=cancel_url,
+            metadata=metadata
+        )
+        session: CheckoutSessionResponse = await stripe_checkout.create_checkout_session(checkout_req)
+
+        # Save pending transaction
+        tx_doc = {
+            "id": str(uuid.uuid4()),
+            "session_id": session.session_id,
+            "amount": amount,
+            "currency": "eur",
+            "metadata": metadata,
+            "payment_status": "pending",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        await db.payment_transactions.insert_one(tx_doc)
+
+        return {"url": session.url, "session_id": session.session_id}
+    except Exception as e:
+        logger.error(f"Stripe checkout error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/stripe/purchase-credits")
+async def stripe_purchase_credits(req: StripeCheckoutRequest, http_request: Request):
+    """Shortcut for credit pack purchase"""
+    if not req.pack_id or req.pack_id not in CREDIT_PACK_PRICES:
+        raise HTTPException(status_code=400, detail="Pacchetto crediti non valido")
+    req.tier_key = None
+    return await stripe_create_checkout(req, http_request)
+
+
+@api_router.post("/stripe/checkout-status")
+async def stripe_checkout_status(req: StripeStatusRequest):
+    """Check payment status and fulfill if completed"""
+    if not STRIPE_API_KEY:
+        raise HTTPException(status_code=500, detail="Stripe non configurato")
+
+    try:
+        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url="")
+        status: CheckoutStatusResponse = await stripe_checkout.get_checkout_status(req.session_id)
+
+        # Update transaction in DB
+        tx = await db.payment_transactions.find_one({"session_id": req.session_id}, {"_id": 0})
+
+        if tx and tx.get("payment_status") != "paid" and status.payment_status == "paid":
+            # Mark as paid (prevent double-fulfillment)
+            await db.payment_transactions.update_one(
+                {"session_id": req.session_id},
+                {"$set": {"payment_status": "paid", "status": status.status, "paid_at": datetime.now(timezone.utc).isoformat()}}
+            )
+            logger.info(f"Payment fulfilled for session {req.session_id}: {tx.get('metadata', {})}")
+
+        return {
+            "status": status.status,
+            "payment_status": status.payment_status,
+            "amount_total": status.amount_total,
+            "currency": status.currency,
+            "metadata": status.metadata,
+        }
+    except Exception as e:
+        logger.error(f"Stripe status check error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/webhook/stripe")
+async def stripe_webhook(request: Request):
+    """Handle Stripe webhook events"""
+    try:
+        body = await request.body()
+        sig = request.headers.get("Stripe-Signature", "")
+
+        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url="")
+        webhook_response = await stripe_checkout.handle_webhook(body, sig)
+
+        if webhook_response.payment_status == "paid":
+            session_id = webhook_response.session_id
+            tx = await db.payment_transactions.find_one({"session_id": session_id}, {"_id": 0})
+            if tx and tx.get("payment_status") != "paid":
+                await db.payment_transactions.update_one(
+                    {"session_id": session_id},
+                    {"$set": {"payment_status": "paid", "status": "complete", "paid_at": datetime.now(timezone.utc).isoformat()}}
+                )
+                logger.info(f"Webhook: Payment fulfilled for session {session_id}")
+
+        return {"status": "ok"}
+    except Exception as e:
+        logger.error(f"Stripe webhook error: {e}")
+        return {"status": "error", "detail": str(e)}
+
+
+@api_router.get("/stripe/packages")
+async def get_stripe_packages():
+    """Return available credit packs and subscription tiers with prices"""
+    return {
+        "credit_packs": CREDIT_PACK_PRICES,
+        "subscription_tiers": SUBSCRIPTION_TIERS,
+    }
 
 
 # ─── SUPABASE EDGE FUNCTION PROXY ───

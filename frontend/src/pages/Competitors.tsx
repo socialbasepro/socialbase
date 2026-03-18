@@ -210,6 +210,140 @@ function RankingCard({ item, index, onClick }: { item: RankedContent; index: num
     setTimeout(() => setCopied(false), 1500);
   };
 
+  // Extract video ID for TikTok embed
+  const videoIdMatch = item.url?.match(/\/video\/(\d+)/);
+  const videoId = videoIdMatch ? videoIdMatch[1] : null;
+  const showEmbed = isTop3 && videoId;
+
+  if (showEmbed) {
+    // ─── TOP 3: Large card with video embed ───
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: index * 0.04 }}
+        data-testid={`rank-card-${item.rank}`}
+      >
+        <div
+          className={cn(
+            "rounded-xl border cursor-pointer transition-all hover:shadow-lg overflow-hidden",
+            rankColors[item.rank as 1 | 2 | 3],
+            "bg-gradient-to-r from-transparent"
+          )}
+          onClick={onClick}
+        >
+          {/* Top bar: rank + profile info + metrics */}
+          <div className="flex items-center gap-3 p-3 pb-2">
+            {/* Rank badge */}
+            <div className={cn(
+              "w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm shadow-lg shrink-0",
+              rankColors[item.rank as 1 | 2 | 3], "border"
+            )}>
+              {RankIcon ? <RankIcon className="w-4.5 h-4.5" /> : <span>{item.rank}</span>}
+            </div>
+            {/* Profile */}
+            <div className="flex items-center gap-2 flex-1 min-w-0">
+              <ProfileAvatar src={item.avatar_url} username={item.username} size="sm" />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-sm font-semibold truncate">@{item.username}</span>
+                  <PlatformIcon platform={item.platform} className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                </div>
+                <span className="text-[10px] text-muted-foreground">{item.display_name}</span>
+              </div>
+            </div>
+            {/* Engagement badge */}
+            <div className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary/10 shrink-0">
+              <TrendingUp className="w-3.5 h-3.5 text-primary" />
+              <span className="font-bold text-sm text-primary">{formatK(item.engagement)}</span>
+            </div>
+            {/* Actions */}
+            <div className="flex items-center gap-0.5 shrink-0">
+              <Button
+                variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const existing = JSON.parse(sessionStorage.getItem("competitor_insights") || "[]");
+                  if (!existing.find((c: any) => c.url === item.url)) {
+                    existing.push({ url: item.url, description: item.description, username: item.username, platform: item.platform, rank: item.rank, engagement: item.engagement, likes: item.likes, plays: item.plays });
+                    sessionStorage.setItem("competitor_insights", JSON.stringify(existing));
+                  }
+                }}
+                title="Aggiungi al Builder" data-testid={`builder-btn-${item.rank}`}
+              >
+                <Zap className="w-4 h-4" />
+              </Button>
+              <Button
+                variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                onClick={(e) => { e.stopPropagation(); window.open(item.url, "_blank", "noopener,noreferrer"); }}
+                title="Apri video" data-testid={`link-btn-${item.rank}`}
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Video embed + description side by side */}
+          <div className="flex gap-3 px-3 pb-3">
+            {/* TikTok Embed */}
+            <div className="shrink-0" data-testid={`video-preview-${item.rank}`}>
+              <iframe
+                src={`https://www.tiktok.com/embed/v2/${videoId}?lang=it`}
+                className="w-[200px] h-[355px] rounded-lg border-0"
+                allow="encrypted-media"
+                sandbox="allow-scripts allow-same-origin allow-popups"
+              />
+            </div>
+            {/* Description + metrics */}
+            <div className="flex-1 min-w-0 flex flex-col justify-between py-1">
+              {/* Description */}
+              <div>
+                <div className="flex items-start gap-1">
+                  <p className="text-sm text-muted-foreground line-clamp-4 flex-1 leading-relaxed">{item.description || `Contenuto di @${item.username}`}</p>
+                  <button
+                    onClick={handleCopyDesc}
+                    className="shrink-0 p-1 text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+                    title="Copia descrizione"
+                  >
+                    {copied ? <CheckCheck className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+              {/* Metrics grid */}
+              <div className="grid grid-cols-2 gap-2 mt-3">
+                {item.plays > 0 && (
+                  <div className="flex items-center gap-1.5 p-2 rounded-lg bg-muted/30 border border-border/20">
+                    <Eye className="w-3.5 h-3.5 text-blue-400" />
+                    <span className="font-semibold text-xs text-foreground/80">{formatK(item.plays)}</span>
+                    <span className="text-[9px] text-muted-foreground">views</span>
+                  </div>
+                )}
+                <div className="flex items-center gap-1.5 p-2 rounded-lg bg-muted/30 border border-border/20">
+                  <Heart className="w-3.5 h-3.5 text-rose-400" />
+                  <span className="font-semibold text-xs text-foreground/80">{formatK(item.likes)}</span>
+                  <span className="text-[9px] text-muted-foreground">likes</span>
+                </div>
+                <div className="flex items-center gap-1.5 p-2 rounded-lg bg-muted/30 border border-border/20">
+                  <MessageCircle className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="font-semibold text-xs text-foreground/80">{formatK(item.comments)}</span>
+                  <span className="text-[9px] text-muted-foreground">commenti</span>
+                </div>
+                {item.shares > 0 && (
+                  <div className="flex items-center gap-1.5 p-2 rounded-lg bg-muted/30 border border-border/20">
+                    <Share2 className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="font-semibold text-xs text-foreground/80">{formatK(item.shares)}</span>
+                    <span className="text-[9px] text-muted-foreground">condivisioni</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+    );
+  }
+
+  // ─── Regular card (rank > 3 or no video) ───
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -240,7 +374,6 @@ function RankingCard({ item, index, onClick }: { item: RankedContent; index: num
 
         {/* Content info */}
         <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
-          {/* Top: profile + platform */}
           <div>
             <div className="flex items-center gap-2">
               <ProfileAvatar src={item.avatar_url} username={item.username} size="sm" />
@@ -252,7 +385,6 @@ function RankingCard({ item, index, onClick }: { item: RankedContent; index: num
                 <span className="text-[10px] text-muted-foreground">{item.display_name}</span>
               </div>
             </div>
-            {/* Description */}
             <div className="flex items-start gap-1 mt-1.5">
               <p className="text-xs text-muted-foreground line-clamp-2 flex-1">{item.description || `Contenuto di @${item.username}`}</p>
               <button
@@ -264,8 +396,6 @@ function RankingCard({ item, index, onClick }: { item: RankedContent; index: num
               </button>
             </div>
           </div>
-
-          {/* Bottom: metrics */}
           <div className="flex items-center gap-2 flex-wrap">
             {item.plays > 0 && (
               <div className="flex items-center gap-0.5 text-[10px]" title="Views">
@@ -287,7 +417,6 @@ function RankingCard({ item, index, onClick }: { item: RankedContent; index: num
                 <span className="font-semibold text-foreground/80">{formatK(item.shares)}</span>
               </div>
             )}
-            {/* Engagement total */}
             <div className="flex items-center gap-1 ml-auto px-2 py-0.5 rounded-md bg-primary/10">
               <TrendingUp className="w-3 h-3 text-primary" />
               <span className="font-bold text-xs text-primary">{formatK(item.engagement)}</span>

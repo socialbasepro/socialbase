@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Coins, Zap, Sparkles, PenTool, CalendarDays, Download, Settings, Loader2, ShoppingCart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
+import { callBackendApi } from "@/lib/supabaseProxy";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { CREDIT_COSTS, CREDIT_PACKS, CREDIT_LABELS } from "@/lib/creditCosts";
+import { CREDIT_COSTS, CREDIT_LABELS } from "@/lib/creditCosts";
 import type { TranslationKey } from "@/i18n/translations";
 
 type Tx = {
@@ -19,34 +19,39 @@ type Tx = {
   created_at: string;
 };
 
+/* ─── Backend-aligned pricing (60% net margin) ─── */
+const CREDIT_PACKS = [
+  { pack_id: "pack_100",  credits: 100,  price: "€3,99" },
+  { pack_id: "pack_250",  credits: 250,  price: "€8,99" },
+  { pack_id: "pack_500",  credits: 500,  price: "€15,99" },
+  { pack_id: "pack_1000", credits: 1000, price: "€29,99" },
+  { pack_id: "pack_5000", credits: 5000, price: "€109,99" },
+] as const;
+
 const TIERS = {
   free: {
-    price_id: null,
-    product_id: null,
+    tier_key: null,
     label: "Free",
     price: "€0",
     credits: 200,
     featureKeys: ["tier.feat.1_brand", "tier.feat.1_social", "tier.feat.6_contents", "tier.feat.200_credits"] as TranslationKey[],
   },
   starter: {
-    price_id: "price_1T91hxR0yqRTeFGEeV7Lq5lc",
-    product_id: "prod_U7GEDUaPnqckDO",
+    tier_key: "starter",
     label: "Starter",
     price: "€39/mese",
     credits: 200,
     featureKeys: ["tier.feat.2_brands", "tier.feat.2_social_brand", "tier.feat.1_collab_brand", "tier.feat.2_ped_15", "tier.feat.2_brand_identity", "tier.feat.200_credits"] as TranslationKey[],
   },
   pro: {
-    price_id: "price_1T91iJR0yqRTeFGE8fKaXmCB",
-    product_id: "prod_U7GEGHT2CgAvYt",
+    tier_key: "pro",
     label: "Pro",
     price: "€89/mese",
     credits: 1500,
     featureKeys: ["tier.feat.15_brands", "tier.feat.10_social_brand", "tier.feat.3_collab_brand", "tier.feat.15_ped_30", "tier.feat.15_brand_identity", "tier.feat.1500_credits"] as TranslationKey[],
   },
   business: {
-    price_id: "price_1T91ilR0yqRTeFGEq6HSLjJL",
-    product_id: "prod_U7GFl25lY8rSYU",
+    tier_key: "business",
     label: "Business",
     price: "€189/mese",
     credits: 5000,
@@ -55,14 +60,6 @@ const TIERS = {
 } as const;
 
 type TierKey = keyof typeof TIERS;
-
-function getTierByProductId(productId: string | null): TierKey {
-  if (!productId) return "free";
-  for (const [key, tier] of Object.entries(TIERS)) {
-    if (tier.product_id === productId) return key as TierKey;
-  }
-  return "free";
-}
 
 export default function Credits() {
   const { user } = useAuth();
@@ -76,24 +73,7 @@ export default function Credits() {
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [portalLoading, setPortalLoading] = useState(false);
   const [creditPackLoading, setCreditPackLoading] = useState<string | null>(null);
-
-  const checkSubscription = useCallback(async () => {
-    if (!user) return;
-    try {
-      const { data, error } = await invokeSupabaseFunction("check-subscription", {});
-      if (error) throw error;
-      if (data?.subscribed) {
-        setSubscribed(true);
-        setSubscriptionEnd(data.subscription_end);
-        const tier = getTierByProductId(data.product_id);
-        setPlan(tier);
-      } else {
-        setSubscribed(false);
-      }
-    } catch (e) {
-      console.error("check-subscription error", e);
-    }
-  }, [user]);
+  const pollingRef = useRef(false);
 
   useEffect(() => {
     const load = async () => {
@@ -109,31 +89,60 @@ export default function Credits() {
       setTransactions(txRes.data || []);
     };
     load();
-    checkSubscription();
-  }, [user?.id, checkSubscription]);
+  }, [user?.id]);
+
+  /* ─── Poll checkout status after redirect ─── */
+  const pollCheckoutStatus = useCallback(async (sessionId: string, attempt = 0) => {
+    if (pollingRef.current || attempt >= 6) return;
+    pollingRef.current = true;
+    try {
+      const result = await callBackendApi<{
+        status: string;
+        payment_status: string;
+        metadata: Record<string, string>;
+      }>("/api/stripe/checkout-status", { session_id: sessionId });
+
+      if (result.payment_status === "paid") {
+        const meta = result.metadata || {};
+        const creditsToAdd = parseInt(meta.credits || "0", 10);
+        if (creditsToAdd > 0 && user) {
+          const { data: profile } = await supabase.from("profiles").select("credits").eq("user_id", user.id).single();
+          if (profile) {
+            await supabase.from("profiles").update({ credits: profile.credits + creditsToAdd }).eq("user_id", user.id);
+            const actionLabel = meta.type === "subscription"
+              ? (language === "en" ? `Subscription ${meta.tier_key}` : `Abbonamento ${meta.tier_key}`)
+              : (language === "en" ? `Purchase ${creditsToAdd} credits` : `Acquisto ${creditsToAdd} crediti`);
+            await supabase.from("credit_transactions").insert({
+              user_id: user.id, action: actionLabel, amount: creditsToAdd,
+            });
+            setCredits(profile.credits + creditsToAdd);
+          }
+        }
+        toast({ title: t("credits.subscription_activated"), description: t("credits.thanks_purchase") });
+        pollingRef.current = false;
+        return;
+      }
+
+      if (result.status === "expired") {
+        toast({ title: "Sessione scaduta", variant: "destructive" });
+        pollingRef.current = false;
+        return;
+      }
+
+      // Continue polling
+      pollingRef.current = false;
+      setTimeout(() => pollCheckoutStatus(sessionId, attempt + 1), 2500);
+    } catch {
+      pollingRef.current = false;
+    }
+  }, [user, toast, t, language]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("success") === "true") {
-      toast({ title: t("credits.subscription_activated"), description: t("credits.thanks_purchase") });
-      checkSubscription();
-      window.history.replaceState({}, "", "/credits");
-    } else if (params.get("credit_success") === "true") {
-      // Credit pack purchased — add credits based on pack
-      const packPriceId = params.get("pack");
-      const pack = CREDIT_PACKS.find(p => p.price_id === packPriceId);
-      if (pack && user) {
-        (async () => {
-          // Add credits to profile
-          const { data: profile } = await supabase.from("profiles").select("credits").eq("user_id", user.id).single();
-          if (profile) {
-            await supabase.from("profiles").update({ credits: profile.credits + pack.credits }).eq("user_id", user.id);
-            await supabase.from("credit_transactions").insert({ user_id: user.id, action: language === "en" ? `Purchase ${pack.credits} credits` : `Acquisto ${pack.credits} crediti`, amount: pack.credits });
-            setCredits(profile.credits + pack.credits);
-          }
-        })();
-      }
-      toast({ title: t("credits.credits_purchased"), description: `+${pack?.credits || ""} ${t("credits.credits_word")}` });
+    const sessionId = params.get("session_id");
+    if (params.get("success") === "true" && sessionId) {
+      toast({ title: "Verifica pagamento in corso..." });
+      pollCheckoutStatus(sessionId);
       window.history.replaceState({}, "", "/credits");
     } else if (params.get("canceled") === "true") {
       toast({ title: t("credits.checkout_cancelled"), variant: "destructive" });
@@ -141,12 +150,14 @@ export default function Credits() {
     }
   }, []);
 
-  const handleCheckout = async (priceId: string) => {
-    setCheckoutLoading(priceId);
+  const handleCheckout = async (tierKey: string) => {
+    setCheckoutLoading(tierKey);
     try {
-      const { data, error } = await invokeSupabaseFunction("create-checkout", { priceId });
-      if (error) throw error;
-      if (data?.url) window.open(data.url, "_blank");
+      const result = await callBackendApi<{ url: string }>("/api/stripe/create-checkout-session", {
+        tier_key: tierKey,
+        origin_url: window.location.origin,
+      });
+      if (result?.url) window.open(result.url, "_blank");
     } catch (e: any) {
       toast({ title: t("error"), description: e.message, variant: "destructive" });
     } finally {
@@ -154,12 +165,14 @@ export default function Credits() {
     }
   };
 
-  const handleCreditPurchase = async (priceId: string) => {
-    setCreditPackLoading(priceId);
+  const handleCreditPurchase = async (packId: string) => {
+    setCreditPackLoading(packId);
     try {
-      const { data, error } = await invokeSupabaseFunction("purchase-credits", { priceId });
-      if (error) throw error;
-      if (data?.url) window.open(data.url, "_blank");
+      const result = await callBackendApi<{ url: string }>("/api/stripe/purchase-credits", {
+        pack_id: packId,
+        origin_url: window.location.origin,
+      });
+      if (result?.url) window.open(result.url, "_blank");
     } catch (e: any) {
       toast({ title: t("error"), description: e.message, variant: "destructive" });
     } finally {
@@ -169,15 +182,8 @@ export default function Credits() {
 
   const handlePortal = async () => {
     setPortalLoading(true);
-    try {
-      const { data, error } = await invokeSupabaseFunction("customer-portal", {});
-      if (error) throw error;
-      if (data?.url) window.open(data.url, "_blank");
-    } catch (e: any) {
-      toast({ title: t("error"), description: e.message, variant: "destructive" });
-    } finally {
-      setPortalLoading(false);
-    }
+    toast({ title: "Gestione abbonamento", description: "Funzionalit\u00e0 in arrivo." });
+    setPortalLoading(false);
   };
 
   const creditActions = useMemo(() => {
@@ -200,7 +206,7 @@ export default function Credits() {
   const locale = language === "en" ? "en-GB" : "it-IT";
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="space-y-5 sm:space-y-6" data-testid="credits-page">
       <div>
         <h1 className="text-xl sm:text-2xl font-heading font-bold">{t("credits.title")}</h1>
         <p className="text-muted-foreground text-sm mt-2">{t("credits.subtitle")}</p>
@@ -208,7 +214,7 @@ export default function Credits() {
 
       {/* Credit balance card */}
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-        <Card className="p-4 sm:p-6 bg-gradient-to-br from-card to-primary/5 border-primary/20">
+        <Card className="p-4 sm:p-6 bg-gradient-to-br from-card to-primary/5 border-primary/20" data-testid="credit-balance-card">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
             <div className="flex items-center gap-3 sm:gap-3">
               <div className="w-14 h-14 sm:w-12 sm:h-12 rounded-xl bg-primary/10 flex items-center justify-center">
@@ -216,17 +222,17 @@ export default function Credits() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">{t("credits.available")}</p>
-                <p className="text-4xl sm:text-3xl font-heading font-bold">
+                <p className="text-4xl sm:text-3xl font-heading font-bold" data-testid="credit-amount">
                   {credits} <span className="text-sm font-normal text-muted-foreground">/ {maxCredits}</span>
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="bg-primary/10 text-primary border-0 text-sm sm:text-xs h-7 sm:h-6">
+              <Badge variant="secondary" className="bg-primary/10 text-primary border-0 text-sm sm:text-xs h-7 sm:h-6" data-testid="plan-badge">
                 {t("credits.plan")} {currentTier.label}
               </Badge>
               {subscribed && (
-                <Button variant="ghost" size="sm" onClick={handlePortal} disabled={portalLoading}>
+                <Button variant="ghost" size="sm" onClick={handlePortal} disabled={portalLoading} data-testid="manage-portal-btn">
                   {portalLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Settings className="w-4 h-4" />}
                 </Button>
               )}
@@ -273,17 +279,18 @@ export default function Credits() {
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {CREDIT_PACKS.map((pack) => (
-              <Card key={pack.price_id} className="p-4 text-center hover:border-primary/40 transition-colors">
+              <Card key={pack.pack_id} className="p-4 text-center hover:border-primary/40 transition-colors" data-testid={`credit-pack-${pack.pack_id}`}>
                 <p className="text-3xl sm:text-2xl font-heading font-bold">{pack.credits.toLocaleString(locale)}</p>
                 <p className="text-sm sm:text-xs text-muted-foreground mb-3">{t("credits.credits_word")}</p>
                 <p className="font-semibold text-base sm:text-sm mb-3">{pack.price}</p>
                 <Button
                   size="sm"
                   className="w-full text-sm sm:text-xs"
-                  onClick={() => handleCreditPurchase(pack.price_id)}
+                  onClick={() => handleCreditPurchase(pack.pack_id)}
                   disabled={!!creditPackLoading}
+                  data-testid={`buy-pack-${pack.pack_id}`}
                 >
-                  {creditPackLoading === pack.price_id ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}
+                  {creditPackLoading === pack.pack_id ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}
                   {t("credits.buy")}
                 </Button>
               </Card>
@@ -332,7 +339,7 @@ export default function Credits() {
                 transition={{ delay: 0.2 + i * 0.05 }}
                 className="h-full"
               >
-                <Card className={`p-4 sm:p-5 flex flex-col h-full ${isCurrent ? "border-primary ring-1 ring-primary/20" : ""}`}>
+                <Card className={`p-4 sm:p-5 flex flex-col h-full ${isCurrent ? "border-primary ring-1 ring-primary/20" : ""}`} data-testid={`plan-card-${key}`}>
                   {isCurrent && (
                     <Badge className="mb-3 bg-primary text-primary-foreground text-xs">{t("credits.current_plan")}</Badge>
                   )}
@@ -347,19 +354,20 @@ export default function Credits() {
                     ))}
                   </ul>
                   {isFree ? (
-                    <Button variant="outline" className="w-full text-sm" disabled>{t("credits.current_plan")}</Button>
+                    <Button variant="outline" className="w-full text-sm" disabled data-testid={`plan-btn-${key}`}>{t("credits.current_plan")}</Button>
                   ) : isCurrent ? (
-                    <Button variant="outline" className="w-full text-sm" onClick={handlePortal} disabled={portalLoading}>
+                    <Button variant="outline" className="w-full text-sm" onClick={handlePortal} disabled={portalLoading} data-testid={`plan-btn-${key}`}>
                       {portalLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                       {t("credits.manage_subscription")}
                     </Button>
                   ) : (
                     <Button
                       className="w-full text-sm"
-                      onClick={() => tier.price_id && handleCheckout(tier.price_id)}
-                      disabled={!!checkoutLoading || !tier.price_id}
+                      onClick={() => tier.tier_key && handleCheckout(tier.tier_key)}
+                      disabled={!!checkoutLoading || !tier.tier_key}
+                      data-testid={`plan-btn-${key}`}
                     >
-                      {checkoutLoading === tier.price_id ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                      {checkoutLoading === tier.tier_key ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                       {subscribed ? t("credits.change_plan") : t("credits.subscribe")}
                     </Button>
                   )}
