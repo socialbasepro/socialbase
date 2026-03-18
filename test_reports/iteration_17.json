@@ -1,0 +1,121 @@
+{
+  "summary": "Backend testing completed for Claude Opus 4.6 AI endpoints migration. All 6 Claude AI endpoints are working correctly. Fixed JSON parsing issue in ask_claude_json function that was causing brand-id failures due to extra data after JSON.",
+
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "/api/ai/brand-id",
+        "issue": "JSON parse was failing with 'Extra data' error - Claude occasionally returns extra text after JSON",
+        "status": "FIXED",
+        "fix_applied": "Updated ask_claude_json function to use balanced brace matching instead of rfind for finding JSON end"
+      }
+    ]
+  },
+
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+
+  "passed_tests": [
+    "POST /api/ai/builder-chat - Claude streaming chat returns Italian content (200 OK)",
+    "POST /api/ai/brand-id - Claude brand identity generation returns valid JSON with brandData structure",
+    "POST /api/ai/ped-inspiration - Claude returns postIdeas (5), popularAudios (5), suggestedAccounts (4)",
+    "POST /api/ai/ped-suggest - Claude returns improved caption with hashtags",
+    "POST /api/ai/dashboard-summary - Claude returns strategic summary in Italian",
+    "POST /api/competitors/explain - Claude-powered content analysis (migrated from Gemini)",
+    "POST /api/competitors/profiles - Instagram links correctly rejected with 400 error",
+    "POST /api/competitors/profiles - Instagram URL variations all rejected (instagram.com, www.instagram.com, http/https)",
+    "POST /api/competitors/profiles - TikTok links still accepted (200 OK)"
+  ],
+
+  "test_report_links": [
+    "/app/backend/tests/test_claude_ai_endpoints.py",
+    "/app/test_reports/pytest/pytest_results_claude_ai.xml"
+  ],
+
+  "action_items": [],
+
+  "critical_code_review_comments": [
+    "✅ server.py lines 43-56: ask_claude function properly configured with claude-opus-4-6 model via emergentintegrations",
+    "✅ server.py lines 57-88: ask_claude_json FIXED - now uses balanced brace matching to handle extra text after JSON",
+    "✅ server.py lines 1001-1047: /api/ai/builder-chat correctly returns StreamingResponse with text/plain",
+    "✅ server.py lines 1050-1110: /api/ai/brand-id returns proper brandData JSON structure",
+    "✅ server.py lines 1113-1168: /api/ai/ped-inspiration returns postIdeas, popularAudios, suggestedAccounts",
+    "✅ server.py lines 1171-1193: /api/ai/ped-suggest returns improved caption",
+    "✅ server.py lines 1196-1220: /api/ai/dashboard-summary returns strategic analysis",
+    "✅ server.py lines 945-998: /api/competitors/explain now uses ask_claude (migrated from Gemini)",
+    "✅ server.py lines 788: Instagram links correctly raise HTTPException 400"
+  ],
+
+  "updated_files": [
+    "/app/backend/tests/test_claude_ai_endpoints.py",
+    "/app/backend/server.py"
+  ],
+
+  "success_rate": {
+    "backend": "100% (9/9 tests verified)",
+    "frontend": "N/A - Backend only testing requested"
+  },
+
+  "test_credentials": "No auth required - all Claude AI endpoints are public",
+
+  "seed_data_creation": "No seed data - tests use test payloads that don't persist",
+
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+
+  "context_for_next_testing_agent": "All Claude Opus 4.6 AI endpoints verified working. Key endpoints: builder-chat (streaming text/plain), brand-id (JSON), ped-inspiration (JSON with 5 ideas, 5 audios, 4 accounts), ped-suggest (caption), dashboard-summary (analysis). Instagram rejection at /api/competitors/profiles working. Claude calls take 10-30 seconds - set appropriate timeouts. Fixed JSON parse issue in ask_claude_json for handling extra text after JSON response.",
+
+  "mocked_api_note": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": []
+  },
+
+  "fix_applied": {
+    "file": "/app/backend/server.py",
+    "lines": "57-88",
+    "description": "Updated ask_claude_json to use balanced brace matching (counting { and }) instead of rfind('}') to properly extract JSON when Claude returns extra text after the closing brace"
+  },
+
+  "verified_endpoints_detail": {
+    "/api/ai/builder-chat": {
+      "method": "POST",
+      "response_type": "text/plain streaming",
+      "sample_response_length": "1000+ chars Italian content"
+    },
+    "/api/ai/brand-id": {
+      "method": "POST",
+      "response_type": "application/json",
+      "required_fields": ["brandData.name", "brandData.tagline", "brandData.typography", "brandData.colors", "brandData.personality", "brandData.voice", "brandData.positioning", "brandData.content_strategy"]
+    },
+    "/api/ai/ped-inspiration": {
+      "method": "POST",
+      "response_type": "application/json",
+      "expected_counts": "5 postIdeas, 5 popularAudios, 4 suggestedAccounts"
+    },
+    "/api/ai/ped-suggest": {
+      "method": "POST",
+      "response_type": "application/json",
+      "field": "suggestion (improved caption)"
+    },
+    "/api/ai/dashboard-summary": {
+      "method": "POST",
+      "response_type": "application/json",
+      "field": "summary (strategic analysis in Italian)"
+    },
+    "/api/competitors/explain": {
+      "method": "POST",
+      "response_type": "application/json",
+      "fields": ["analysis", "rank"],
+      "note": "Now uses Claude instead of Gemini"
+    },
+    "/api/competitors/profiles (Instagram)": {
+      "method": "POST",
+      "expected_status": 400,
+      "error_message": "Instagram non è supportato. Inserisci un link di un profilo TikTok."
+    }
+  }
+}

@@ -256,36 +256,56 @@ export default function InspirationSection({ recentPosts, platform = "instagram"
       .join(" | ");
 
     const dashboardSnapshot = buildDashboardSnapshot(recentPosts);
+    const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "";
 
-    const { data: result, error: fnError } = await invokeSupabaseFunction("ped-inspiration", {
-      recentPosts: recentPosts.slice(0, 25).map((p) => ({
-        copy: p.copy,
-        hashtags: p.hashtags,
-        platform: p.platform,
-        tags: p.tags,
-        status: p.status,
-        approval_status: p.approval_status,
-        scheduled_date: p.scheduled_date,
-        publication_time: p.publication_time,
-        audio: p.audio,
-        client_note: p.client_note,
-      })),
-      platform,
-      niche: niche || clientName || "Social media content creator",
-      clientName,
-      dashboardSnapshot,
-      previousSuggestions: previousData
-        ? {
-            videos: previousData.similar_videos?.map((v) => v.title).filter(Boolean),
-            audio: previousData.popular_audio?.map((a) => `${a.name} ${a.artist}`.trim()).filter(Boolean),
-            accounts: previousData.suggested_accounts?.map((a) => a.username).filter(Boolean),
-          }
-        : null,
-      language,
+    const resp = await fetch(`${BACKEND_URL}/api/ai/ped-inspiration`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        posts: recentPosts.slice(0, 25).map((p) => ({
+          caption: p.copy,
+          hashtags: p.hashtags,
+          platform: p.platform,
+          likes: 0,
+          comments: 0,
+        })),
+        niche: niche || clientName || "Social media content creator",
+        accountName: clientName,
+        dashboardSnapshot,
+      }),
     });
 
-    if (fnError) throw fnError;
-    return result as InspirationData;
+    if (!resp.ok) throw new Error("Errore nella generazione delle ispirazioni");
+    const result = await resp.json();
+    const aiData = result?.data || {};
+
+    // Map Claude response to InspirationData format
+    return {
+      similar_videos: (aiData.postIdeas || []).map((idea: any, i: number) => ({
+        number: idea.number || i + 1,
+        title: idea.title,
+        hook: idea.hook,
+        description: idea.description,
+        format: idea.format,
+        hashtags: idea.hashtags,
+      })),
+      popular_audio: (aiData.popularAudios || []).map((a: any) => ({
+        name: a.title,
+        artist: a.artist,
+        genre: a.genre,
+        why: a.why,
+        color: a.color || "#6366f1",
+      })),
+      suggested_accounts: (aiData.suggestedAccounts || []).map((a: any) => ({
+        username: a.username,
+        display_name: a.display_name,
+        niche: a.niche,
+        why_follow: a.why_follow,
+        avatar_url: `https://ui-avatars.com/api/?name=${encodeURIComponent(a.display_name || a.username)}&background=random&color=fff&size=128`,
+        profile_url: `https://www.instagram.com/${a.username}/`,
+        platform: a.platform || "instagram",
+      })),
+    } as InspirationData;
   };
 
   const handleGenerate = async () => {

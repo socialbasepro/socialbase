@@ -773,17 +773,14 @@ function BuilderInner() {
     setLoading(true);
 
     try {
-      const STREAM_URL = getStreamUrl("ai-content-generator");
-      const authHeaders = await getAuthHeaders();
-      const resp = await fetch(STREAM_URL, {
+      const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "";
+      const resp = await fetch(`${BACKEND_URL}/api/ai/builder-chat`, {
         method: "POST",
-        headers: authHeaders,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mode: "builder-chat",
-          payload: buildCanvasContext(),
           message: userMsg,
           history: chatMessages,
-          max_tokens: 16000,
+          payload: buildCanvasContext(),
         }),
       });
 
@@ -797,7 +794,6 @@ function BuilderInner() {
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
       let assistantSoFar = "";
-      let textBuffer = "";
 
       const upsert = (chunk: string) => {
         assistantSoFar += chunk;
@@ -813,26 +809,8 @@ function BuilderInner() {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        textBuffer += decoder.decode(value, { stream: true });
-
-        let newlineIndex: number;
-        while ((newlineIndex = textBuffer.indexOf("\n")) !== -1) {
-          let line = textBuffer.slice(0, newlineIndex);
-          textBuffer = textBuffer.slice(newlineIndex + 1);
-          if (line.endsWith("\r")) line = line.slice(0, -1);
-          if (line.startsWith(":") || line.trim() === "") continue;
-          if (!line.startsWith("data: ")) continue;
-          const jsonStr = line.slice(6).trim();
-          if (jsonStr === "[DONE]") break;
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const content = parsed.choices?.[0]?.delta?.content;
-            if (content) upsert(content);
-          } catch {
-            textBuffer = line + "\n" + textBuffer;
-            break;
-          }
-        }
+        const text = decoder.decode(value, { stream: true });
+        if (text) upsert(text);
       }
     } catch (error: any) {
       toast({ title: t("error"), description: error?.message || t("builder.unable_complete"), variant: "destructive" });

@@ -164,15 +164,19 @@ export default function CreatePostForm({
   const askAI = async () => {
     setSuggesting(true);
     try {
-      const { data, error } = await invokeSupabaseFunction("ped-ai-suggest", {
-        copy, content_url: contentUrl, context: `Platform: ${platform}, Post type: ${postType}`,
+      const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "";
+      const resp = await fetch(`${BACKEND_URL}/api/ai/ped-suggest`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          existingCaption: copy,
+          niche: `Platform: ${platform}, Post type: ${postType}`,
+          contentType: postType,
+        }),
       });
-      if (error) throw error;
-      const s = data as AiSuggestions;
-      if (s?.hashtags) setHashtags(prev => [...new Set([...prev, ...s.hashtags!.slice(0, 20)])]);
-      if (s?.tags && showTags) setTags(prev => [...new Set([...prev, ...s.tags!])]);
-      if (s?.best_time && !publicationTime) setPublicationTime(s.best_time);
-      if (s?.copy_suggestion && !copy) setCopy(s.copy_suggestion);
+      if (!resp.ok) throw new Error("AI error");
+      const data = await resp.json();
+      if (data?.suggestion && !copy) setCopy(data.suggestion);
     } catch { /* ignore */ }
     setSuggesting(false);
   };

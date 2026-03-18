@@ -37,23 +37,58 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Gemini AI helper
+# Claude AI helper (Opus 4.6 - most powerful)
 EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
 
-async def ask_gemini(prompt: str, session_id: str = "competitors") -> str:
-    """Call Gemini via emergentintegrations for AI-powered analysis"""
+async def ask_claude(prompt: str, session_id: str = "default", system_message: str = "Sei un esperto di social media marketing italiano. Rispondi sempre in italiano.") -> str:
+    """Call Claude Opus 4.6 via emergentintegrations"""
     try:
         chat = LlmChat(
             api_key=EMERGENT_LLM_KEY,
-            session_id=session_id,
-            system_message="Sei un esperto di social media marketing italiano. Rispondi sempre in JSON valido quando richiesto, altrimenti in italiano."
-        ).with_model("gemini", "gemini-2.5-flash")
-
+            session_id=f"claude-{session_id}-{uuid.uuid4().hex[:8]}",
+            system_message=system_message
+        ).with_model("anthropic", "claude-opus-4-6")
         response = await chat.send_message(UserMessage(text=prompt))
         return response
     except Exception as e:
-        logger.warning(f"Gemini call failed: {e}")
+        logger.warning(f"Claude call failed: {e}")
         return ""
+
+async def ask_claude_json(prompt: str, session_id: str = "default") -> dict:
+    """Call Claude and parse JSON response"""
+    raw = await ask_claude(
+        prompt,
+        session_id=session_id,
+        system_message="Sei un esperto di social media marketing italiano. Rispondi ESCLUSIVAMENTE con JSON valido, senza testo aggiuntivo, senza markdown code blocks, senza spiegazioni prima o dopo il JSON."
+    )
+    try:
+        cleaned = raw.strip()
+        # Remove markdown code blocks if present
+        if "```json" in cleaned:
+            cleaned = cleaned.split("```json", 1)[-1].rsplit("```", 1)[0]
+        elif "```" in cleaned:
+            cleaned = cleaned.split("```", 1)[-1].rsplit("```", 1)[0]
+        cleaned = cleaned.strip()
+        # Try to find JSON object in response - use balanced brace matching
+        start = cleaned.find("{")
+        if start >= 0:
+            # Find matching closing brace by counting braces
+            brace_count = 0
+            end = start
+            for i, char in enumerate(cleaned[start:], start):
+                if char == '{':
+                    brace_count += 1
+                elif char == '}':
+                    brace_count -= 1
+                    if brace_count == 0:
+                        end = i + 1
+                        break
+            if end > start:
+                cleaned = cleaned[start:end]
+        return json_mod.loads(cleaned)
+    except Exception as e:
+        logger.warning(f"JSON parse failed: {e}, raw[:200]={raw[:200]}")
+        return {}
 
 # Create the main app without a prefix
 app = FastAPI()
@@ -236,7 +271,7 @@ async def scrape_instagram_profile(username: str) -> ProfilePreviewResponse:
 
     if EMERGENT_LLM_KEY:
         try:
-            ai_response = await ask_gemini(
+            ai_response = await ask_claude(
                 f"""Dammi i dati del profilo Instagram @{clean}. Rispondi SOLO con un JSON valido con questi campi:
 {{"name": "nome completo", "followers": "numero followers con K/M (es: 650M)", "following": "numero", "posts": "numero", "bio": "breve bio", "verified": true/false}}
 Se non conosci il profilo, stima i dati in modo realistico. Rispondi SOLO con il JSON, nessun altro testo.""",
@@ -689,7 +724,7 @@ async def scrape_instagram_posts(username: str, profile_data: dict = None) -> li
 
     if EMERGENT_LLM_KEY:
         try:
-            ai_response = await ask_gemini(
+            ai_response = await ask_claude(
                 f"""Analizza il profilo Instagram @{clean} ({display_name}, {followers_str} followers).
 Genera i TOP 3 contenuti più performanti recenti di questo profilo. Stima metriche realistiche.
 
@@ -941,7 +976,7 @@ Sii conciso ma incisivo. Rispondi come un esperto di social media marketing."""
 
     if EMERGENT_LLM_KEY:
         try:
-            analysis = await ask_gemini(prompt, session_id=f"explain-{req.rank}")
+            analysis = await ask_claude(prompt, session_id=f"explain-{req.rank}")
             if analysis and len(analysis) > 20:
                 return {"analysis": analysis, "rank": req.rank}
         except Exception as e:
@@ -972,6 +1007,228 @@ Sii conciso ma incisivo. Rispondi come un esperto di social media marketing."""
 ### Punteggio strategico: {min(10, max(5, engagement // 1000 + 5))}/10"""
 
     return {"analysis": analysis, "rank": req.rank}
+
+
+# ─── CLAUDE AI ENDPOINTS ───
+
+@api_router.post("/ai/builder-chat")
+async def ai_builder_chat(request: Request):
+    """Claude-powered Builder chat for content creation - streaming"""
+    body = json_mod.loads(await request.body())
+    message = body.get("message", "")
+    history = body.get("history", [])
+    payload = body.get("payload", "")
+
+    system_msg = """Sei un esperto di social media marketing e content creation italiano di altissimo livello.
+Aiuti a creare contenuti virali, strategie di marketing, copy persuasivo, piani editoriali e analisi di mercato.
+Rispondi in italiano. Sii dettagliato, creativo e concreto. Non mettere limiti alla lunghezza delle risposte.
+Quando suggerisci contenuti, includi: hook, copy completo, hashtag, CTA, orario migliore di pubblicazione."""
+
+    # Build conversation history
+    history_text = ""
+    for msg in history[-10:]:
+        role = "Utente" if msg.get("role") == "user" else "Assistente"
+        history_text += f"\n{role}: {msg.get('content', '')}"
+
+    full_prompt = f"""Contesto canvas/progetto attuale:
+{payload}
+
+Conversazione precedente:{history_text}
+
+Utente: {message}"""
+
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"builder-{uuid.uuid4().hex[:8]}",
+            system_message=system_msg
+        ).with_model("anthropic", "claude-opus-4-6")
+
+        response = await chat.send_message(UserMessage(text=full_prompt))
+
+        async def stream():
+            # Stream response in chunks for smooth UX
+            chunk_size = 20
+            for i in range(0, len(response), chunk_size):
+                yield response[i:i+chunk_size]
+
+        return StreamingResponse(stream(), media_type="text/plain")
+    except Exception as e:
+        logger.error(f"Builder Claude error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/ai/brand-id")
+async def ai_brand_id(request: Request):
+    """Claude-powered Brand ID generation"""
+    body = json_mod.loads(await request.body())
+    answers = body.get("answers", {})
+    extracted_colors = body.get("extractedColors", None)
+
+    answers_text = "\n".join([f"- {k}: {v}" for k, v in answers.items()])
+    colors_text = f"\nColori estratti dal logo: {json_mod.dumps(extracted_colors)}" if extracted_colors else ""
+
+    prompt = f"""Genera una Brand Identity completa basata su queste risposte del questionario:
+
+{answers_text}{colors_text}
+
+Rispondi ESCLUSIVAMENTE con un JSON valido con questa struttura esatta:
+{{
+  "brandData": {{
+    "name": "Nome del brand",
+    "tagline": "Tagline del brand",
+    "personality": ["tratto1", "tratto2", "tratto3", "tratto4", "tratto5"],
+    "voice": {{
+      "tone": "Descrizione del tono di voce",
+      "style": "Stile comunicativo",
+      "dos": ["cosa fare 1", "cosa fare 2", "cosa fare 3"],
+      "donts": ["cosa non fare 1", "cosa non fare 2", "cosa non fare 3"]
+    }},
+    "typography": {{
+      "font_family": "Nome font Google Fonts (scegli il font PIU ADATTO alla personalità del brand, NON usare sempre lo stesso)",
+      "font_url": "URL Google Fonts CSS",
+      "style_notes": "Note sullo stile tipografico"
+    }},
+    "colors": {{
+      "primary": "#hex",
+      "secondary": "#hex",
+      "accent": "#hex",
+      "background": "#hex",
+      "text": "#hex",
+      "palette_name": "Nome della palette",
+      "palette_description": "Descrizione della palette e perché è adatta"
+    }},
+    "positioning": {{
+      "target_audience": "Descrizione del target",
+      "unique_value": "Proposta di valore unica",
+      "market_position": "Posizionamento nel mercato",
+      "competitors_diff": "Come si differenzia dai competitor"
+    }},
+    "content_strategy": {{
+      "themes": ["tema1", "tema2", "tema3"],
+      "formats": ["formato1", "formato2", "formato3"],
+      "posting_frequency": "Frequenza consigliata",
+      "best_platforms": ["piattaforma1", "piattaforma2"]
+    }}
+  }}
+}}
+
+IMPORTANTE: Scegli un font UNICO e SPECIFICO per questo brand basato sulla sua personalità. Font diversi per brand diversi."""
+
+    result = await ask_claude_json(prompt, session_id="brand-id")
+    if not result or "brandData" not in result:
+        raise HTTPException(status_code=500, detail="Errore nella generazione della Brand ID")
+    return result
+
+
+@api_router.post("/ai/ped-inspiration")
+async def ai_ped_inspiration(request: Request):
+    """Claude-powered PED inspiration generation"""
+    body = json_mod.loads(await request.body())
+    posts = body.get("posts", [])
+    dashboard = body.get("dashboardSnapshot", {})
+    niche = body.get("niche", "")
+    account_name = body.get("accountName", "")
+
+    recent_posts = ""
+    for p in posts[:10]:
+        recent_posts += f"- {p.get('caption', '')[:100]} (likes: {p.get('likes', 0)}, comments: {p.get('comments', 0)})\n"
+
+    prompt = f"""Analizza il profilo social di "{account_name}" nel settore "{niche}" e genera ispirazione per il piano editoriale.
+
+Post recenti:
+{recent_posts}
+
+Rispondi ESCLUSIVAMENTE con JSON valido con questa struttura:
+{{
+  "postIdeas": [
+    {{
+      "number": 1,
+      "title": "Titolo idea",
+      "hook": "Hook accattivante per catturare attenzione nei primi 3 secondi",
+      "description": "Descrizione dettagliata del contenuto",
+      "format": "reel/carousel/post/story",
+      "hashtags": ["hashtag1", "hashtag2", "hashtag3"],
+      "best_time": "Orario migliore di pubblicazione",
+      "expected_engagement": "alto/medio/basso"
+    }}
+  ],
+  "popularAudios": [
+    {{
+      "title": "Nome audio trending",
+      "artist": "Artista",
+      "genre": "Genere",
+      "why": "Perché è adatto al brand",
+      "color": "#hex"
+    }}
+  ],
+  "suggestedAccounts": [
+    {{
+      "username": "nome_account",
+      "display_name": "Nome Display",
+      "niche": "nicchia",
+      "why_follow": "Perché seguirlo per ispirazione",
+      "platform": "instagram"
+    }}
+  ]
+}}
+
+Genera 5 idee di post creative e originali, 5 audio trending, e 4 account da seguire per ispirazione."""
+
+    result = await ask_claude_json(prompt, session_id="ped-inspiration")
+    return {"data": result}
+
+
+@api_router.post("/ai/ped-suggest")
+async def ai_ped_suggest(request: Request):
+    """Claude-powered PED caption suggestion"""
+    body = json_mod.loads(await request.body())
+    caption = body.get("existingCaption", "")
+    niche = body.get("niche", "")
+    content_type = body.get("contentType", "post")
+
+    prompt = f"""Migliora questa caption per un {content_type} nel settore "{niche}":
+
+Caption attuale: "{caption}"
+
+Rispondi con una caption migliorata che sia:
+1. Più coinvolgente con un hook forte all'inizio
+2. Con CTA chiara alla fine
+3. Con emoji appropriate (non troppe)
+4. Con 5-10 hashtag mirati
+5. Lunghezza ottimale per Instagram
+
+Rispondi SOLO con la caption migliorata, senza spiegazioni."""
+
+    result = await ask_claude(prompt, session_id="ped-suggest")
+    return {"suggestion": result}
+
+
+@api_router.post("/ai/dashboard-summary")
+async def ai_dashboard_summary(request: Request):
+    """Claude-powered strategic dashboard summary"""
+    body = json_mod.loads(await request.body())
+    metrics = body.get("metrics", {})
+    insights = body.get("insights", [])
+    account_name = body.get("accountName", "")
+
+    insights_text = "\n".join([f"- [{i.get('type')}] {i.get('title')}: {i.get('description')}" for i in insights[:8]])
+
+    prompt = f"""Sei un consulente di social media strategy di alto livello. Analizza questi dati per l'account "{account_name}" e fornisci un riepilogo strategico conciso e azionabile:
+
+Metriche:
+- Follower: {metrics.get('followers', 'N/A')}
+- Engagement Rate: {metrics.get('engagementRate', 'N/A')}
+- Post nel periodo: {metrics.get('totalPosts', 'N/A')}
+- Reach medio: {metrics.get('avgReach', 'N/A')}
+
+Insight attuali:
+{insights_text}
+
+Fornisci un riepilogo strategico in 3-5 punti chiave con azioni concrete da implementare questa settimana. Sii specifico con numeri e percentuali. Non ripetere le stesse cose degli insight, aggiungi VALORE con analisi più profonde."""
+
+    result = await ask_claude(prompt, session_id="dashboard-summary")
+    return {"summary": result}
 
 
 # ─── SUPABASE EDGE FUNCTION PROXY ───
