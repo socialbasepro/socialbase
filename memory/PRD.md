@@ -4,7 +4,7 @@
 Rebuild socialbasepro/socialbaseapp.git with improved code, performance, UX, and bug fixes.
 
 ## Architecture
-- **Frontend:** Vite + React 18 + TypeScript + shadcn/ui
+- **Frontend:** Vite + React 18 + TypeScript + shadcn/ui + TailwindCSS
 - **Backend:** FastAPI (Python) with AI, Stripe, email, competitors endpoints
 - **Database:** Supabase (PostgreSQL) + MongoDB (competitors, payment transactions)
 - **Auth:** Supabase Auth
@@ -12,66 +12,56 @@ Rebuild socialbasepro/socialbaseapp.git with improved code, performance, UX, and
 - **AI:** Claude Opus 4.6 via emergentintegrations (max_tokens=16000)
 - **Payments:** Stripe via emergentintegrations (StripeCheckout)
 
+## Design System (Session 15)
+- **Theme:** Minimal futuristic dark
+- **Background:** #10101A with diamond grid pattern
+- **Primary:** #FFDA33 (yellow/gold)
+- **Secondary:** #95E3FF (aqua/cyan)
+- **Card bg:** #1A1A2E with glassmorphism
+- **Fonts:** Outfit (headings) + IBM Plex Sans (body)
+- **Effects:** Glass-morphism, glow effects, bento grid cards, staggered animations
+- **Buttons:** Pill-shaped with glow hover effects
+
 ## What's Been Implemented
 
 ### Foundation (Sessions 1-8)
 - Repository migration, TikTok fix, UI/UX redesign, Email system, Supabase proxy
-- API centralization, Post Publishing, Auto-reload fix, Critical bug fixes
 
 ### Session 9: Deployment + Inspiration + Competitors
-- Fixed production build, Inspiration Section Redesign, Initial Competitors feature
 
 ### Session 12: Claude Opus 4.6 - Full AI Migration
-- Builder chat, BrandID, PED Inspiration, PED Suggest, Dashboard Summary, Competitors analysis
-- All powered by Claude Opus 4.6
-- Instagram removed from Competitors (TikTok only)
 
 ### Session 13: Stripe + Competitors Video Preview
-- Stripe payment endpoints with 60% margin pricing
-- TikTok video embeds in top 3 competitors ranking
 
-### Session 14: Bug Fixes - All 10 User-Reported Issues (March 2026)
+### Session 14: Bug Fixes - All 10 User-Reported Issues
 
-**1. Builder AI Length** - max_tokens=16000 on all Claude calls (ask_claude + builder-chat)
-**2. Email Workflow** - Template fixed for 'task' role assignments (shows "Nuova task assegnata!" vs generic invite)
-**3. Assistenza Chat** - Tawk.to pre-loaded for instant opening
-**4. Brand ID Logo/Font** - Complete prompt rewrite to match BrandData TypeScript type; 8 font categories with keyword detection (luxury, tech, creative, corporate, modern, fun, bold, elegant)
-**5. Media Upload + Drive** - PENDING (P1)
-**6. PED Gateway Error** - Timeout increased to 120s
-**7. Account Linking** - Opens in new tab (window.open _blank)
-**8. Data Persistence** - localStorage persistence for BrandID drafts
-**9. Stripe** - 5 backend endpoints, 60% margin pricing, Credits.tsx rewritten
-**10. Dashboard Insights** - Improved Claude-powered strategic summary
-
-Testing: 19/19 backend tests passed (iteration_19)
+### Session 15: Complete UI/UX Redesign (March 2026)
+- **Tailwind config:** New color palette (yellow primary, aqua secondary, dark backgrounds), custom fonts, glass effects, animations
+- **Global CSS:** Dark theme variables, glass-card/bento-card classes, button styles, chart tooltips, scrollbar styling
+- **Landing page:** Complete rewrite - hero with gradient text, stat cards, bento feature grid, social proof, glass CTA card, footer
+- **Auth page:** Dark theme with yellow glow, pill buttons
+- **Sidebar:** Dark gradient, yellow active indicators, credit progress bar
+- **All components:** Updated Button shadows, Card borders, Badge styling via CSS variables
+- Testing: 100% pass rate (iteration 20)
 
 ## Key API Endpoints
-- `/api/supabase-fn/{function_name}` - Supabase Edge Function proxy
-- `/api/supabase-fn-stream/{function_name}` - Streaming AI proxy
+- `/api/ai/*` - Claude AI endpoints (builder-chat, brand-id, ped-inspiration, ped-suggest, dashboard-summary)
+- `/api/stripe/*` - Stripe endpoints (create-checkout-session, purchase-credits, checkout-status, packages, webhook)
+- `/api/email/*` - Email endpoints
+- `/api/competitors/*` - TikTok competitor analysis
+- `/api/supabase-fn/*` - Supabase proxy
 - `/api/profile-preview` - Profile scraping
-- `/api/email/*` - Email endpoints (collaborator-invite, welcome, etc.)
-- `/api/competitors/*` - Competitor analysis (TikTok only)
-- `/api/ai/builder-chat` - Claude streaming builder chat
-- `/api/ai/brand-id` - Brand identity generation with font diversity
-- `/api/ai/ped-inspiration` - PED inspiration generation
-- `/api/ai/ped-suggest` - PED content suggestion
-- `/api/ai/dashboard-summary` - Strategic dashboard summary
-- `/api/stripe/create-checkout-session` - Stripe checkout
-- `/api/stripe/purchase-credits` - Credit pack purchase
-- `/api/stripe/checkout-status` - Payment status polling
-- `/api/stripe/packages` - Available packages & pricing
-- `/api/webhook/stripe` - Stripe webhook handler
 
 ## Pending Tasks
-- **P1: Upload media PED + Google Drive** - File uploads in PED, per-user Google Drive connection
+- **P1: Upload media PED + Google Drive** - File uploads in PED, per-user Drive connection
 - **P2: Builder-Competitors Integration** - Use competitor insights as Builder starting points
 - **Platform: Production deploy** - socialbase.pro needs re-deploy
 
 ## Key Files
-- `/app/backend/server.py` - FastAPI with all endpoints
-- `/app/backend/email_service.py` - Email templates and sending
-- `/app/frontend/src/pages/Credits.tsx` - Credits page with Stripe
-- `/app/frontend/src/pages/Competitors.tsx` - Competitors with video embeds
-- `/app/frontend/src/pages/BrandID.tsx` - Brand identity with persistence
-- `/app/frontend/src/pages/Builder.tsx` - AI builder chat
-- `/app/frontend/src/lib/supabaseProxy.ts` - Centralized API client
+- `/app/frontend/tailwind.config.ts` - Design system colors and effects
+- `/app/frontend/src/index.css` - Global CSS with dark theme
+- `/app/frontend/src/pages/Landing.tsx` - Landing page
+- `/app/frontend/src/pages/Auth.tsx` - Auth page
+- `/app/frontend/src/components/layout/AppSidebar.tsx` - Sidebar
+- `/app/frontend/src/pages/Dashboard.tsx` - Dashboard
+- `/app/backend/server.py` - FastAPI backend
