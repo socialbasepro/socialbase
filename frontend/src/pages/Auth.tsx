@@ -125,7 +125,8 @@ export default function Auth() {
       {/* Left – Form */}
       <div className="flex-1 flex flex-col justify-center items-center px-6 py-10 relative">
         {/* Background glow */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-glow-primary opacity-20 pointer-events-none" />
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[500px] opacity-15 pointer-events-none"
+          style={{ background: "radial-gradient(ellipse, rgba(255,218,51,0.12), transparent 70%)" }} />
         
         <motion.div
           initial={{ opacity: 0, x: -16 }}
@@ -155,7 +156,7 @@ export default function Auth() {
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.5, delay: 0.1 }}
-              className="w-20 h-20 rounded-full bg-card border border-border flex items-center justify-center glow-primary"
+              className="w-20 h-20 rounded-full bg-[#1a1a1a] flex items-center justify-center shadow-[0_8px_30px_rgba(0,0,0,0.5)]"
             >
               <img src={socialbaseLogo} alt="Socialbase" className="h-8" draggable={false} />
             </motion.div>
@@ -164,14 +165,14 @@ export default function Auth() {
           <h1 className="text-2xl sm:text-3xl font-heading font-bold text-center text-foreground" data-testid="auth-title">
             {isLogin ? t("auth.welcome_back") : t("auth.create_account")}
           </h1>
-          <p className="text-sm text-muted-foreground text-center mt-2 mb-8">
+          <p className="text-sm text-[#999] text-center mt-2 mb-8">
             {isLogin ? t("auth.login_subtitle") : t("auth.register_subtitle")}
           </p>
 
           {/* Language selector */}
           <div className="flex items-center justify-center gap-2 mb-8">
-            <Label className="text-xs text-muted-foreground">{t("auth.language")}:</Label>
-            <div className="flex rounded-full border border-border overflow-hidden bg-card">
+            <Label className="text-xs text-[#999]">{t("auth.language")}:</Label>
+            <div className="flex rounded-full overflow-hidden bg-[#1a1a1a] shadow-[0_4px_20px_rgba(0,0,0,0.4)]">
               {(["it", "en"] as Language[]).map((lang) => (
                 <button
                   key={lang}
@@ -179,8 +180,8 @@ export default function Auth() {
                   onClick={() => setLanguage(lang)}
                   className={`px-4 py-2 text-sm flex items-center gap-1.5 transition-all duration-200 ${
                     language === lang 
-                      ? "bg-primary text-white" 
-                      : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                      ? "bg-primary text-[#0A0A0A]" 
+                      : "text-[#999] hover:text-white hover:bg-white/5"
                   }`}
                   data-testid={`lang-${lang}`}
                 >
@@ -203,7 +204,7 @@ export default function Auth() {
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder={t("auth.full_name")}
                   required={!isLogin}
-                  className="h-12 rounded-full bg-input border-border px-5 placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+                  className="h-12 rounded-full bg-[#1a1a1a] px-5 placeholder:text-[#666] focus:ring-2 focus:ring-primary/20 transition-all"
                   data-testid="fullname-input"
                 />
               </motion.div>
@@ -214,7 +215,7 @@ export default function Auth() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email"
               required
-              className="h-12 rounded-full bg-input border-border px-5 placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+              className="h-12 rounded-full bg-[#1a1a1a] px-5 placeholder:text-[#666] focus:ring-2 focus:ring-primary/20 transition-all"
               data-testid="email-input"
             />
             <Input
@@ -224,7 +225,7 @@ export default function Auth() {
               placeholder="Password"
               required
               minLength={6}
-              className="h-12 rounded-full bg-input border-border px-5 placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+              className="h-12 rounded-full bg-[#1a1a1a] px-5 placeholder:text-[#666] focus:ring-2 focus:ring-primary/20 transition-all"
               data-testid="password-input"
             />
 
@@ -234,12 +235,12 @@ export default function Auth() {
                 animate={{ opacity: 1 }}
                 className="space-y-3 pt-2"
               >
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-card/50 border border-border">
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-white/[0.03]">
                   <Checkbox
                     id="accept-terms"
                     checked={acceptTerms}
                     onCheckedChange={(checked) => setAcceptTerms(checked === true)}
-                    className="mt-0.5 border-border data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                    className="mt-0.5 data-[state=checked]:bg-primary data-[state=checked]:text-[#0A0A0A]"
                     data-testid="terms-checkbox"
                   />
                   <label htmlFor="accept-terms" className="text-xs text-muted-foreground leading-relaxed cursor-pointer">
@@ -250,12 +251,12 @@ export default function Auth() {
                     )}
                   </label>
                 </div>
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-card/50 border border-border">
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-white/[0.03]">
                   <Checkbox
                     id="accept-privacy"
                     checked={acceptPrivacy}
                     onCheckedChange={(checked) => setAcceptPrivacy(checked === true)}
-                    className="mt-0.5 border-border data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                    className="mt-0.5 data-[state=checked]:bg-primary data-[state=checked]:text-[#0A0A0A]"
                     data-testid="privacy-checkbox"
                   />
                   <label htmlFor="accept-privacy" className="text-xs text-muted-foreground leading-relaxed cursor-pointer">
@@ -271,7 +272,7 @@ export default function Auth() {
 
             <Button
               type="submit"
-              className="w-full h-12 rounded-full text-sm font-semibold uppercase tracking-wider btn-social-primary btn-glow"
+              className="w-full h-12 rounded-full text-sm font-semibold uppercase tracking-wider"
               disabled={loading || (!isLogin && (!acceptTerms || !acceptPrivacy))}
               data-testid="submit-btn"
             >
@@ -281,16 +282,16 @@ export default function Auth() {
 
           {/* Divider */}
           <div className="flex items-center gap-4 my-6">
-            <div className="flex-1 h-px bg-border" />
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">oppure</span>
-            <div className="flex-1 h-px bg-border" />
+            <div className="flex-1 h-px bg-white/[0.05]" />
+            <span className="text-xs text-[#666] uppercase tracking-wider">oppure</span>
+            <div className="flex-1 h-px bg-white/[0.05]" />
           </div>
 
           {/* Google */}
           <Button
             type="button"
-            variant="outline"
-            className="w-full h-12 rounded-full gap-3 border-border hover:bg-white/5 hover:border-primary/30 transition-all"
+            variant="secondary"
+            className="w-full h-12 rounded-full gap-3 transition-all"
             onClick={async () => {
               const { error } = await lovable.auth.signInWithOAuth("google", {
                 redirect_uri: window.location.origin,
@@ -311,7 +312,7 @@ export default function Auth() {
           {/* Footer links */}
           <div className="mt-8 flex items-center justify-center gap-4 text-[10px] text-muted-foreground uppercase tracking-wider">
             <Link to="/privacy" className="hover:text-primary transition-colors">Privacy Policy</Link>
-            <span className="text-border">•</span>
+            <span className="text-[#333]">•</span>
             <Link to="/terms" className="hover:text-primary transition-colors">Termini e Condizioni</Link>
           </div>
 
@@ -328,12 +329,11 @@ export default function Auth() {
         </motion.div>
       </div>
 
-      {/* Right – Social decorative panel */}
-      <div className="hidden lg:flex flex-1 sticky top-0 h-screen overflow-hidden relative bg-card border-l border-border">
+      {/* Right – Decorative panel */}
+      <div className="hidden lg:flex flex-1 sticky top-0 h-screen overflow-hidden relative bg-[#1a1a1a]">
         {/* Abstract background */}
-        <div className="absolute inset-0 bg-glow-primary opacity-30" />
-        <div className="absolute top-1/4 right-1/4 w-96 h-96 rounded-full bg-primary/10 blur-[100px]" />
-        <div className="absolute bottom-1/4 left-1/4 w-64 h-64 rounded-full bg-accent/10 blur-[80px]" />
+        <div className="absolute top-1/4 right-1/4 w-96 h-96 rounded-full bg-primary/5 blur-[120px]" />
+        <div className="absolute bottom-1/4 left-1/4 w-64 h-64 rounded-full bg-white/[0.02] blur-[100px]" />
         
         {/* Content */}
         <div className="relative z-10 flex flex-col items-center justify-center w-full p-12">
@@ -343,17 +343,17 @@ export default function Auth() {
             transition={{ duration: 0.6, delay: 0.3 }}
             className="text-center"
           >
-            <div className="inline-flex items-center gap-2 bg-primary/10 text-primary rounded-full px-4 py-2 mb-6 border border-primary/20">
-              <Sparkles className="w-4 h-4" />
-              <span className="text-sm font-medium">Social Command Center</span>
+            <div className="inline-flex items-center gap-2 rounded-full px-4 py-2 mb-6" style={{ background: "rgba(255, 218, 51, 0.06)" }}>
+              <Sparkles className="w-4 h-4 text-[#FFDA33]" />
+              <span className="text-sm font-medium text-[#FFDA33]">Social Command Center</span>
             </div>
             
-            <h2 className="text-3xl sm:text-4xl font-heading font-bold text-foreground mb-4">
-              Gestisci i tuoi <span className="text-primary">social</span>
+            <h2 className="text-3xl sm:text-4xl font-heading font-bold text-white mb-4">
+              Gestisci i tuoi <span className="text-gradient-gold">social</span>
               <br />come un pro
             </h2>
             
-            <p className="text-muted-foreground max-w-sm mx-auto mb-8">
+            <p className="text-[#999] max-w-sm mx-auto mb-8">
               Analytics avanzate, pianificazione contenuti e reportistica professionale in un'unica piattaforma.
             </p>
 
@@ -372,16 +372,17 @@ export default function Auth() {
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.5 + i * 0.1 }}
-                    className="w-10 h-10 rounded-full border-2 border-background object-cover"
+                    className="w-10 h-10 rounded-full object-cover"
+                    style={{ boxShadow: "0 0 0 2px #1a1a1a" }}
                   />
                 ))}
               </div>
               <div className="text-left">
                 <div className="flex items-center gap-1">
-                  <Users className="w-4 h-4 text-primary" />
-                  <span className="text-sm font-bold text-foreground">500+</span>
+                  <Users className="w-4 h-4 text-[#FFDA33]" />
+                  <span className="text-sm font-bold text-white">500+</span>
                 </div>
-                <span className="text-xs text-muted-foreground">creator attivi</span>
+                <span className="text-xs text-[#999]">creator attivi</span>
               </div>
             </div>
           </motion.div>

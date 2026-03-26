@@ -109,7 +109,7 @@ export function TopBar({ onMenuToggle }: { onMenuToggle?: () => void }) {
   };
 
   return (
-    <div className="flex items-center justify-between gap-2 px-4 lg:px-8 py-3 border-b border-border/50 bg-background/60 backdrop-blur-xl sticky top-0 z-20">
+    <div className="flex items-center justify-between gap-2 px-4 lg:px-8 py-3 bg-background/60 backdrop-blur-xl sticky top-0 z-20" style={{boxShadow:"0 1px 0 rgba(255,255,255,0.03)"}}>
       {/* Left: hamburger + affiliate */}
       <div className="flex items-center gap-2">
         {onMenuToggle && (
@@ -166,7 +166,7 @@ export function TopBar({ onMenuToggle }: { onMenuToggle?: () => void }) {
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-[280px] p-0">
-            <div className="px-3 py-2 border-b border-border">
+            <div className="px-3 py-2" style={{boxShadow:"0 1px 0 rgba(255,255,255,0.03)"}}>
               <p className="text-xs font-medium text-muted-foreground">
                 Brand ({clients.length}/{maxBrands})
               </p>
@@ -255,7 +255,7 @@ export function TopBar({ onMenuToggle }: { onMenuToggle?: () => void }) {
                 );
               })}
             </div>
-            <div className="border-t border-border p-2">
+            <div className="p-2" style={{boxShadow:"0 -1px 0 rgba(255,255,255,0.03)"}}>
               {showNew ? (
                 <div className="space-y-1.5">
                   <input

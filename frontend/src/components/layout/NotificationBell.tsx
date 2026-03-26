@@ -124,7 +124,7 @@ export function NotificationBell() {
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[320px] p-0">
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
+        <div className="flex items-center justify-between px-4 py-2.5" style={{boxShadow:"0 1px 0 rgba(255,255,255,0.03)"}}>
           <p className="text-sm font-semibold">{t("notifications.title")}</p>
           <div className="flex items-center gap-1">
             {unreadCount > 0 && (
@@ -164,7 +164,7 @@ export function NotificationBell() {
                 key={n.id}
                 onClick={() => markRead(n.id)}
                 className={cn(
-                  "w-full text-left px-4 py-3 border-b border-border/50 hover:bg-muted/50 transition-colors cursor-pointer",
+                  "w-full text-left px-4 py-3 hover:bg-white/[0.03] transition-colors cursor-pointer",
                   !n.read && "bg-primary/5"
                 )}
               >

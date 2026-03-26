@@ -177,7 +177,7 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
       </nav>
 
       {/* Fixed bottom section with separator */}
-      <div className="mt-auto px-3 pt-3 pb-3 border-t border-sidebar-border/60 space-y-1">
+      <div className="mt-auto px-3 pt-3 pb-3 space-y-1" style={{boxShadow:"0 -1px 0 rgba(255,255,255,0.03)"}}>
         {/* Assistenza button */}
         <button
           onClick={() => {
@@ -217,7 +217,7 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
               <span className="text-xs text-sidebar-foreground">{t("nav.available_credits")}</span>
               <span className="text-sm font-bold text-primary">{credits ?? 0}</span>
             </div>
-            <div className="w-full h-1.5 rounded-full bg-sidebar-border overflow-hidden">
+            <div className="w-full h-1.5 rounded-full bg-white/[0.05] overflow-hidden">
               <div className="h-full rounded-full bg-primary" style={{ width: `${maxCredits > 0 ? Math.min(100, Math.round(((credits ?? 0) / maxCredits) * 100)) : 0}%` }} />
             </div>
             <NavLink
@@ -261,7 +261,8 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
       <motion.aside
         animate={{ width: collapsed ? 72 : 260 }}
         transition={{ duration: 0.2, ease: "easeInOut" }}
-        className="sidebar-gradient hidden lg:flex flex-col h-screen sticky top-0 z-30 border-r border-sidebar-border/50 overflow-hidden"
+        className="sidebar-gradient hidden lg:flex flex-col h-screen sticky top-0 z-30 overflow-hidden"
+        style={{boxShadow: "1px 0 0 rgba(255,255,255,0.03)"}}
       >
         {sidebarContent(false)}
       </motion.aside>
