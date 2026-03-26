@@ -69,7 +69,7 @@ async def ask_claude(prompt: str, session_id: str = "default", system_message: s
             api_key=EMERGENT_LLM_KEY,
             session_id=f"claude-{session_id}-{uuid.uuid4().hex[:8]}",
             system_message=system_message
-        ).with_model("anthropic", "claude-opus-4-6")
+        ).with_model("anthropic", "claude-opus-4-6").with_params(max_tokens=16000)
         response = await chat.send_message(UserMessage(text=prompt))
         return response
     except Exception as e:
@@ -1064,7 +1064,7 @@ Utente: {message}"""
             api_key=EMERGENT_LLM_KEY,
             session_id=f"builder-{uuid.uuid4().hex[:8]}",
             system_message=system_msg
-        ).with_model("anthropic", "claude-opus-4-6")
+        ).with_model("anthropic", "claude-opus-4-6").with_params(max_tokens=16000)
 
         response = await chat.send_message(UserMessage(text=full_prompt))
 
@@ -1082,10 +1082,42 @@ Utente: {message}"""
 
 @api_router.post("/ai/brand-id")
 async def ai_brand_id(request: Request):
-    """Claude-powered Brand ID generation"""
+    """Claude-powered Brand ID generation with font diversity"""
     body = json_mod.loads(await request.body())
     answers = body.get("answers", {})
     extracted_colors = body.get("extractedColors", None)
+
+    # ─── Font diversity: curated list by category ───
+    import random
+    FONT_CATEGORIES = {
+        "luxury": ["Playfair Display", "Cormorant Garamond", "Libre Baskerville"],
+        "tech": ["Space Grotesk", "DM Sans", "IBM Plex Sans"],
+        "creative": ["Sora", "Outfit", "Plus Jakarta Sans"],
+        "corporate": ["Source Sans 3", "Nunito Sans", "Work Sans"],
+        "modern": ["Satoshi", "General Sans", "Urbanist"],
+        "fun": ["Fredoka", "Quicksand", "Comfortaa"],
+        "bold": ["Oswald", "Bebas Neue", "Anton"],
+        "elegant": ["Lora", "Crimson Text", "EB Garamond"],
+    }
+    # Detect category from answers
+    all_text = " ".join(answers.values()).lower()
+    category = "modern"  # default
+    category_keywords = {
+        "luxury": ["lusso", "luxury", "premium", "esclusiv", "alta gamma", "eleganz"],
+        "tech": ["tech", "software", "saas", "digital", "innova", "startup", "ai", "app"],
+        "creative": ["creativ", "design", "art", "fotograf", "video", "content"],
+        "corporate": ["corporate", "azien", "b2b", "consulen", "profession", "serviz"],
+        "fun": ["divertent", "fun", "gioc", "bambin", "pet", "food", "sport"],
+        "bold": ["fitness", "palestra", "gym", "strong", "power", "energy", "audac"],
+        "elegant": ["moda", "fashion", "bellezz", "beauty", "cosmetic", "gioiell", "vino", "wine"],
+    }
+    for cat, keywords in category_keywords.items():
+        if any(kw in all_text for kw in keywords):
+            category = cat
+            break
+    
+    selected_font = random.choice(FONT_CATEGORIES.get(category, FONT_CATEGORIES["modern"]))
+    font_url = f"https://fonts.googleapis.com/css2?family={selected_font.replace(' ', '+')}:wght@400;500;600;700&display=swap"
 
     answers_text = "\n".join([f"- {k}: {v}" for k, v in answers.items()])
     colors_text = f"\nColori estratti dal logo: {json_mod.dumps(extracted_colors)}" if extracted_colors else ""
@@ -1094,52 +1126,60 @@ async def ai_brand_id(request: Request):
 
 {answers_text}{colors_text}
 
-Rispondi ESCLUSIVAMENTE con un JSON valido con questa struttura esatta:
+Rispondi ESCLUSIVAMENTE con un JSON valido con questa struttura ESATTA (rispetta tutti i campi):
 {{
   "brandData": {{
-    "name": "Nome del brand",
-    "tagline": "Tagline del brand",
-    "personality": ["tratto1", "tratto2", "tratto3", "tratto4", "tratto5"],
-    "voice": {{
-      "tone": "Descrizione del tono di voce",
-      "style": "Stile comunicativo",
-      "dos": ["cosa fare 1", "cosa fare 2", "cosa fare 3"],
-      "donts": ["cosa non fare 1", "cosa non fare 2", "cosa non fare 3"]
+    "brand_name": "Nome del brand",
+    "mission": "Mission del brand in una frase",
+    "vision": "Vision del brand in una frase",
+    "tagline": "Tagline accattivante",
+    "values": [
+      {{"name": "Valore1", "description": "Descrizione del valore"}},
+      {{"name": "Valore2", "description": "Descrizione del valore"}},
+      {{"name": "Valore3", "description": "Descrizione del valore"}}
+    ],
+    "brand_voice": "Descrizione della voce del brand",
+    "tone_of_voice": "Tono di comunicazione (es: professionale, amichevole, autorevole)",
+    "target_audience": "Descrizione dettagliata del target audience",
+    "positioning": "Posizionamento nel mercato",
+    "value_proposition": "Proposta di valore unica",
+    "content_pillars": ["pillar1", "pillar2", "pillar3", "pillar4"],
+    "brand_colors": {{
+      "primary": {{"hex": "#...", "name": "Nome colore", "usage": "Uso principale"}},
+      "secondary": {{"hex": "#...", "name": "Nome colore", "usage": "Uso secondario"}},
+      "accent": {{"hex": "#...", "name": "Nome colore", "usage": "Accenti e CTA"}},
+      "neutral": {{"hex": "#...", "name": "Nome colore", "usage": "Sfondi e testi"}}
     }},
     "typography": {{
-      "font_family": "Nome font Google Fonts (scegli il font PIU ADATTO alla personalità del brand, NON usare sempre lo stesso)",
-      "font_url": "URL Google Fonts CSS",
-      "style_notes": "Note sullo stile tipografico"
+      "font_family": "{selected_font}",
+      "font_url": "{font_url}",
+      "heading_style": "Bold, dimensioni grandi per impatto",
+      "subheading_style": "Medium weight per sottotitoli",
+      "body_style": "Regular per il testo del corpo",
+      "button_style": "Semibold, uppercase per i pulsanti"
     }},
-    "colors": {{
-      "primary": "#hex",
-      "secondary": "#hex",
-      "accent": "#hex",
-      "background": "#hex",
-      "text": "#hex",
-      "palette_name": "Nome della palette",
-      "palette_description": "Descrizione della palette e perché è adatta"
+    "brand_statements": {{
+      "who_we_are": "Chi siamo - descrizione aziendale",
+      "what_we_do": "Cosa facciamo - descrizione attività",
+      "what_we_offer": "Cosa offriamo - descrizione offerta"
     }},
-    "positioning": {{
-      "target_audience": "Descrizione del target",
-      "unique_value": "Proposta di valore unica",
-      "market_position": "Posizionamento nel mercato",
-      "competitors_diff": "Come si differenzia dai competitor"
-    }},
-    "content_strategy": {{
-      "themes": ["tema1", "tema2", "tema3"],
-      "formats": ["formato1", "formato2", "formato3"],
-      "posting_frequency": "Frequenza consigliata",
-      "best_platforms": ["piattaforma1", "piattaforma2"]
-    }}
+    "summary": "Riepilogo strategico completo della brand identity in 2-3 frasi"
   }}
 }}
 
-IMPORTANTE: Scegli un font UNICO e SPECIFICO per questo brand basato sulla sua personalità. Font diversi per brand diversi."""
+USA ESATTAMENTE il font "{selected_font}" nel campo typography.font_family.
+{f'Se ci sono colori estratti dal logo, usali come base per la palette.' if extracted_colors else 'Scegli colori che riflettono la personalità del brand.'}
+Rispondi SOLO con il JSON, niente altro."""
 
     result = await ask_claude_json(prompt, session_id="brand-id")
     if not result or "brandData" not in result:
         raise HTTPException(status_code=500, detail="Errore nella generazione della Brand ID")
+    
+    # Ensure font is correct in response
+    if "typography" in result.get("brandData", {}):
+        result["brandData"]["typography"]["font_family"] = selected_font
+        result["brandData"]["typography"]["font_url"] = font_url
+    
     return result
 
 

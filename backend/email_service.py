@@ -281,21 +281,43 @@ def get_notification_email(title: str, message: str, action_url: Optional[str] =
 # ─── COLLABORATOR EMAIL TEMPLATES ───
 
 def get_collaborator_invite_email(brand_name: str, role: str, inviter_name: Optional[str], app_url: str) -> str:
-    role_label = "modificare i contenuti" if role == "editor" else "visualizzare i contenuti"
-    inviter_text = f"<strong>{inviter_name}</strong> ti ha invitato" if inviter_name else "Sei stato invitato"
+    if role == "editor":
+        role_label = "modificare i contenuti"
+    elif role == "task":
+        role_label = "gestire le task assegnate"
+    else:
+        role_label = "visualizzare i contenuti"
+    
+    if role == "task":
+        inviter_text = f"<strong>{inviter_name}</strong> ti ha assegnato una task" if inviter_name else "Ti è stata assegnata una task"
+        heading = "Nuova task assegnata!"
+        description = f"{inviter_text} sul brand <strong style=\"color: #1D9BF0;\">{brand_name}</strong>."
+        role_box = f'''
+            <p style="margin: 0; font-size: 14px; color: #71767B;">
+                Tipo: <strong style="color: #E7E9EA;">Task assegnata</strong>
+            </p>
+        '''
+    else:
+        inviter_text = f"<strong>{inviter_name}</strong> ti ha invitato" if inviter_name else "Sei stato invitato"
+        heading = "Sei stato invitato!"
+        description = f"{inviter_text} a collaborare sul brand <strong style=\"color: #1D9BF0;\">{brand_name}</strong>."
+        role_box = f'''
+            <p style="margin: 0; font-size: 14px; color: #71767B;">
+                Ruolo assegnato: <strong style="color: #E7E9EA;">Può {role_label}</strong>
+            </p>
+        '''
+    
     button = get_button_html("Accedi a Socialbase", f"{app_url}/auth")
     
     content = f'''
         <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #F7F9F9;">
-            Sei stato invitato! 🎉
+            {heading}
         </h2>
         <p style="margin: 0 0 8px; font-size: 15px; color: #E7E9EA; line-height: 1.6;">
-            {inviter_text} a collaborare sul brand <strong style="color: #1D9BF0;">{brand_name}</strong>.
+            {description}
         </p>
         <div style="margin: 16px 0; padding: 12px 16px; background-color: #202327; border-radius: 8px;">
-            <p style="margin: 0; font-size: 14px; color: #71767B;">
-                Ruolo assegnato: <strong style="color: #E7E9EA;">Può {role_label}</strong>
-            </p>
+            {role_box}
         </div>
         {button}
         <p style="margin: 24px 0 0; font-size: 13px; color: #71767B;">

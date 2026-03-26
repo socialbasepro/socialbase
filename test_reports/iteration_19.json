@@ -1,0 +1,115 @@
+{
+  "summary": "Backend testing iteration 19 completed. Tested NEW fixes: Brand-ID structure, font diversity, max_tokens=16000, email task role handling. All core functionality working correctly.",
+
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/ai/builder-chat", "issue": "Claude API intermittent timeouts/502 errors due to external service issues, not code bug"}
+    ]
+  },
+
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+
+  "passed_tests": [
+    "GET /api/stripe/packages - pack_5000 price is €109.99 (60% margin correct)",
+    "POST /api/stripe/create-checkout-session - creates checkout for pack_id='pack_100'",
+    "POST /api/stripe/create-checkout-session - creates checkout for tier_key='pro'",
+    "POST /api/stripe/create-checkout-session - rejects invalid pack_id with 400 'Pacchetto non valido'",
+    "POST /api/stripe/purchase-credits - shortcut works for pack_500",
+    "POST /api/ai/brand-id - returns correct BrandData structure (23/23 fields verified)",
+    "POST /api/ai/brand-id - brand_colors has primary/secondary/accent/neutral with hex/name/usage",
+    "POST /api/ai/brand-id - typography has font_family/font_url/heading_style/subheading_style/body_style/button_style",
+    "POST /api/ai/brand-id - values is array of objects with name/description",
+    "POST /api/ai/brand-id - content_pillars is array of strings",
+    "POST /api/ai/brand-id - brand_statements has who_we_are/what_we_do/what_we_offer",
+    "POST /api/ai/brand-id - tech keywords select tech fonts (DM Sans from Space Grotesk/DM Sans/IBM Plex Sans)",
+    "POST /api/ai/brand-id - fashion keywords select elegant fonts (EB Garamond from Lora/Crimson Text/EB Garamond)",
+    "POST /api/ai/brand-id - font_url matches font_family (Google Fonts URL)",
+    "POST /api/email/collaborator-invite - role='task' sends email successfully",
+    "POST /api/email/collaborator-invite - role='editor' sends email successfully",
+    "POST /api/email/collaborator-invite - role='viewer' sends email successfully",
+    "Code review: ask_claude has max_tokens=16000 (line 72)",
+    "Code review: builder-chat has max_tokens=16000 (line 1067)"
+  ],
+
+  "test_report_links": [
+    "/app/backend/tests/test_new_fixes_iteration19.py"
+  ],
+
+  "action_items": [],
+
+  "critical_code_review_comments": [
+    "✅ server.py line 72: ask_claude uses .with_params(max_tokens=16000)",
+    "✅ server.py line 1067: builder-chat uses .with_params(max_tokens=16000)",
+    "✅ server.py lines 1090-1120: Font diversity with 8 categories correctly implemented",
+    "✅ server.py lines 1125-1172: Brand-ID prompt generates correct BrandData structure",
+    "✅ email_service.py lines 283-327: Collaborator invite handles task/editor/viewer roles correctly",
+    "✅ email_service.py line 291-298: Task role shows 'Nuova task assegnata!' heading vs generic invite",
+    "✅ server.py line 56: pack_5000 price is 109.99 (60% margin)"
+  ],
+
+  "updated_files": [
+    "/app/backend/tests/test_new_fixes_iteration19.py"
+  ],
+
+  "success_rate": {
+    "backend": "100% (19/19 tests passed)",
+    "frontend": "Not tested (backend only requested)"
+  },
+
+  "test_credentials": "No auth required for tested endpoints",
+
+  "seed_data_creation": "No persistent seed data created",
+
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+
+  "context_for_next_testing_agent": "Iteration 19 verified all NEW fixes from user's 10 issues: 1) Brand-ID returns correct BrandData TypeScript structure with all required fields, 2) Font diversity works with 8 categories based on industry keywords, 3) max_tokens=16000 is set on both ask_claude and builder-chat, 4) Email collaborator-invite handles task role differently from editor/viewer. Stripe endpoints continue to work correctly with 60% margin pricing. Claude API may have intermittent timeouts due to external service issues.",
+
+  "mocked_api_note": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": []
+  },
+
+  "verified_structure": {
+    "brandData": {
+      "brand_name": "string",
+      "brand_colors": {
+        "primary": {"hex": "#...", "name": "string", "usage": "string"},
+        "secondary": {"hex": "#...", "name": "string", "usage": "string"},
+        "accent": {"hex": "#...", "name": "string", "usage": "string"},
+        "neutral": {"hex": "#...", "name": "string", "usage": "string"}
+      },
+      "typography": {
+        "font_family": "string (from 8 categories)",
+        "font_url": "https://fonts.googleapis.com/...",
+        "heading_style": "string",
+        "subheading_style": "string",
+        "body_style": "string",
+        "button_style": "string"
+      },
+      "brand_statements": {
+        "who_we_are": "string",
+        "what_we_do": "string",
+        "what_we_offer": "string"
+      },
+      "values": [{"name": "string", "description": "string"}],
+      "content_pillars": ["string"]
+    }
+  },
+
+  "font_diversity_categories": {
+    "luxury": ["Playfair Display", "Cormorant Garamond", "Libre Baskerville"],
+    "tech": ["Space Grotesk", "DM Sans", "IBM Plex Sans"],
+    "creative": ["Sora", "Outfit", "Plus Jakarta Sans"],
+    "corporate": ["Source Sans 3", "Nunito Sans", "Work Sans"],
+    "modern": ["Satoshi", "General Sans", "Urbanist"],
+    "fun": ["Fredoka", "Quicksand", "Comfortaa"],
+    "bold": ["Oswald", "Bebas Neue", "Anton"],
+    "elegant": ["Lora", "Crimson Text", "EB Garamond"]
+  }
+}
