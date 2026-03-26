@@ -1,116 +1,120 @@
 {
-  "identity": {
-    "name": "SocialBase",
-    "persona": "The Social Command Center",
-    "description": "A minimalist, high-performance social media management OS for professionals. Inspired by Twitter/X dark mode but elevated with pro-grade data density and glassmorphism.",
-    "emotional_tone": "Professional, Fast, Connected, Minimalist, Dark",
-    "target_audience": "Social Media Managers, Agencies, Content Creators"
+  "theme": "dark",
+  "archetype": "Archetype 5 (Jewel & Luxury) mixed with subtle Archetype 7 (Electric & Neon) accents",
+  "global_design_philosophy": "Estremamente minimal e futuristico (Extremely minimal and futuristic). High-contrast dark mode with sophisticated glassmorphism and bento grids. Advanced UI/UX feel, using generous whitespace, subtle diamond grid textures, and sharp geometry with elegant lighting. Use purely dark backgrounds with vibrant yet controlled accents (yellow and light blue/purple).",
+  "colors": {
+    "background": {
+      "base": "#10101A",
+      "surface": "#1E1E2F",
+      "bento_card": "#2C2C2C",
+      "overlay": "rgba(16, 16, 26, 0.7)"
+    },
+    "text": {
+      "primary": "#FFFFFF",
+      "secondary": "#A1A1AA",
+      "accent": "#FFDA33"
+    },
+    "brand": {
+      "primary": "#FFDA33",
+      "secondary": "#95E3FF",
+      "tertiary": "#373B57",
+      "gradient_glass": "linear-gradient(135deg, rgba(55,59,87,0.4) 0%, rgba(30,30,47,0.4) 100%)",
+      "chart_bars": "#2E2E4B",
+      "chart_lines": "#95E3FF"
+    },
+    "border": {
+      "subtle": "rgba(255, 255, 255, 0.08)",
+      "focus": "#95E3FF"
+    }
   },
   "typography": {
-    "font_family_heading": "Satoshi, sans-serif",
-    "font_family_body": "Inter, sans-serif",
-    "font_url": "https://api.fontshare.com/v2/css?f[]=satoshi@900,700,500,400&display=swap",
+    "font_family": {
+      "heading": "'Outfit', sans-serif",
+      "body": "'IBM Plex Sans', sans-serif",
+      "mono": "'JetBrains Mono', monospace"
+    },
     "scale": {
-      "h1": "text-4xl md:text-5xl font-black tracking-tight",
-      "h2": "text-3xl md:text-4xl font-bold tracking-tight",
-      "h3": "text-2xl font-bold tracking-tight",
-      "body_lg": "text-lg leading-relaxed",
-      "body_base": "text-base leading-relaxed text-muted-foreground"
+      "h1": "text-5xl md:text-6xl tracking-tighter font-light",
+      "h2": "text-3xl md:text-4xl tracking-tight font-normal",
+      "h3": "text-xl md:text-2xl tracking-tight font-medium",
+      "h4": "text-lg md:text-xl font-medium",
+      "body": "text-base leading-relaxed",
+      "small": "text-sm text-secondary",
+      "overline": "text-xs uppercase tracking-[0.2em] font-medium text-accent"
     }
   },
-  "colors": {
-    "palette": {
-      "background": "#000000",
-      "foreground": "#F7F9F9",
-      "card": "#16181C",
-      "card_foreground": "#F7F9F9",
-      "primary": "#1D9BF0",
-      "primary_foreground": "#FFFFFF",
-      "secondary": "#EFF3F4",
-      "secondary_foreground": "#0F1419",
-      "muted": "#2F3336",
-      "muted_foreground": "#71767B",
-      "accent": "#7856FF",
-      "accent_foreground": "#FFFFFF",
-      "border": "#2F3336",
-      "input": "#202327",
-      "ring": "#1D9BF0"
-    },
-    "gradients": {
-      "primary_glow": "radial-gradient(circle at center, rgba(29, 155, 240, 0.15), transparent 70%)",
-      "hero_fade": "linear-gradient(to bottom, transparent, #000000)"
-    }
+  "spacing_and_layout": {
+    "philosophy": "Generous Spacing, Optical Alignment, Minimalist.",
+    "landing_page_grid": "MODE A: TETRIS GRID. Asymmetrical blocks, wide gaps (gap-8 to gap-12). Huge paddings (py-32).",
+    "dashboard_grid": "MODE B: CONTROL ROOM GRID. Dense bento layouts, grid-cols-1 md:grid-cols-3 lg:grid-cols-4. Gaps gap-4 or gap-6. Heights must match (h-full).",
+    "container_padding": "Cards and containers with borders must use p-6 or p-8."
+  },
+  "surface_strategies": {
+    "landing_page_hero": "Glassmorphism: Crystal variant. bg-white/5 or bg-[#373B57]/20 with backdrop-blur-2xl, 1px border-white/10 inner stroke, shadow-[0_8px_32px_rgba(0,0,0,0.4)].",
+    "dashboard_bento_cards": "Grid Borders/Neumorphism Hybrid: Flat background (#2C2C2C or #1E1E2F), 1px border-white/5, rounded-2xl. Hover effect: slight lift (-translate-y-1) and border glow (border-white/20).",
+    "headers": "Sticky Glassmorphism: backdrop-blur-xl bg-[#10101A]/60, border-b border-white/5."
   },
   "components": {
-    "button": {
-      "default": "rounded-full font-bold transition-all active:scale-95",
-      "primary": "bg-primary text-white hover:bg-primary/90 shadow-[0_0_20px_rgba(29,155,240,0.3)]",
-      "secondary": "bg-white text-black hover:bg-white/90",
-      "ghost": "hover:bg-white/10 text-white"
+    "rules": "Use Shadcn components for interactive logic (buttons, inputs, dialogs) but customize them heavily using the surface strategies above. Use .jsx/.js extensions for new files as per problem statement rules.",
+    "buttons": {
+      "primary": "bg-brand-primary text-[#10101A] hover:bg-white hover:text-[#10101A] rounded-full px-6 py-3 font-medium transition-all duration-300",
+      "secondary": "bg-transparent border border-white/10 text-white hover:border-brand-primary hover:text-brand-primary rounded-full px-6 py-3 transition-all duration-300",
+      "glass": "bg-white/5 backdrop-blur-md border border-white/10 hover:bg-white/10 rounded-full text-white"
     },
-    "card": {
-      "base": "bg-card border border-border rounded-xl overflow-hidden",
-      "glass": "bg-black/60 backdrop-blur-md border border-white/10",
-      "hover_effect": "hover:bg-white/[0.03] transition-colors duration-200"
+    "cards": {
+      "bento": "rounded-[16px] border border-white/5 bg-[#1E1E1E]/80 backdrop-blur-sm p-6 flex flex-col gap-4 overflow-hidden relative",
+      "glass_sales": "rounded-[24px] border border-white/10 bg-gradient-to-br from-[#373B57]/40 to-[#1E1E2F]/40 backdrop-blur-xl p-8 shadow-2xl relative overflow-hidden"
     },
-    "input": {
-      "base": "bg-black border border-border rounded-full focus:ring-2 focus:ring-primary focus:border-transparent transition-all placeholder:text-muted-foreground"
-    },
-    "avatar": {
-      "base": "rounded-full border-2 border-background object-cover",
-      "size_lg": "h-24 w-24 md:h-32 md:w-32",
-      "size_md": "h-12 w-12",
-      "size_sm": "h-8 w-8"
-    }
+    "charts": "Use Recharts with dark purple (#2E2E4B) for bars, light blue (#95E3FF) for lines, and bright yellow (#FFDA33) for active data points. Hide axis lines, use subtle horizontal grid lines (white/5)."
   },
-  "layouts": {
-    "dashboard": "grid grid-cols-1 md:grid-cols-[275px_1fr_350px] gap-0 min-h-screen",
-    "feed": "max-w-[600px] w-full border-x border-border min-h-screen",
-    "sidebar_left": "sticky top-0 h-screen flex flex-col p-4 border-r border-border hidden md:flex",
-    "sidebar_right": "sticky top-0 h-screen p-6 hidden lg:block w-[350px]"
+  "motion_and_interaction": {
+    "hover_states": "All interactive elements must shift visually. Buttons scale slightly (scale-105). Cards lift (-translate-y-1).",
+    "page_transitions": "Fade and slight slide-up on entry. Staggered entrance for bento grid children (delay each card by 0.1s).",
+    "microinteractions": "Buttons click states (scale-95). Glow effects tracing borders on hover for premium features."
   },
-  "visual_enhancers": {
-    "glassmorphism": "backdrop-blur-xl bg-black/70 border-b border-white/5",
-    "noise_texture": "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E\")",
-    "glow_effects": "shadow-[0_0_30px_-5px_var(--primary)]"
+  "accessibility": {
+    "contrast": "Text over backgrounds must exceed 4.5:1 ratio. Provide focus rings (ring-2 ring-brand-secondary ring-offset-2 ring-offset-[#10101A]).",
+    "attributes": "Every interactive element MUST include data-testid based on role. e.g., data-testid='login-submit-button'.",
+    "motion": "Respect prefers-reduced-motion."
   },
   "media": {
-    "avatars": [
+    "images": [
       {
-        "url": "https://images.unsplash.com/photo-1737623474141-d11da45689d2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHwzfHxwb3J0cmFpdCUyMHByb2Zlc3Npb25hbCUyMGNyZWF0aXZlJTIwcHJvZmlsZXxlbnwwfHx8fDE3NzM1MzE1NjR8MA&ixlib=rb-4.1.0&q=85",
-        "alt": "Creative Director Avatar"
+        "category": "hero_background",
+        "url": "https://static.prod-images.emergentagent.com/jobs/43a092e0-eb70-4744-9e06-f7803b363491/images/6a5a32d6dcd01926c321cbc9e59aacdd8269810bd14e83fecde53741f3977702.png",
+        "description": "Deep dark #10101A background with subtle diamond grid. Use absolutely positioned with z-[-1] on landing page."
       },
       {
-        "url": "https://images.unsplash.com/photo-1737623473749-913bf7de01db?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHwyfHxwb3J0cmFpdCUyMHByb2Zlc3Npb25hbCUyMGNyZWF0aXZlJTIwcHJvZmlsZXxlbnwwfHx8fDE3NzM1MzE1NjR8MA&ixlib=rb-4.1.0&q=85",
-        "alt": "Social Manager Avatar"
+        "category": "floating_3d_element",
+        "url": "https://static.prod-images.emergentagent.com/jobs/43a092e0-eb70-4744-9e06-f7803b363491/images/5faa2a4e3f2f100dd0142d711ea86aa59e03c22d6c060bec83c29cbb2cf60414.png",
+        "description": "Dark translucent glass sphere. Use as floating decorative elements on hero or feature sections (with slow up/down translate animation)."
       },
       {
-        "url": "https://images.unsplash.com/photo-1737623473886-68a069b67840?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHw0fHxwb3J0cmFpdCUyMHByb2Zlc3Npb25hbCUyMGNyZWF0aXZlJTIwcHJvZmlsZXxlbnwwfHx8fDE3NzM1MzE1NjR8MA&ixlib=rb-4.1.0&q=85",
-        "alt": "Developer Avatar"
-      }
-    ],
-    "backgrounds": [
+        "category": "bento_texture",
+        "url": "https://static.prod-images.emergentagent.com/jobs/43a092e0-eb70-4744-9e06-f7803b363491/images/df734b73785ec29d075540da30eba560a3f660f5639ea46ed3c99a04acc65b34.png",
+        "description": "Subtle noise/texture. Use as mix-blend-overlay or background image inside bento cards."
+      },
       {
-        "url": "https://images.unsplash.com/photo-1660722130895-21f0c850dc12?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHw0fHxtb2Rlcm4lMjBjcmVhdGl2ZSUyMG9mZmljZSUyMHRlYW0lMjBtaW5pbWFsaXN0aWN8ZW58MHx8fHwxNzczNTMxNTY1fDA&ixlib=rb-4.1.0&q=85",
-        "alt": "Modern Office Setup"
+        "category": "user_avatar_1",
+        "url": "https://images.unsplash.com/photo-1706824250412-42b8ba877abb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzV8MHwxfHNlYXJjaHwyfHxwcm9mZXNzaW9uYWwlMjBwb3J0cmFpdCUyMHN0dWRpbyUyMGxpZ2h0aW5nfGVufDB8fHx8MTc3NDUyOTM1NXww&ixlib=rb-4.1.0&q=85",
+        "description": "User profile picture for sidebar/dashboard."
+      },
+      {
+        "category": "user_avatar_2",
+        "url": "https://images.unsplash.com/photo-1767439567636-792a76f6e4b7?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzV8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBwb3J0cmFpdCUyMHN0dWRpbyUyMGxpZ2h0aW5nfGVufDB8fHx8MTc3NDUyOTM1NXww&ixlib=rb-4.1.0&q=85",
+        "description": "Alternative user profile picture."
       }
     ]
   },
   "instructions_to_main_agent": [
-    "1. THEME: Enforce DARK MODE strictly. There is no light mode. Remove any light mode toggles.",
-    "2. LAYOUT: Adopt a 'Twitter-like' layout for the dashboard. Sidebar on left, feed in middle, widgets on right.",
-    "3. TYPOGRAPHY: Import 'Satoshi' font for all headings. Keep Inter for body.",
-    "4. COMPONENTS: Redesign all Shadcn components to match the 'Twitter Dark' aesthetic (pill buttons, border-radius changes, specific hover states).",
-    "5. MICRO-INTERACTIONS: Add 'framer-motion' layout transitions to the feed and hover states on all cards.",
-    "6. AVATARS: Make avatars prominent in the sidebar and profile pages.",
-    "7. GLASSMORPHISM: Use the provided glassmorphism classes for sticky headers and overlays.",
-    "8. CLEANUP: Remove any legacy gradients that don't fit the 'Minimalist' vibe."
-  ],
-  "universal_guidelines": [
-    "Do not use gradients for text.",
-    "Ensure all text has sufficient contrast (APCA standards).",
-    "Use 'data-testid' for all interactive elements.",
-    "Never use 'transition: all'. Animate specific properties.",
-    "Use 'sonner' for toasts."
+    "Rebuild the entire UI/UX to match an 'extremely minimal and futuristic' dark aesthetic.",
+    "Do NOT use Space Grotesk. Use Outfit for headings and IBM Plex Sans (or Manrope) for body.",
+    "For the Landing Page: Implement massive typography, glassmorphic cards over the generated diamond-grid background, and floating 3D elements.",
+    "For the Dashboard: Build a strict 'bento grid' layout (gap-4 to gap-6). Cards should be dark (#2C2C2C or #1E1E2F) with 1px subtle white borders. Use the bright yellow (#FFDA33) sparingly for active states or key KPIs.",
+    "All new component files must be .js or .jsx (as per specific problem statement constraint), even if there is existing TSX. Just follow the .js/.jsx rule for new implementations.",
+    "Ensure all interactive elements have a `data-testid` attribute (e.g., `data-testid='sidebar-settings-link'`).",
+    "Use Phosphor Icons or Lucide React for clean, modern iconography.",
+    "Apply 'Tracing Beam' or subtle gradient glow borders around primary pricing or AI interaction cards.",
+    "Implement fluid entry animations using Framer Motion (staggered bento card loading)."
   ]
 }
