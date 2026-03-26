@@ -6,12 +6,11 @@ import { SocialbaseLogo } from "@/components/SocialbaseLogo";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  ArrowRight, Sparkles, CheckCircle2,
-  BarChart3, Calendar, Target, Zap,
-  FileText, Share2, Eye, Layers, Users, TrendingUp,
+  ArrowRight, BarChart3, Calendar, Target,
+  FileText, Layers, Users, TrendingUp,
+  CheckCircle2, Eye, Zap,
 } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
-import type { Language } from "@/i18n/translations";
 import type { TranslationKey } from "@/i18n/translations";
 
 const featureKeys: { icon: typeof Calendar; titleKey: TranslationKey; descKey: TranslationKey }[] = [
@@ -26,27 +25,10 @@ const proofKeys: TranslationKey[] = [
   "landing.proof.4", "landing.proof.5", "landing.proof.6",
 ];
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
-  visible: (i: number) => ({
-    opacity: 1, y: 0,
-    transition: { duration: 0.5, delay: i * 0.08, ease: "easeOut" as const },
-  }),
-};
-
-const staggerContainer = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
-};
-
 export default function Landing() {
   const { user } = useAuth();
   const { language, setLanguage, t } = useLanguage();
 
-  // Load Tawk.to only on landing page
   React.useEffect(() => {
     const script = document.createElement("script");
     script.type = "text/javascript";
@@ -68,21 +50,23 @@ export default function Landing() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden">
-      {/* ─── NAVBAR (Glass Header) ─── */}
+    <div className="min-h-screen bg-background overflow-x-hidden relative">
+      {/* Background grid pattern */}
+      <div className="fixed inset-0 bg-grid pointer-events-none opacity-60" />
+
+      {/* ─── NAVBAR ─── */}
       <nav className="glass-header fixed top-0 left-0 right-0 z-50" data-testid="landing-navbar">
         <div className="max-w-6xl mx-auto flex items-center justify-between px-4 sm:px-6 h-16">
           <Link to="/" data-testid="logo-link">
             <SocialbaseLogo size="md" variant="light" />
           </Link>
           <div className="flex items-center gap-3 sm:gap-4">
-            {/* Language toggle */}
             <button
               onClick={() => setLanguage(language === "it" ? "en" : "it")}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:bg-white/5 transition-colors"
               data-testid="language-toggle"
             >
-              <span className="text-base">{language === "it" ? "🇮🇹" : "🇬🇧"}</span>
+              <span className="text-base">{language === "it" ? "\u{1F1EE}\u{1F1F9}" : "\u{1F1EC}\u{1F1E7}"}</span>
               <span className="text-xs font-medium text-muted-foreground uppercase hidden sm:inline">{language}</span>
             </button>
             {user ? (
@@ -93,9 +77,6 @@ export default function Landing() {
                     {(user.user_metadata?.full_name || user.email || "U").charAt(0).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
-                <span className="text-sm font-medium text-foreground hidden sm:inline">
-                  {user.user_metadata?.full_name || t("landing.login")}
-                </span>
               </Link>
             ) : (
               <>
@@ -119,32 +100,34 @@ export default function Landing() {
       </nav>
 
       {/* ─── HERO ─── */}
-      <section className="pt-28 pb-16 md:pt-40 md:pb-28 px-4 sm:px-6 relative" data-testid="hero-section">
-        {/* Background glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-glow-primary opacity-30 pointer-events-none" />
-        
-        <div className="max-w-4xl mx-auto text-center relative z-10">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            {/* Badge */}
+      <section className="relative pt-32 pb-20 md:pt-48 md:pb-36 px-4 sm:px-6" data-testid="hero-section">
+        {/* Ambient glow */}
+        <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[800px] h-[400px] rounded-full opacity-30 pointer-events-none"
+          style={{ background: "radial-gradient(ellipse, rgba(255,218,51,0.08), transparent 70%)" }} />
+        <div className="absolute top-40 left-1/4 w-[400px] h-[300px] rounded-full opacity-20 pointer-events-none"
+          style={{ background: "radial-gradient(ellipse, rgba(149,227,255,0.06), transparent 70%)" }} />
+
+        <div className="max-w-5xl mx-auto text-center relative z-10">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: "easeOut" }}>
+            {/* Overline badge */}
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="inline-flex items-center gap-2 bg-primary/10 text-primary rounded-full px-4 py-2 mb-8 border border-primary/20"
+              transition={{ duration: 0.5, delay: 0.2 }}
+              className="inline-flex items-center gap-2 rounded-full px-4 py-2 mb-10 border border-white/10 bg-white/5 backdrop-blur-sm"
             >
-              <Sparkles className="w-4 h-4" />
-              <span className="text-sm font-medium">{t("landing.hero_badge")}</span>
+              <span className="overline">{t("landing.hero_badge")}</span>
             </motion.div>
 
-            {/* Hero Title */}
-            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-heading leading-[1.05] tracking-tight text-foreground mb-6">
+            {/* Hero Title — massive, light weight */}
+            <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-heading font-light tracking-tighter text-foreground mb-6 leading-[0.95]">
               {t("landing.hero_title_1")}
               <br />
-              <span className="text-gradient-primary">{t("landing.hero_title_2")}</span>
+              <span className="text-gradient-primary font-medium">{t("landing.hero_title_2")}</span>
               {t("landing.hero_title_3")}
             </h1>
 
-            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
+            <p className="text-base md:text-lg text-muted-foreground max-w-xl mx-auto mb-12 leading-relaxed">
               {t("landing.hero_desc")}
             </p>
 
@@ -164,77 +147,73 @@ export default function Landing() {
             </div>
           </motion.div>
 
-          {/* Stats Row */}
+          {/* Stats — bento style mini cards */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            className="flex items-center justify-center gap-8 sm:gap-12 md:gap-16 mt-20 pt-10 border-t border-border"
+            transition={{ duration: 0.7, delay: 0.5 }}
+            className="flex items-center justify-center gap-4 sm:gap-6 mt-24"
           >
             {[
               { value: "10x", labelKey: "landing.faster" as TranslationKey, icon: Zap },
               { value: "500+", labelKey: "landing.active_creators" as TranslationKey, icon: Users },
               { value: "98%", labelKey: "landing.satisfaction" as TranslationKey, icon: TrendingUp },
             ].map((stat, i) => (
-              <motion.div 
-                key={stat.labelKey} 
-                className="text-center group"
-                initial={{ opacity: 0, y: 10 }}
+              <motion.div
+                key={stat.labelKey}
+                initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5 + i * 0.1 }}
+                transition={{ delay: 0.6 + i * 0.12 }}
+                className="bento-card px-6 py-5 sm:px-8 sm:py-6 text-center"
+                data-testid={`stat-card-${i}`}
               >
-                <div className="flex items-center justify-center gap-2 mb-1">
-                  <stat.icon className="w-4 h-4 text-primary opacity-60 group-hover:opacity-100 transition-opacity" />
-                  <p className="text-2xl sm:text-3xl md:text-4xl font-heading font-bold text-foreground">{stat.value}</p>
+                <div className="flex items-center justify-center gap-2 mb-1.5">
+                  <stat.icon className="w-4 h-4 text-primary opacity-70" />
+                  <p className="text-2xl sm:text-3xl font-heading font-semibold text-foreground">{stat.value}</p>
                 </div>
-                <p className="text-xs text-muted-foreground font-medium">{t(stat.labelKey)}</p>
+                <p className="text-xs text-muted-foreground">{t(stat.labelKey)}</p>
               </motion.div>
             ))}
           </motion.div>
         </div>
       </section>
 
-      {/* ─── FEATURES GRID ─── */}
-      <section className="py-20 md:py-32 px-4 sm:px-6 border-t border-border" data-testid="features-section">
+      {/* ─── FEATURES — Bento Grid ─── */}
+      <section className="py-24 md:py-36 px-4 sm:px-6 relative" data-testid="features-section">
         <div className="max-w-6xl mx-auto">
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }} 
-            whileInView={{ opacity: 1, y: 0 }} 
-            viewport={{ once: true }} 
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
             className="text-center mb-16"
           >
-            <span className="inline-block text-xs font-semibold text-primary tracking-widest uppercase mb-4 px-3 py-1 rounded-full bg-primary/10">
-              {t("landing.features")}
-            </span>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-heading tracking-tight text-foreground mb-5">
+            <span className="overline mb-4 inline-block">{t("landing.features")}</span>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-heading font-light tracking-tight text-foreground mb-5">
               {t("landing.features_title")}
             </h2>
-            <p className="text-muted-foreground max-w-xl mx-auto text-base md:text-lg">
+            <p className="text-muted-foreground max-w-xl mx-auto text-base">
               {t("landing.features_desc")}
             </p>
           </motion.div>
 
-          <motion.div 
-            variants={staggerContainer}
-            initial="hidden" 
-            whileInView="visible" 
-            viewport={{ once: true }} 
-            className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-          >
+          {/* Bento grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             {featureKeys.map((f, i) => (
               <motion.div
                 key={f.titleKey}
-                variants={fadeUp}
-                custom={i}
-                className="group feed-card rounded-2xl p-6 hover:bg-card transition-all duration-300 border border-transparent hover:border-border"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1, duration: 0.5 }}
+                className="group bento-card"
                 data-testid={`feature-card-${i}`}
               >
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 group-hover:scale-110 transition-all duration-300">
-                    <f.icon className="w-6 h-6 text-primary" strokeWidth={1.8} />
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-all duration-300">
+                    <f.icon className="w-5 h-5 text-primary" strokeWidth={1.5} />
                   </div>
                   <div>
-                    <h3 className="text-lg font-heading font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">
+                    <h3 className="text-lg font-heading font-medium text-foreground mb-2 group-hover:text-primary transition-colors">
                       {t(f.titleKey)}
                     </h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">{t(f.descKey)}</p>
@@ -242,91 +221,78 @@ export default function Landing() {
                 </div>
               </motion.div>
             ))}
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* ─── SOCIAL PROOF ─── */}
-      <section className="py-20 md:py-32 px-4 sm:px-6 bg-card/50" data-testid="proof-section">
+      <section className="py-24 md:py-36 px-4 sm:px-6" data-testid="proof-section">
         <div className="max-w-6xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
-            <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }}>
-              <motion.span 
-                variants={fadeUp} 
-                custom={0} 
-                className="inline-block text-xs font-semibold text-primary tracking-widest uppercase mb-4 px-3 py-1 rounded-full bg-primary/10"
-              >
-                {t("landing.why_socialbase")}
-              </motion.span>
-              <motion.h2
-                variants={fadeUp} 
-                custom={1}
-                className="text-3xl sm:text-4xl md:text-5xl font-heading tracking-tight text-foreground mb-6"
-              >
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6 }}
+            >
+              <span className="overline mb-4 inline-block">{t("landing.why_socialbase")}</span>
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-heading font-light tracking-tight text-foreground mb-6">
                 {t("landing.chosen_by")}
                 <br />
-                {t("landing.of_creators")} <span className="text-primary">{t("landing.creators")}</span>
-              </motion.h2>
-              <motion.p 
-                variants={fadeUp} 
-                custom={2} 
-                className="text-muted-foreground leading-relaxed mb-8 max-w-md text-base md:text-lg"
-              >
+                {t("landing.of_creators")} <span className="text-gradient-primary font-medium">{t("landing.creators")}</span>
+              </h2>
+              <p className="text-muted-foreground leading-relaxed mb-10 max-w-md text-base">
                 {t("landing.social_proof_desc")}
-              </motion.p>
-              <motion.div variants={fadeUp} custom={3}>
-                <Link to="/auth?tab=register" data-testid="proof-cta">
-                  <Button className="btn-social-primary px-8 h-12 text-base gap-2 btn-glow">
-                    {t("landing.start_now")} <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </Link>
-              </motion.div>
+              </p>
+              <Link to="/auth?tab=register" data-testid="proof-cta">
+                <Button className="btn-social-primary px-8 h-12 text-base gap-2 btn-glow">
+                  {t("landing.start_now")} <ArrowRight className="w-4 h-4" />
+                </Button>
+              </Link>
             </motion.div>
 
-            <motion.div 
-              variants={staggerContainer}
-              initial="hidden" 
-              whileInView="visible" 
-              viewport={{ once: true }} 
-              className="space-y-3"
-            >
+            <div className="space-y-3">
               {proofKeys.map((key, i) => (
                 <motion.div
                   key={key}
-                  variants={fadeUp}
-                  custom={i}
-                  className="flex items-center gap-4 p-4 rounded-xl bg-card border border-border hover:border-primary/30 hover:bg-card/80 transition-all duration-200 group"
+                  initial={{ opacity: 0, x: 20 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.08, duration: 0.4 }}
+                  className="flex items-center gap-4 p-4 rounded-xl border border-white/5 bg-card/50 hover:border-primary/20 transition-all duration-200 group"
                   data-testid={`proof-item-${i}`}
                 >
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 group-hover:scale-110 transition-all">
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-all">
                     <CheckCircle2 className="w-4 h-4 text-primary" />
                   </div>
                   <p className="text-sm text-foreground/80 group-hover:text-foreground transition-colors">{t(key)}</p>
                 </motion.div>
               ))}
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ─── CTA ─── */}
-      <section className="py-20 md:py-32 px-4 sm:px-6" data-testid="cta-section">
+      {/* ─── CTA GLASS CARD ─── */}
+      <section className="py-24 md:py-36 px-4 sm:px-6" data-testid="cta-section">
         <div className="max-w-4xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="relative overflow-hidden rounded-3xl bg-card border border-border p-8 sm:p-12 md:p-16 text-center"
+            transition={{ duration: 0.6 }}
+            className="glass-card p-8 sm:p-12 md:p-16 text-center"
           >
-            {/* Glow effect */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-glow-primary opacity-40 blur-[100px] pointer-events-none" />
-            
+            {/* Inner ambient glow */}
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/3 w-[500px] h-[400px] opacity-30 pointer-events-none"
+              style={{ background: "radial-gradient(ellipse, rgba(255,218,51,0.12), transparent 70%)" }} />
+
             <div className="relative z-10">
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-heading tracking-tight text-foreground mb-5">
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-heading font-light tracking-tight text-foreground mb-5">
                 {t("landing.your_brand_deserves")}{" "}
-                <span className="text-primary">{t("landing.more")}</span>
+                <span className="text-gradient-primary font-medium">{t("landing.more")}</span>
               </h2>
-              <p className="text-muted-foreground max-w-lg mx-auto mb-10 leading-relaxed text-base md:text-lg">
+              <p className="text-muted-foreground max-w-lg mx-auto mb-10 leading-relaxed text-base">
                 {t("landing.cta_desc")}
               </p>
               <Link to="/auth?tab=register" data-testid="final-cta">
@@ -340,7 +306,7 @@ export default function Landing() {
       </section>
 
       {/* ─── FOOTER ─── */}
-      <footer className="border-t border-border py-12 px-4 sm:px-6" data-testid="footer">
+      <footer className="border-t border-white/5 py-12 px-4 sm:px-6 relative z-10" data-testid="footer">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
           <SocialbaseLogo size="sm" variant="light" />
           <div className="flex items-center gap-8 flex-wrap justify-center">
@@ -358,7 +324,7 @@ export default function Landing() {
             </Link>
           </div>
           <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} Socialbase
+            &copy; {new Date().getFullYear()} Socialbase
           </p>
         </div>
       </footer>

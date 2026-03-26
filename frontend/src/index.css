@@ -1,7 +1,6 @@
-/* SocialBase - Social Friendly Dark Theme */
-/* Import Satoshi font for headings */
-@import url('https://api.fontshare.com/v2/css?f[]=satoshi@900,700,500,400&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+/* SocialBase — Minimal Futuristic Dark Theme */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -19,27 +18,26 @@
 
 @layer base {
   :root {
-    /* Twitter/X Dark Theme Colors */
-    --background: 0 0% 0%;
-    --foreground: 192 17% 97%;
+    --background: 240 33% 5%;
+    --foreground: 0 0% 100%;
 
-    --card: 214 23% 9%;
-    --card-foreground: 192 17% 97%;
+    --card: 240 33% 9%;
+    --card-foreground: 0 0% 100%;
 
-    --popover: 214 23% 9%;
-    --popover-foreground: 192 17% 97%;
+    --popover: 240 33% 9%;
+    --popover-foreground: 0 0% 100%;
 
-    --primary: 203 89% 53%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 47 100% 56%;
+    --primary-foreground: 240 33% 5%;
 
-    --secondary: 192 17% 95%;
-    --secondary-foreground: 210 24% 6%;
+    --secondary: 195 100% 79%;
+    --secondary-foreground: 240 33% 5%;
 
-    --muted: 210 14% 20%;
-    --muted-foreground: 211 10% 46%;
+    --muted: 240 24% 14%;
+    --muted-foreground: 240 5% 65%;
 
-    --accent: 265 83% 67%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 195 100% 79%;
+    --accent-foreground: 240 33% 5%;
 
     --destructive: 358 79% 54%;
     --destructive-foreground: 0 0% 100%;
@@ -47,36 +45,35 @@
     --success: 152 69% 37%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 51 100% 50%;
-    --warning-foreground: 0 0% 0%;
+    --warning: 47 100% 56%;
+    --warning-foreground: 240 33% 5%;
 
-    --pending: 211 10% 46%;
+    --pending: 240 5% 65%;
 
-    --border: 210 14% 20%;
-    --input: 210 19% 14%;
-    --ring: 203 89% 53%;
+    --border: 0 0% 100% / 0.08;
+    --input: 240 24% 14%;
+    --ring: 195 100% 79%;
 
     --radius: 1rem;
 
-    --sidebar-background: 0 0% 0%;
-    --sidebar-foreground: 192 17% 97%;
-    --sidebar-primary: 203 89% 53%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 214 23% 9%;
-    --sidebar-accent-foreground: 192 17% 97%;
-    --sidebar-border: 210 14% 20%;
-    --sidebar-ring: 203 89% 53%;
+    --sidebar-background: 240 33% 5%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 47 100% 56%;
+    --sidebar-primary-foreground: 240 33% 5%;
+    --sidebar-accent: 240 24% 14%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 0 0% 100% / 0.08;
+    --sidebar-ring: 195 100% 79%;
 
-    --font-heading: 'Satoshi', 'Inter', sans-serif;
-    --font-body: 'Inter', sans-serif;
+    --font-heading: 'Outfit', sans-serif;
+    --font-body: 'IBM Plex Sans', sans-serif;
 
-    /* Premium tokens */
-    --glow-primary: 0 0 30px rgba(29, 155, 240, 0.25);
-    --glow-primary-strong: 0 0 50px rgba(29, 155, 240, 0.4);
+    --glow-primary: 0 0 30px rgba(255, 218, 51, 0.15);
+    --glow-secondary: 0 0 30px rgba(149, 227, 255, 0.15);
     --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.4);
     --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.5);
     --shadow-elevated: 0 12px 40px rgba(0, 0, 0, 0.5);
-    --glass-bg: rgba(22, 24, 28, 0.8);
+    --glass-bg: rgba(30, 30, 47, 0.6);
     --glass-border: rgba(255, 255, 255, 0.08);
   }
 }
@@ -99,63 +96,84 @@
 
   h1, h2, h3 {
     font-family: var(--font-heading);
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.03em;
     line-height: 1.1;
   }
 
   h4, h5, h6 {
     font-family: var(--font-heading);
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: -0.02em;
   }
 
-  /* Selection color */
   ::selection {
-    background: rgba(29, 155, 240, 0.3);
+    background: rgba(255, 218, 51, 0.25);
     color: white;
   }
 }
 
 @layer components {
-  /* Social-friendly pill buttons */
+  /* Pill buttons */
   .btn-social {
-    @apply rounded-full font-semibold transition-all duration-200 active:scale-95;
+    @apply rounded-full font-medium transition-all duration-300 active:scale-95;
   }
 
   .btn-social-primary {
-    @apply btn-social bg-primary text-white hover:bg-primary/90;
-    box-shadow: 0 0 20px rgba(29, 155, 240, 0.3);
+    @apply btn-social bg-primary text-primary-foreground hover:bg-white hover:text-background;
+    box-shadow: 0 0 20px rgba(255, 218, 51, 0.2);
   }
 
   .btn-social-primary:hover {
-    box-shadow: 0 0 30px rgba(29, 155, 240, 0.5);
+    box-shadow: 0 0 30px rgba(255, 218, 51, 0.4);
   }
 
   .btn-social-secondary {
-    @apply btn-social bg-white text-black hover:bg-white/90;
+    @apply btn-social bg-transparent border border-white/10 text-white hover:border-primary hover:text-primary;
   }
 
   .btn-social-ghost {
-    @apply btn-social bg-transparent text-white hover:bg-white/10;
+    @apply btn-social bg-transparent text-white hover:bg-white/5;
   }
 
   .btn-social-outline {
-    @apply btn-social bg-transparent text-white border border-border hover:bg-white/5;
+    @apply btn-social bg-transparent text-white border border-white/10 hover:bg-white/5 hover:border-white/20;
   }
 
-  /* Feed-style card */
-  .feed-card {
-    @apply bg-card border-b border-border p-4 transition-colors duration-200;
+  /* Bento card */
+  .bento-card {
+    @apply rounded-2xl border border-white/5 p-6 transition-all duration-300;
+    background: rgba(26, 26, 46, 0.8);
+    backdrop-filter: blur(8px);
   }
 
-  .feed-card:hover {
-    @apply bg-white/[0.02];
+  .bento-card:hover {
+    @apply border-white/10;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Glass card (for hero/landing) */
+  .glass-card {
+    @apply rounded-3xl border border-white/10 p-8 relative overflow-hidden;
+    background: linear-gradient(135deg, rgba(55, 59, 87, 0.3) 0%, rgba(30, 30, 47, 0.3) 100%);
+    backdrop-filter: blur(24px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   }
 
   /* Glass header */
   .glass-header {
-    @apply backdrop-blur-xl bg-black/70 border-b border-white/5 sticky top-0 z-50;
+    @apply backdrop-blur-xl border-b border-white/5 sticky top-0 z-50;
+    background: rgba(16, 16, 26, 0.7);
+  }
+
+  /* Feed card */
+  .feed-card {
+    @apply bg-card/50 border-b border-white/5 p-4 transition-colors duration-200;
+  }
+
+  .feed-card:hover {
+    @apply bg-white/[0.02];
   }
 
   /* Avatar styles */
@@ -193,7 +211,26 @@
     @apply bg-[#FF0000]/10 text-[#FF0000] border-[#FF0000]/30;
   }
   .badge-twitter {
-    @apply bg-primary/10 text-primary border-primary/30;
+    @apply bg-[#1DA1F2]/10 text-[#1DA1F2] border-[#1DA1F2]/30;
+  }
+
+  /* Overline text */
+  .overline {
+    @apply text-xs uppercase font-medium text-primary;
+    letter-spacing: 0.2em;
+  }
+
+  /* Premium card */
+  .premium-card {
+    @apply rounded-2xl border border-white/5 bg-card;
+    box-shadow: var(--shadow-card);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .premium-card:hover {
+    @apply border-white/10;
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-1px);
   }
 }
 
@@ -210,8 +247,8 @@
     box-shadow: var(--glow-primary);
   }
 
-  .glow-primary-strong {
-    box-shadow: var(--glow-primary-strong);
+  .glow-secondary {
+    box-shadow: var(--glow-secondary);
   }
 
   /* Card hover */
@@ -224,22 +261,16 @@
     box-shadow: var(--shadow-card-hover);
   }
 
-  /* Premium card */
-  .premium-card {
-    @apply rounded-xl border border-border bg-card;
-    box-shadow: var(--shadow-card);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .premium-card:hover {
-    box-shadow: var(--shadow-card-hover);
-    border-color: rgba(29, 155, 240, 0.2);
-    transform: translateY(-1px);
-  }
-
-  /* Text gradient */
+  /* Text gradients */
   .text-gradient-primary {
-    background: linear-gradient(135deg, #1D9BF0, #7856FF);
+    background: linear-gradient(135deg, #FFDA33, #FFE880);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .text-gradient-secondary {
+    background: linear-gradient(135deg, #95E3FF, #D4F1FF);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -248,31 +279,44 @@
   /* Button glow effect */
   .btn-glow {
     position: relative;
-    box-shadow: 0 0 20px rgba(29, 155, 240, 0.3);
+    box-shadow: 0 0 20px rgba(255, 218, 51, 0.2);
   }
 
   .btn-glow:hover {
-    box-shadow: 0 0 30px rgba(29, 155, 240, 0.5);
+    box-shadow: 0 0 30px rgba(255, 218, 51, 0.4);
   }
 
-  /* Stagger animation for feed items */
+  /* Stagger animation */
   .stagger-1 { animation-delay: 0.05s; }
   .stagger-2 { animation-delay: 0.1s; }
   .stagger-3 { animation-delay: 0.15s; }
   .stagger-4 { animation-delay: 0.2s; }
   .stagger-5 { animation-delay: 0.25s; }
+
+  /* Diamond grid background */
+  .bg-grid {
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 40px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 40px);
+  }
 }
 
-/* Shimmer animation */
+/* Shimmer */
 @keyframes shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
 
 .shimmer {
-  background: linear-gradient(90deg, transparent, rgba(29, 155, 240, 0.05), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 218, 51, 0.05), transparent);
   background-size: 200% 100%;
   animation: shimmer 2s ease-in-out infinite;
+}
+
+/* Sparkle effect */
+@keyframes sparkle {
+  0%, 100% { opacity: 0; transform: scale(0.5); }
+  50% { opacity: 1; transform: scale(1); }
 }
 
 /* Subtle pulse */
@@ -287,8 +331,8 @@
 
 /* ReactFlow Controls dark styling */
 .react-flow__controls {
-  background: #16181C !important;
-  border: 1px solid #2F3336 !important;
+  background: #1E1E2F !important;
+  border: 1px solid rgba(255,255,255,0.08) !important;
   border-radius: 12px !important;
   box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important;
 }
@@ -296,13 +340,13 @@
 .react-flow__controls-button {
   background: transparent !important;
   border: none !important;
-  border-bottom: 1px solid #2F3336 !important;
-  fill: #F7F9F9 !important;
-  color: #F7F9F9 !important;
+  border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+  fill: #FFFFFF !important;
+  color: #FFFFFF !important;
 }
 
 .react-flow__controls-button:hover {
-  background: #2F3336 !important;
+  background: rgba(255,255,255,0.05) !important;
 }
 
 .react-flow__controls-button:last-child {
@@ -310,32 +354,32 @@
 }
 
 .react-flow__controls-button svg {
-  fill: #F7F9F9 !important;
+  fill: #FFFFFF !important;
 }
 
-/* Recharts custom tooltip */
+/* Recharts */
 .recharts-default-tooltip {
-  background: rgba(22, 24, 28, 0.95) !important;
+  background: rgba(30, 30, 47, 0.95) !important;
   backdrop-filter: blur(16px) !important;
-  border: 1px solid #2F3336 !important;
+  border: 1px solid rgba(255,255,255,0.08) !important;
   border-radius: 12px !important;
   padding: 12px 16px !important;
   box-shadow: 0 8px 32px rgba(0,0,0,0.4) !important;
 }
 
 .recharts-default-tooltip .recharts-tooltip-label {
-  color: #F7F9F9 !important;
+  color: #FFFFFF !important;
   font-weight: 600 !important;
   font-size: 13px !important;
 }
 
 .recharts-default-tooltip .recharts-tooltip-item {
-  color: #F7F9F9 !important;
+  color: #FFFFFF !important;
   font-size: 12px !important;
 }
 
 .recharts-default-tooltip .recharts-tooltip-item-name {
-  color: #71767B !important;
+  color: #A1A1AA !important;
 }
 
 .recharts-tooltip-cursor {
@@ -349,8 +393,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 /* Scrollbar styling */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -358,17 +402,17 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2F3336;
-  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3E4245;
+  background: rgba(255, 255, 255, 0.15);
 }
 
 /* Sidebar gradient */
 .sidebar-gradient {
-  background: linear-gradient(180deg, #000000 0%, #0A0A0A 100%);
+  background: linear-gradient(180deg, #10101A 0%, #0D0D14 100%);
 }
 
 /* Social-friendly hover states */
@@ -403,6 +447,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   transform: translateY(-50%);
   width: 3px;
   height: 60%;
-  background: #1D9BF0;
+  background: #FFDA33;
   border-radius: 0 3px 3px 0;
 }
