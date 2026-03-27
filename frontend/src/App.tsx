@@ -37,24 +37,35 @@ const queryClient = new QueryClient({
   },
 });
 
+// Check localStorage as fallback for race conditions with React state
+function hasStoredSession(): boolean {
+  try {
+    const raw = localStorage.getItem("sb-session");
+    if (!raw) return false;
+    const s = JSON.parse(raw);
+    const payload = JSON.parse(atob(s.access_token.split(".")[1]));
+    return payload.exp * 1000 > Date.now();
+  } catch { return false; }
+}
+
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth();
   if (loading) return <div className="min-h-screen flex items-center justify-center"><p className="text-muted-foreground">Caricamento...</p></div>;
-  if (!session) return <Navigate to="/auth" replace />;
+  if (!session && !hasStoredSession()) return <Navigate to="/auth" replace />;
   return <>{children}</>;
 }
 
 function AuthRoute() {
   const { session, loading } = useAuth();
   if (loading) return <div className="min-h-screen flex items-center justify-center"><p className="text-muted-foreground">Caricamento...</p></div>;
-  if (session) return <Navigate to="/dashboard" replace />;
+  if (session || hasStoredSession()) return <Navigate to="/dashboard" replace />;
   return <Auth />;
 }
 
 function LandingRoute() {
   const { session, loading } = useAuth();
   if (loading) return <div className="min-h-screen flex items-center justify-center"><p className="text-muted-foreground">Caricamento...</p></div>;
-  if (session) return <Navigate to="/dashboard" replace />;
+  if (session || hasStoredSession()) return <Navigate to="/dashboard" replace />;
   return <Landing />;
 }
 
