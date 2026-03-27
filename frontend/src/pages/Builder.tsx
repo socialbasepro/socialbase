@@ -361,7 +361,7 @@ function BuilderInner() {
       } else if (type === "textNode") {
         nodeData = { ...nodeData, text: "Nuovo testo..." };
       } else if (type === "profileNode") {
-        nodeData = { ...nodeData, username: "username", platform: "instagram" };
+        nodeData = { ...nodeData, username: "username", platform: "tiktok" };
       } else if (type === "accountNode" && extraData) {
         try {
           const acc = JSON.parse(extraData);

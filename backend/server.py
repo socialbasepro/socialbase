@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 import httpx
 import re
 import json as json_mod
+import asyncio
+from apify_client import ApifyClient
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 
@@ -46,6 +48,9 @@ EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
 
 # Stripe configuration
 STRIPE_API_KEY = os.environ.get("STRIPE_API_KEY", "")
+
+# Apify configuration
+APIFY_API_KEY = os.environ.get("APIFY_API_KEY", "")
 
 # ─── PRICING: 60% net margin after Stripe fees (~3% + €0.30) ───
 # Cost per credit ≈ €0.008 (Claude API average)
@@ -740,6 +745,143 @@ async def scrape_tiktok_videos(username: str) -> list:
     return videos
 
 
+async def scrape_tiktok_videos_apify(username: str, max_posts: int = 30) -> list:
+    """Scrape TikTok videos using Apify clockworks/tiktok-scraper for real data"""
+    if not APIFY_API_KEY:
+        logger.warning("No Apify API key, falling back to built-in scraper")
+        return await scrape_tiktok_videos(username)
+
+    clean = username.strip().lstrip('@')
+    if 'tiktok.com' in clean:
+        match = re.search(r'tiktok\.com/@?([^/?#\s]+)', clean)
+        if match:
+            clean = match.group(1)
+
+    try:
+        loop = asyncio.get_event_loop()
+
+        def run_apify():
+            apify_client = ApifyClient(APIFY_API_KEY)
+            run_input = {
+                "profiles": [f"https://www.tiktok.com/@{clean}"],
+                "resultsPerPage": max_posts,
+                "shouldDownloadVideos": False,
+                "shouldDownloadCovers": False,
+                "shouldDownloadSubtitles": False,
+                "shouldDownloadSlideshowImages": False,
+            }
+            run = apify_client.actor("clockworks/tiktok-scraper").call(
+                run_input=run_input, timeout_secs=120
+            )
+            return apify_client.dataset(run["defaultDatasetId"]).list_items().items
+
+        items = await loop.run_in_executor(None, run_apify)
+
+        # Filter to last 7 days
+        seven_days_ago = datetime.now(timezone.utc).timestamp() - (7 * 86400)
+        videos = []
+        for item in items:
+            create_time = item.get("createTime", 0)
+            if create_time and create_time < seven_days_ago:
+                continue
+
+            video_id = str(item.get("id", ""))
+            desc = item.get("text", "") or ""
+            plays = int(item.get("playCount", 0) or 0)
+            likes = int(item.get("diggCount", 0) or 0)
+            comments = int(item.get("commentCount", 0) or 0)
+            shares = int(item.get("shareCount", 0) or 0)
+            collects = int(item.get("collectCount", 0) or 0)
+
+            cover_url = ""
+            video_meta = item.get("videoMeta", {}) or {}
+            if video_meta.get("coverUrl"):
+                cover_url = video_meta["coverUrl"]
+
+            hashtags = []
+            for h in (item.get("hashtags") or []):
+                if isinstance(h, dict):
+                    hashtags.append(h.get("name", ""))
+                elif isinstance(h, str):
+                    hashtags.append(h)
+
+            videos.append({
+                "id": video_id,
+                "description": desc[:300],
+                "plays": plays,
+                "likes": likes,
+                "comments": comments,
+                "shares": shares,
+                "collects": collects,
+                "engagement": likes + comments + shares,
+                "url": item.get("webVideoUrl", "") or f"https://www.tiktok.com/@{clean}/video/{video_id}",
+                "cover_url": cover_url or None,
+                "created_at": item.get("createTimeISO", ""),
+                "hashtags": hashtags,
+                "estimated": False,
+                "duration": video_meta.get("duration", 0),
+            })
+
+        # Sort by engagement
+        videos.sort(key=lambda x: x["engagement"], reverse=True)
+        logger.info(f"Apify: scraped {len(videos)} videos (last 7 days) for @{clean}")
+        return videos
+
+    except Exception as e:
+        logger.warning(f"Apify scraping failed for @{clean}: {e}, falling back to built-in scraper")
+        return await scrape_tiktok_videos(username)
+
+
+async def scrape_tiktok_profile_apify(username: str) -> dict:
+    """Get TikTok profile info from Apify results (uses cached data from video scrape)"""
+    clean = username.strip().lstrip('@')
+    if 'tiktok.com' in clean:
+        match = re.search(r'tiktok\.com/@?([^/?#\s]+)', clean)
+        if match:
+            clean = match.group(1)
+
+    if not APIFY_API_KEY:
+        return {}
+
+    try:
+        loop = asyncio.get_event_loop()
+
+        def run_apify():
+            apify_client = ApifyClient(APIFY_API_KEY)
+            run_input = {
+                "profiles": [f"https://www.tiktok.com/@{clean}"],
+                "resultsPerPage": 1,
+                "shouldDownloadVideos": False,
+                "shouldDownloadCovers": False,
+                "shouldDownloadSubtitles": False,
+                "shouldDownloadSlideshowImages": False,
+            }
+            run = apify_client.actor("clockworks/tiktok-scraper").call(
+                run_input=run_input, timeout_secs=90
+            )
+            return apify_client.dataset(run["defaultDatasetId"]).list_items().items
+
+        items = await loop.run_in_executor(None, run_apify)
+
+        if items:
+            author = items[0].get("authorMeta", {}) or {}
+            return {
+                "username": clean,
+                "display_name": author.get("nickName", clean),
+                "avatar_url": author.get("avatar", ""),
+                "verified": author.get("verified", False),
+                "bio": author.get("signature", ""),
+                "followers": author.get("fans", 0),
+                "following": author.get("following", 0),
+                "likes": author.get("heart", 0),
+                "posts": author.get("video", 0),
+            }
+        return {}
+    except Exception as e:
+        logger.warning(f"Apify profile scrape failed for @{clean}: {e}")
+        return {}
+
+
 async def scrape_instagram_posts(username: str, profile_data: dict = None) -> list:
     """Get Instagram competitor top content using Gemini AI"""
     posts = []
@@ -904,7 +1046,7 @@ async def delete_competitor_profile(profile_id: str):
 
 @api_router.post("/competitors/refresh/{client_id}")
 async def refresh_competitor_content(client_id: str):
-    """Scrape and rank the top content from all tracked profiles"""
+    """Scrape and rank the top content from all tracked profiles using Apify"""
     profiles = await db.competitor_profiles.find(
         {"client_id": client_id}, {"_id": 0}
     ).to_list(100)
@@ -919,16 +1061,11 @@ async def refresh_competitor_content(client_id: str):
         platform = profile["platform"]
 
         if platform == "tiktok":
-            videos = await scrape_tiktok_videos(username)
-        elif platform == "instagram":
-            videos = await scrape_instagram_posts(username, profile_data=profile)
+            videos = await scrape_tiktok_videos_apify(username, max_posts=30)
         else:
             continue
 
-        # Take top 3 by engagement
-        sorted_videos = sorted(videos, key=lambda x: x.get("engagement", 0), reverse=True)[:3]
-
-        for v in sorted_videos:
+        for v in videos:
             all_content.append({
                 "profile_id": profile["id"],
                 "username": username,

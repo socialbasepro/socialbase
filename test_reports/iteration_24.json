@@ -1,0 +1,141 @@
+{
+  "summary": "Iteration 24: Tested Competitors feature overhaul with Apify TikTok scraping. All 12 backend API tests passed (100%). Frontend testing confirmed: Classifica tab default, 4-column grid, 'Implementa nel Builder' button on hover, Builder profile tool shows only TikTok/YouTube (no Instagram), PED page has no Instagram references.",
+
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Builder - Link tool", "issues": ["Placeholder text still mentions Instagram: 'Incolla un link YouTube, Instagram, TikTok o qualsiasi URL' - should remove Instagram reference"]},
+      {"screen": "Builder - Profilo tool", "issues": ["Placeholder text says 'Link al profilo Instagram o TikTok' but Instagram option is removed - text should be updated"]}
+    ]
+  },
+
+  "passed_tests": [
+    "Backend: POST /api/competitors/profiles - add TikTok profile (khaby.lame)",
+    "Backend: POST /api/competitors/profiles - duplicate returns existing",
+    "Backend: POST /api/competitors/profiles - Instagram links rejected with 400",
+    "Backend: POST /api/competitors/profiles/list/{client_id} - lists profiles",
+    "Backend: POST /api/competitors/ranking/{client_id} - returns ranking",
+    "Backend: POST /api/competitors/refresh/{client_id} - Apify scraping works (55s)",
+    "Backend: POST /api/competitors/ranking/{client_id} - ranking after refresh",
+    "Backend: POST /api/competitors/explain - AI analysis works",
+    "Backend: POST /api/competitors/profiles - add second profile (charlidamelio)",
+    "Backend: POST /api/competitors/profiles/delete/{profile_id} - deletes profile",
+    "Backend: Invalid link rejected (400/422)",
+    "Backend: Refresh with no profiles returns 404",
+    "UI: Login with owner credentials works",
+    "UI: Competitors page loads with Classifica tab as default (active)",
+    "UI: TikTok profile link input present",
+    "UI: Connetti button present",
+    "UI: 4-column grid layout (grid-cols-2 sm:grid-cols-3 lg:grid-cols-4)",
+    "UI: Ranking content cards display with metrics (plays, likes, comments, shares)",
+    "UI: 'Implementa nel Builder' button appears on hover (data-testid='builder-btn-1')",
+    "UI: Aggiorna (Refresh) button present",
+    "UI: Builder page - Profilo tool shows only TikTok and YouTube (no Instagram)",
+    "UI: PED page loads with only TikTok tab (no Instagram)",
+    "UI: Builder AI chat panel opens with 'Progetta' button"
+  ],
+
+  "test_report_links": [
+    "/app/backend/tests/test_competitors_apify.py",
+    "/app/test_reports/pytest/pytest_results_competitors_apify.xml"
+  ],
+
+  "action_items": [
+    "MINOR: Update Builder Link tool placeholder to remove Instagram mention",
+    "MINOR: Update Builder Profilo tool placeholder to remove Instagram mention"
+  ],
+
+  "critical_code_review_comments": [
+    "✅ Apify TikTok scraping integration working correctly with clockworks/tiktok-scraper actor",
+    "✅ Instagram links correctly rejected with 400 error in /api/competitors/profiles",
+    "✅ 4-column grid layout implemented correctly (grid-cols-2 sm:grid-cols-3 lg:grid-cols-4)",
+    "✅ Classifica tab is default (useState('classifica'))",
+    "✅ 'Implementa nel Builder' button on hover with data-testid='builder-btn-{rank}'",
+    "✅ Builder profile tool only shows tiktok and youtube options (line 943)",
+    "✅ PED page has no Instagram tab (only TikTok)",
+    "⚠ Builder Link tool placeholder still mentions Instagram (line ~103 in Builder.tsx)",
+    "⚠ Builder Profilo tool placeholder still mentions Instagram (line ~157 in Builder.tsx)"
+  ],
+
+  "updated_files": [
+    "/app/backend/tests/test_competitors_apify.py"
+  ],
+
+  "success_rate": {
+    "backend": "100% (12/12 tests passed)",
+    "frontend": "100% (All features working as expected)"
+  },
+
+  "test_credentials": {
+    "owner_email": "matteocelestebusiness@gmail.com",
+    "owner_password": "Socialbase2026!",
+    "credits": "9999939",
+    "plan": "business"
+  },
+
+  "seed_data_creation": "Added TikTok profiles @khaby.lame and @charlidamelio for testing (charlidamelio deleted in cleanup)",
+
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+
+  "context_for_next_testing_agent": "Iteration 24 verified Competitors feature overhaul: 1) Apify TikTok scraping works (uses clockworks/tiktok-scraper actor, takes ~55s), 2) 4-column grid layout for ranking, 3) Classifica tab is default, 4) 'Implementa nel Builder' button on hover, 5) Instagram removed from Builder profile tool and PED page. Minor issues: placeholder texts in Builder still mention Instagram but the actual functionality correctly excludes Instagram. The Apify API key is configured in backend/.env as APIFY_API_KEY.",
+
+  "mocked_api_note": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": [],
+    "real_integrations": ["Apify TikTok scraping (clockworks/tiktok-scraper)", "Claude AI for competitor content analysis"]
+  },
+
+  "features_verified": {
+    "competitors_add_profile": {
+      "status": "WORKING",
+      "details": "POST /api/competitors/profiles accepts TikTok links, rejects Instagram with 400"
+    },
+    "competitors_list_profiles": {
+      "status": "WORKING",
+      "details": "POST /api/competitors/profiles/list/{client_id} returns profiles"
+    },
+    "competitors_refresh_apify": {
+      "status": "WORKING",
+      "details": "POST /api/competitors/refresh/{client_id} scrapes TikTok via Apify (~55s)"
+    },
+    "competitors_ranking": {
+      "status": "WORKING",
+      "details": "POST /api/competitors/ranking/{client_id} returns ranked content"
+    },
+    "competitors_explain": {
+      "status": "WORKING",
+      "details": "POST /api/competitors/explain generates AI analysis"
+    },
+    "competitors_delete_profile": {
+      "status": "WORKING",
+      "details": "POST /api/competitors/profiles/delete/{profile_id} removes profile"
+    },
+    "competitors_ui_classifica_default": {
+      "status": "WORKING",
+      "details": "Classifica tab is active by default"
+    },
+    "competitors_ui_4_column_grid": {
+      "status": "WORKING",
+      "details": "Grid uses grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
+    },
+    "competitors_ui_builder_button": {
+      "status": "WORKING",
+      "details": "'Implementa nel Builder' button appears on hover with Zap icon"
+    },
+    "builder_no_instagram": {
+      "status": "WORKING",
+      "details": "Profilo tool only shows TikTok and YouTube options"
+    },
+    "ped_no_instagram": {
+      "status": "WORKING",
+      "details": "PED page only shows TikTok tab"
+    }
+  }
+}

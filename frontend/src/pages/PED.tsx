@@ -303,7 +303,6 @@ export default function PED() {
 
   const filteredItems = items.filter(i => i.platform === activeTab);
   const filteredTrash = trashedItems.filter(i => i.platform === activeTab);
-  const igCount = items.filter(i => i.platform === "instagram").length;
   const tkCount = items.filter(i => i.platform === "tiktok").length;
 
   return (
