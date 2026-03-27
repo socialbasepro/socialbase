@@ -41,21 +41,21 @@ const TIERS = {
     label: "Starter",
     price: "€39/mese",
     credits: 200,
-    featureKeys: ["tier.feat.2_brands", "tier.feat.2_social_brand", "tier.feat.1_collab_brand", "tier.feat.2_ped_15", "tier.feat.2_brand_identity", "tier.feat.200_credits"] as TranslationKey[],
+    featureKeys: ["tier.feat.2_brands", "tier.feat.2_social_brand", "tier.feat.1_collab_brand", "tier.feat.2_ped_15", "tier.feat.200_credits"] as TranslationKey[],
   },
   pro: {
     tier_key: "pro",
     label: "Pro",
     price: "€89/mese",
     credits: 1500,
-    featureKeys: ["tier.feat.15_brands", "tier.feat.10_social_brand", "tier.feat.3_collab_brand", "tier.feat.15_ped_30", "tier.feat.15_brand_identity", "tier.feat.1500_credits"] as TranslationKey[],
+    featureKeys: ["tier.feat.15_brands", "tier.feat.10_social_brand", "tier.feat.3_collab_brand", "tier.feat.15_ped_30", "tier.feat.1500_credits"] as TranslationKey[],
   },
   business: {
     tier_key: "business",
     label: "Business",
     price: "€189/mese",
     credits: 5000,
-    featureKeys: ["tier.feat.30_brands", "tier.feat.20_social_brand", "tier.feat.5_collab_brand", "tier.feat.30_ped_50", "tier.feat.30_brand_identity", "tier.feat.5000_credits"] as TranslationKey[],
+    featureKeys: ["tier.feat.30_brands", "tier.feat.20_social_brand", "tier.feat.5_collab_brand", "tier.feat.30_ped_50", "tier.feat.5000_credits"] as TranslationKey[],
   },
 } as const;
 

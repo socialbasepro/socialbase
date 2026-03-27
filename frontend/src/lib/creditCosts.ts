@@ -6,8 +6,6 @@ export const CREDIT_COSTS = {
   ped_extra_post: 15,
   /** AI Copy generation (Claude Haiku) */
   copy_generation: 10,
-  /** Brand Identity AI analysis (Claude Sonnet) */
-  brand_identity: 30,
   /** Mockup generation (Lovable AI image gen) */
   mockup_generation: 25,
   /** Builder AI chat suggestion (Claude Sonnet) */
@@ -22,8 +20,6 @@ export const CREDIT_COSTS = {
   extra_account: 15,
   /** Inviting a collaborator beyond plan limit */
   extra_collaborator: 10,
-  /** Creating a brand identity beyond plan limit (Claude Sonnet) */
-  extra_brand_identity: 20,
 } as const;
 
 export type CreditAction = keyof typeof CREDIT_COSTS;
@@ -33,7 +29,6 @@ export const CREDIT_LABELS: Record<CreditAction, { it: string; en: string }> = {
   ped_post: { it: "Creazione post PED", en: "PED post creation" },
   ped_extra_post: { it: "Post extra oltre il limite", en: "Extra post beyond limit" },
   copy_generation: { it: "Generazione Copy AI", en: "AI Copy generation" },
-  brand_identity: { it: "Brand Identity AI", en: "Brand Identity AI" },
   mockup_generation: { it: "Generazione mockup", en: "Mockup generation" },
   builder_ai: { it: "Suggerimento AI Builder", en: "Builder AI suggestion" },
   ped_ai_suggest: { it: "Suggerimento AI PED", en: "PED AI suggestion" },
@@ -41,7 +36,6 @@ export const CREDIT_LABELS: Record<CreditAction, { it: string; en: string }> = {
   extra_brand: { it: "Brand extra oltre il limite", en: "Extra brand beyond limit" },
   extra_account: { it: "Account social extra", en: "Extra social account" },
   extra_collaborator: { it: "Collaboratore extra", en: "Extra collaborator" },
-  extra_brand_identity: { it: "Brand identity extra", en: "Extra brand identity" },
 };
 
 /** Credit packs available for purchase */

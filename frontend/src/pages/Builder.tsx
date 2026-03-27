@@ -453,11 +453,6 @@ function BuilderInner() {
     setActiveTool(null);
   };
 
-  const isBrandIdProject = (proj: BrandProject) => {
-    if (!proj.ai_results || proj.ai_results.length === 0) return false;
-    try { JSON.parse(proj.ai_results[0]); return true; } catch { return false; }
-  };
-
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [imageUploading, setImageUploading] = useState(false);
 
@@ -500,7 +495,7 @@ function BuilderInner() {
       position: { x: 200 + Math.random() * 300, y: 100 + Math.random() * 300 },
       data: {
         title: proj.title,
-        projectType: isBrandIdProject(proj) ? "brand-id" : "builder",
+        projectType: "builder",
         aiResultsPreview: preview,
         aiResults: proj.ai_results,
         canvasData: proj.canvas_data,
@@ -845,7 +840,7 @@ function BuilderInner() {
       if (error) throw error;
       toast({ title: t("builder.project_saved"), description: t("builder.redirecting_projects") });
       sessionStorage.removeItem(getStorageKey(selectedClient?.id));
-      navigate("/brand-project");
+      navigate("/dashboard");
     } catch (error: any) {
       toast({ title: t("error"), description: error?.message || t("builder.unable_save"), variant: "destructive" });
     }
@@ -1042,14 +1037,10 @@ function BuilderInner() {
                       <div className="text-center py-3 space-y-2">
                         <FolderOpen className="w-6 h-6 text-muted-foreground/40 mx-auto" />
                         <p className="text-[11px] text-muted-foreground">{t("builder.no_projects")}</p>
-                        <Button size="sm" variant="outline" className="rounded-xl text-xs h-7" onClick={() => navigate("/brand-project")}>
-                          {t("builder.go_brand_project")}
-                        </Button>
                       </div>
                     ) : (
                       <div className="space-y-1.5 max-h-[200px] overflow-y-auto">
                         {projects.map((proj) => {
-                          const isBI = isBrandIdProject(proj);
                           const preview = proj.ai_results?.[0]?.substring(0, 80) || t("builder.no_result");
                           return (
                             <button
@@ -1057,7 +1048,7 @@ function BuilderInner() {
                               draggable
                               onDragStart={(e) => onDragStart(e as any, "project", JSON.stringify({
                                 title: proj.title,
-                                projectType: isBI ? "brand-id" : "builder",
+                                projectType: "builder",
                                 aiResultsPreview: preview,
                                 aiResults: proj.ai_results,
                                 canvasData: proj.canvas_data,
@@ -1073,8 +1064,8 @@ function BuilderInner() {
                                 <p className="text-xs font-medium text-foreground truncate">{proj.title}</p>
                                 <p className="text-[10px] text-muted-foreground truncate">{preview}</p>
                               </div>
-                              <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-md ${isBI ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
-                                {isBI ? "BRAND ID" : "BUILDER"}
+                              <span className="text-[8px] font-bold px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground">
+                                BUILDER
                               </span>
                             </button>
                           );

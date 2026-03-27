@@ -11,10 +11,8 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import Landing from "./pages/Landing";
 import Dashboard from "./pages/Dashboard";
 import Builder from "./pages/Builder";
-import BrandProject from "./pages/BrandProject";
 import Profile from "./pages/Profile";
 import PED from "./pages/PED";
-import BrandID from "./pages/BrandID";
 import Credits from "./pages/Credits";
 import Accounts from "./pages/Accounts";
 import Collaborators from "./pages/Collaborators";
@@ -89,9 +87,7 @@ const App = () => (
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/builder" element={<ErrorBoundary><Builder /></ErrorBoundary>} />
-                  <Route path="/brand-project" element={<BrandProject />} />
                   <Route path="/ped" element={<PED />} />
-                  <Route path="/brand-id" element={<BrandID />} />
                   <Route path="/credits" element={<Credits />} />
                   <Route path="/accounts" element={<Accounts />} />
                   <Route path="/collaborators" element={<Collaborators />} />

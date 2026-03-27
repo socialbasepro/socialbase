@@ -32,10 +32,8 @@ type Collaborator = {
 
 const PAGE_OPTIONS = [
   { value: "dashboard", label: "Dashboard" },
-  { value: "brand-id", label: "Brand ID" },
   { value: "builder", label: "Builder" },
   { value: "ped", label: "PED" },
-  { value: "brand-project", label: "Projects" },
 ];
 
 export default function Collaborators() {

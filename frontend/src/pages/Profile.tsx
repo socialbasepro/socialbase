@@ -11,7 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 import {
-  Link2, FolderKanban, ListChecks, CalendarDays, Target,
+  Link2, ListChecks, CalendarDays,
   Coins, Pencil, Save, X, Loader2, Camera, Upload, Trash2,
   Mail, Lock, KeyRound, AlertTriangle, Shield, Settings, Bell
 } from "lucide-react";
@@ -116,13 +116,11 @@ export default function Profile() {
       setLoading(true);
       const [
         { count: socialAccounts },
-        { count: brandProjects },
         { count: scheduledAll },
         { count: publishedPosts },
         profileRes,
       ] = await Promise.all([
         supabase.from("social_accounts").select("*", { count: "exact", head: true }).eq("user_id", userId),
-        supabase.from("brand_projects").select("*", { count: "exact", head: true }).eq("user_id", userId),
         supabase.from("scheduled_slots").select("*", { count: "exact", head: true }).eq("user_id", userId),
         supabase.from("scheduled_slots").select("*", { count: "exact", head: true }).eq("user_id", userId).eq("status", "published"),
         supabase.from("profiles").select("credits, avatar_url").eq("user_id", userId).single(),
@@ -131,7 +129,7 @@ export default function Profile() {
       setAvatarUrl(profileRes.data?.avatar_url ?? null);
       setStats({
         socialAccounts: socialAccounts ?? 0,
-        brandProjects: brandProjects ?? 0,
+        brandProjects: 0,
         peds: 0,
         scheduledPosts: scheduledAll ?? 0,
         publishedPosts: publishedPosts ?? 0,
@@ -366,11 +364,9 @@ export default function Profile() {
 
   const summaryItems = [
     { label: t("profile.linked_profiles"), value: stats.socialAccounts, icon: Link2, path: "/accounts", color: "text-blue-500" },
-    { label: t("profile.projects"), value: stats.brandProjects, icon: FolderKanban, path: "/brand-project", color: "text-purple-500" },
     { label: t("profile.peds_created"), value: stats.peds, icon: ListChecks, path: "/ped", color: "text-green-500" },
     { label: t("profile.scheduled_posts"), value: stats.scheduledPosts, icon: CalendarDays, path: "/ped", color: "text-orange-500" },
     { label: t("profile.published_posts"), value: stats.publishedPosts, icon: CalendarDays, path: "/ped", color: "text-emerald-500" },
-    { label: "Brand ID", value: stats.brandIds, icon: Target, path: "/brand-id", color: "text-pink-500" },
     { label: t("profile.available_credits"), value: stats.credits, icon: Coins, path: "/credits", color: "text-amber-500" },
   ];
 

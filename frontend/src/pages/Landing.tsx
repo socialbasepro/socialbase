@@ -6,7 +6,7 @@ import { SocialbaseLogo } from "@/components/SocialbaseLogo";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  ArrowRight, BarChart3, Calendar, Target,
+  ArrowRight, BarChart3, Calendar,
   FileText, Layers, Users, TrendingUp,
   CheckCircle2, Eye, Zap,
 } from "lucide-react";
@@ -15,7 +15,6 @@ import type { TranslationKey } from "@/i18n/translations";
 
 const features: { icon: typeof Calendar; titleKey: TranslationKey; descKey: TranslationKey }[] = [
   { icon: BarChart3, titleKey: "landing.feat.analytics", descKey: "landing.feat.analytics_desc" },
-  { icon: Target, titleKey: "landing.feat.brand_identity", descKey: "landing.feat.brand_identity_desc" },
   { icon: FileText, titleKey: "landing.feat.pdf_report", descKey: "landing.feat.pdf_report_desc" },
   { icon: Layers, titleKey: "landing.feat.multi_brand", descKey: "landing.feat.multi_brand_desc" },
 ];

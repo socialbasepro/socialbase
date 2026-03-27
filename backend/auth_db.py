@@ -299,7 +299,7 @@ async def update_user(request: Request, current_user: dict = Depends(require_use
 # ─── Generic DB proxy ───
 ALLOWED_COLLECTIONS = {
     "profiles", "credit_transactions", "workspaces", "workspace_members",
-    "clients", "client_collaborators", "social_accounts", "brand_projects",
+    "clients", "client_collaborators", "social_accounts",
     "notifications", "post_comments", "workflow_tasks", "scheduled_slots",
     "affiliate_codes", "affiliate_referrals", "affiliate_payouts",
     "notification_settings", "google_drive_connections",
