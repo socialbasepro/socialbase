@@ -33,6 +33,9 @@ from email_service import (
     AffiliatePayoutRequest, AffiliateNewReferralRequest
 )
 
+# Import auth + DB proxy module
+from auth_db import router as auth_db_router
+
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
@@ -1517,6 +1520,7 @@ async def proxy_supabase_function_stream(function_name: str, request: Request):
 
 # Include the router in the main app
 app.include_router(api_router)
+app.include_router(auth_db_router, prefix="/api")
 
 app.add_middleware(
     CORSMiddleware,

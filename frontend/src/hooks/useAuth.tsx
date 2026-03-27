@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useState, useRef, useCallback, ReactNode } from "react";
-import { Session, User } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, type Session, type User } from "@/integrations/supabase/client";
 
 type AuthContextType = {
   session: Session | null;
@@ -25,8 +24,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateSession = useCallback((newSession: Session | null) => {
     const newToken = newSession?.access_token ?? null;
-    // Only update state if the token actually changed – prevents re-render loops
-    // on every Supabase token refresh (every ~30-60min)
     if (newToken !== lastTokenRef.current) {
       lastTokenRef.current = newToken;
       setSession(newSession);
@@ -35,12 +32,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // Set up listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       updateSession(session);
     });
 
-    // Then get current session
     supabase.auth.getSession().then(({ data: { session } }) => {
       updateSession(session);
     });
