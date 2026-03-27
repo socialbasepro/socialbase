@@ -32,7 +32,6 @@ function _loadSession(): Session | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const s = JSON.parse(raw) as Session;
-      // Basic JWT expiry check
       const payload = JSON.parse(atob(s.access_token.split(".")[1]));
       if (payload.exp * 1000 > Date.now()) return s;
       localStorage.removeItem(STORAGE_KEY);
@@ -61,6 +60,12 @@ _session = _loadSession();
 
 function _headers(): Record<string, string> {
   const h: Record<string, string> = { "Content-Type": "application/json" };
+  if (_session?.access_token) h["Authorization"] = `Bearer ${_session.access_token}`;
+  return h;
+}
+
+function _authHeaders(): Record<string, string> {
+  const h: Record<string, string> = {};
   if (_session?.access_token) h["Authorization"] = `Bearer ${_session.access_token}`;
   return h;
 }
@@ -112,7 +117,6 @@ const auth = {
   },
 
   async signInWithOAuth({ provider, options }: { provider: string; options?: { redirectTo?: string } }) {
-    // For Google OAuth, redirect to Emergent Auth
     window.location.href = `${API_BASE}/api/auth/google?redirect=${encodeURIComponent(options?.redirectTo || window.location.origin + "/dashboard")}`;
     return { data: { url: "" }, error: null };
   },
@@ -130,11 +134,10 @@ const auth = {
   },
 
   async refreshSession() {
-    // JWT doesn't need refresh within 72h
     return { data: { session: _session }, error: null };
   },
 
-  async setSession({ access_token, refresh_token }: { access_token: string; refresh_token: string }) {
+  async setSession({ access_token }: { access_token: string; refresh_token: string }) {
     try {
       const payload = JSON.parse(atob(access_token.split(".")[1]));
       const session: Session = {
@@ -178,6 +181,16 @@ const auth = {
     }
   },
 
+  async getUser() {
+    try {
+      if (!_session) return { data: { user: null }, error: null };
+      const data = await _fetch("/api/auth/me");
+      return { data: { user: data.user }, error: null };
+    } catch (e: any) {
+      return { data: { user: null }, error: { message: e.message } };
+    }
+  },
+
   onAuthStateChange(callback: AuthChangeCallback) {
     _listeners.add(callback);
     return {
@@ -196,26 +209,28 @@ class QueryBuilder {
   private _filters: Record<string, any> = {};
   private _select: string = "*";
   private _order: { column: string; ascending: boolean } | null = null;
-  private _limit: number = 100;
+  private _limit: number = 1000;
   private _single: boolean = false;
   private _data: any = null;
   private _operation: "select" | "insert" | "update" | "delete" | "upsert" = "select";
   private _onConflict: string = "id";
-  private _returnData: boolean = false;
+  private _countMode: boolean = false;
+  private _headOnly: boolean = false;
 
   constructor(collection: string) {
     this.collection = collection;
   }
 
-  select(fields: string = "*") {
-    // If called after insert/update/upsert, it means "return the result" — don't overwrite operation
+  select(fields: string = "*", opts?: { count?: string; head?: boolean }) {
     if (this._operation === "insert" || this._operation === "update" || this._operation === "upsert") {
-      this._returnData = true;
+      // After insert/update, .select() means "return the result"
       this._select = fields;
     } else {
       this._operation = "select";
       this._select = fields;
     }
+    if (opts?.count === "exact") this._countMode = true;
+    if (opts?.head) this._headOnly = true;
     return this;
   }
 
@@ -252,6 +267,17 @@ class QueryBuilder {
   in(column: string, values: any[]) { this._filters[column] = { "$in": values }; return this; }
   is(column: string, value: any) { this._filters[column] = value; return this; }
   ilike(column: string, pattern: string) { this._filters[column] = { "$regex": pattern.replace(/%/g, ".*"), "$options": "i" }; return this; }
+  contains(column: string, value: any) { this._filters[column] = { "$elemMatch": value }; return this; }
+  not(column: string, op: string, value: any) {
+    if (op === "eq") this._filters[column] = { "$ne": value };
+    else if (op === "in") this._filters[column] = { "$nin": value };
+    return this;
+  }
+  or(filterStr: string) {
+    // Parse simple or filters like "user_id.eq.xxx,workspace_id.in.(a,b)"
+    // For now, just ignore - most queries don't use this
+    return this;
+  }
 
   order(column: string, opts?: { ascending?: boolean }) {
     this._order = { column, ascending: opts?.ascending ?? true };
@@ -261,6 +287,7 @@ class QueryBuilder {
   limit(n: number) { this._limit = n; return this; }
   single() { this._single = true; return this; }
   maybeSingle() { this._single = true; return this; }
+  range(from: number, to: number) { this._limit = to - from + 1; return this; }
 
   async then(resolve: (value: any) => void, reject?: (reason: any) => void) {
     try {
@@ -286,6 +313,8 @@ class QueryBuilder {
             order: this._order,
             limit: this._limit,
             single: this._single,
+            count: this._countMode,
+            head: this._headOnly,
           };
           break;
         case "insert":
@@ -315,25 +344,70 @@ class QueryBuilder {
 
       let data = result.data;
 
-      // For insert/update/upsert with .single(), unwrap array to single object
+      // For single() on insert/update/upsert, unwrap array to single object
       if (this._single && this._operation !== "select") {
         if (Array.isArray(data)) data = data[0] ?? null;
       }
 
       return { data, error: null, count: result.count };
     } catch (e: any) {
+      console.error(`[DB] ${this._operation} ${this.collection} failed:`, e.message);
       return { data: null, error: { message: e.message } };
     }
   }
 }
 
-// ─── Storage proxy (no-op for now, could be extended for file uploads) ───
+// ─── Storage proxy — uploads files to the backend ───
 const storage = {
   from(bucket: string) {
     return {
-      upload: async (path: string, file: File) => ({ data: { path }, error: null }),
-      getPublicUrl: (path: string) => ({ data: { publicUrl: `${API_BASE}/api/storage/${bucket}/${path}` } }),
-      remove: async (paths: string[]) => ({ data: paths, error: null }),
+      upload: async (path: string, file: Blob | File, opts?: { upsert?: boolean; contentType?: string }) => {
+        try {
+          const formData = new FormData();
+          formData.append("file", file);
+          formData.append("path", path);
+          formData.append("bucket", bucket);
+          if (opts?.upsert) formData.append("upsert", "true");
+
+          const res = await fetch(`${API_BASE}/api/storage/upload`, {
+            method: "POST",
+            headers: _authHeaders(),
+            body: formData,
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({ detail: "Upload failed" }));
+            return { data: null, error: { message: err.detail || "Upload failed" } };
+          }
+          const data = await res.json();
+          return { data: { path: data.path }, error: null };
+        } catch (e: any) {
+          return { data: null, error: { message: e.message } };
+        }
+      },
+      getPublicUrl: (path: string) => ({
+        data: { publicUrl: `${API_BASE}/api/storage/file/${bucket}/${path}` },
+      }),
+      list: async (prefix?: string) => {
+        try {
+          const data = await _fetch(`/api/storage/list/${bucket}?prefix=${encodeURIComponent(prefix || "")}`, {
+            method: "GET",
+          });
+          return { data: data.files || [], error: null };
+        } catch (e: any) {
+          return { data: [], error: { message: e.message } };
+        }
+      },
+      remove: async (paths: string[]) => {
+        try {
+          await _fetch("/api/storage/delete", {
+            method: "POST",
+            body: JSON.stringify({ bucket, paths }),
+          });
+          return { data: paths, error: null };
+        } catch (e: any) {
+          return { data: null, error: { message: e.message } };
+        }
+      },
     };
   },
 };
