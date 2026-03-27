@@ -1,79 +1,66 @@
-# SocialBase App - PRD
+# SocialBase App - Product Requirements Document
 
 ## Original Problem Statement
-Rebuild socialbasepro/socialbaseapp.git with improved code, performance, UX, and bug fixes.
+Full-stack social media management platform (SocialBase) with AI-powered content creation, competitor analysis, editorial planning, and team collaboration.
 
-## Architecture
-- **Frontend:** Vite + React 18 + TypeScript + shadcn/ui + TailwindCSS
-- **Backend:** FastAPI (Python) with AI, Stripe, email, competitors endpoints
-- **Database:** MongoDB (fully migrated from dead Supabase)
-- **Auth:** Custom JWT auth via auth_db.py + Google OAuth via Emergent Auth
-- **Email:** Resend (domain: socialbase.pro)
-- **AI:** Claude Opus 4.6 via emergentintegrations (max_tokens=16000)
-- **Payments:** Stripe via emergentintegrations (StripeCheckout)
+## User Persona
+Italian social media managers and content creators who need tools for TikTok content strategy, competitor benchmarking, and editorial planning.
 
-## Design System
-- **Theme:** Minimal futuristic dark, borderless glassmorphism
-- **Background:** #0A0A0A / #1a1a1a
-- **Primary:** #FFDA33 (yellow/gold)
-- **Rules:** NO borders, NO white lines, NO blue/cyan. Max 3 colors: White, #1a1a1a, Yellow/Gold
+## Core Architecture
+- **Frontend**: React + Vite + Tailwind CSS + shadcn/ui
+- **Backend**: FastAPI + MongoDB
+- **AI**: Claude Opus 4.6 via emergentintegrations (Emergent LLM Key)
+- **Scraping**: Apify Python SDK (clockworks/tiktok-scraper)
+- **Auth/DB**: Custom Supabase mock (client.ts → auth_db.py → MongoDB)
+- **Payments**: Stripe (backend endpoints)
+- **Email**: Resend
+- **Support Chat**: Tawk.to
 
-## Critical Architecture: Supabase Replacement
-Supabase is DEAD. The entire auth + DB layer is replaced:
-- **Frontend:** `/app/frontend/src/integrations/supabase/client.ts` — Custom QueryBuilder class emulates full supabase-js fluent API
-- **Backend:** `/app/backend/auth_db.py` — JWT auth + MongoDB CRUD proxy + File Storage
-- **Supabase Edge Functions:** ALL replaced with local implementations in server.py (social-analytics, extract-logo-colors, etc.)
+## Completed Features
+1. Auth (JWT + Google OAuth via Emergent) ✅
+2. Workspace/Brand management with data persistence ✅
+3. Builder AI Chat with canvas context analysis (Claude) ✅
+4. PED (Editorial Plan) generation (Claude) ✅
+5. Competitors TikTok analysis with **Apify real scraping** ✅ (2026-03-27)
+6. Competitors 4-column grid ranking layout ✅ (2026-03-27)
+7. "Implementa nel Builder" button from Competitors ✅ (2026-03-27)
+8. Instagram removed from Builder/PED/Competitors ✅ (2026-03-27)
+9. Workflow & Collaborators ✅
+10. Credits system ✅
+11. Email notifications ✅
+12. Support chat (instant open) ✅
+13. Dashboard with strategic insights ✅
+14. Brand Identity feature REMOVED per user request ✅
 
-## What's Been Implemented
+## P0 - In Progress
+- Stripe Payments (checkout + webhook endpoints exist, needs full testing)
 
-### Core Infrastructure
-- Custom JWT authentication (register, login, Google OAuth)
-- MongoDB CRUD proxy (query, insert, update, delete, upsert with count support)
-- File storage backend (upload, download, list, delete)
-- Supabase Edge Function replacements (all return local/fallback data)
+## P1 - Upcoming
+- App performance optimization (custom client.ts proxy → caching)
+- Builder "Analizza" canvas context verification (code looks complete, needs user testing)
+- Competitors email notifications (daily/weekly best content digest)
+- Media Upload & Google Drive integration in PED
 
-### AI Features (Claude Opus 4.6)
-- Builder AI chat (streaming)
-- Brand ID generation
-- PED inspiration & suggestions
-- Dashboard strategic summary
-- Competitor analysis (TikTok-only)
-
-### Payment System (Stripe)
-- Checkout session creation
-- Credit purchase packages
-- Webhook handling
-
-### UI/UX
-- Complete dark theme redesign (borderless, glassmorphism)
-- 3-color palette enforcement (White, #1a1a1a, Yellow/Gold)
-
-### Session 18 (Current)
-- **Fixed:** Custom client.ts completely rewritten — count queries, storage API, improved error handling
-- **Fixed:** Backend auth_db.py rewritten — storage endpoints, count queries, proper _id exclusion
-- **Fixed:** Workspace filtering by owner_id (no more showing all users' workspaces)
-- **Fixed:** Brand creation error handling with specific toast messages
-- **Fixed:** Login redirect to /dashboard with localStorage fallback for race conditions
-- **Fixed:** ALL Supabase Edge Function proxies replaced with local implementations
-- **Added:** Google OAuth via Emergent Auth (AuthCallback.tsx, /api/auth/google/callback)
-- **Verified:** ALL pages load and function correctly (Dashboard, Builder, PED, Brand ID, Competitors, Profile, Credits, Workflow, Collaborators)
+## P2 - Backlog
+- Refactor server.py into modular routers (currently 1500+ lines)
+- Production deployment fix (platform-level issue)
 
 ## Key API Endpoints
-- `/api/auth/*` — JWT auth (register, login, me, update, google/callback)
-- `/api/db/{collection}/*` — MongoDB CRUD proxy
-- `/api/storage/*` — File storage (upload, file, list, delete)
-- `/api/ai/*` — Claude AI endpoints
-- `/api/stripe/*` — Stripe payment endpoints
-- `/api/supabase-fn/*` — Local replacements for dead Supabase Edge Functions
+- `/api/auth/*` - Auth endpoints
+- `/api/db/{collection}/{operation}` - DB proxy
+- `/api/ai/builder-chat` - Builder AI (streaming, Claude)
+- `/api/ai/ped-*` - PED AI endpoints
+- `/api/competitors/*` - Competitor profiles, ranking, refresh (Apify), explain
+- `/api/stripe/*` - Payment endpoints
+- `/api/email/*` - Email notifications
 
-## Pending Tasks
-- **P1:** Media Upload in PED + Google Drive integration
-- **P2:** Builder-Competitors Integration
-- **P2:** Production deployment (socialbase.pro needs re-deploy)
+## 3rd Party Keys Required
+- Emergent LLM Key (configured)
+- Apify API Key (configured: apify_api_A7VZ...)
+- Stripe API Key (test key configured)
+- Resend API Key (configured)
 
-## Key Files
-- `/app/frontend/src/integrations/supabase/client.ts` — Custom Supabase replacement (CRITICAL)
-- `/app/backend/auth_db.py` — Custom auth + DB proxy + Storage (CRITICAL)
-- `/app/backend/server.py` — FastAPI backend with AI, Stripe, local edge functions
-- `/app/frontend/src/pages/AuthCallback.tsx` — Google OAuth callback handler
-- `/app/frontend/src/App.tsx` — Routing with ProtectedRoute, AuthRoute, LandingRoute
+## Test Reports
+- iteration_24.json: Competitors Apify scraping + grid layout (100% pass)
+- iteration_23.json: Auth/DB proxy rebuild
+- iteration_22.json: Multiple features test

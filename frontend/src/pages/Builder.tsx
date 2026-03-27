@@ -487,6 +487,46 @@ function BuilderInner() {
     }
   };
 
+
+  // Load competitor insights from sessionStorage (when "Implementa nel Builder" is clicked)
+  useEffect(() => {
+    const raw = sessionStorage.getItem("competitor_insights");
+    if (!raw) return;
+    try {
+      const insights = JSON.parse(raw) as Array<{
+        url: string; description: string; username: string;
+        platform: string; rank: number; engagement: number;
+        likes: number; plays: number; cover_url?: string;
+      }>;
+      if (insights.length === 0) return;
+      
+      const newNodes: Node[] = [];
+      insights.forEach((item, i) => {
+        // Add link node for the video
+        newNodes.push({
+          id: getId(),
+          type: "linkNode",
+          position: { x: 200 + i * 280, y: 100 },
+          data: { url: item.url, platform: "tiktok", onDelete: deleteNode },
+        });
+        // Add text node with analysis context
+        newNodes.push({
+          id: getId(),
+          type: "textNode",
+          position: { x: 200 + i * 280, y: 350 },
+          data: {
+            text: `#${item.rank} @${item.username}\n${item.description?.slice(0, 150) || ""}\nEngagement: ${item.engagement?.toLocaleString()} | Likes: ${item.likes?.toLocaleString()} | Views: ${item.plays?.toLocaleString()}`,
+            onDelete: deleteNode,
+          },
+        });
+      });
+      
+      setNodes((nds) => [...nds, ...newNodes]);
+      sessionStorage.removeItem("competitor_insights");
+      toast({ title: `${insights.length} contenuti competitor importati nel canvas!` });
+    } catch { /* ignore parse errors */ }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const addBrandProjectNode = (proj: BrandProject) => {
     const preview = proj.ai_results?.[0]?.substring(0, 150) || "";
     const newNode: Node = {
@@ -631,7 +671,7 @@ function BuilderInner() {
               followers: profile.followers_count || profile.follower_count || null,
               following: profile.follows_count || profile.following_count || null,
               posts: profile.media_count || null,
-              // Metriche Instagram
+              // Metriche TikTok
               reach: getInsightValue("reach"),
               impressions: getInsightValue("impressions"),
               totalInteractions: getInsightValue("total_interactions"),
