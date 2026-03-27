@@ -52,8 +52,9 @@ function AuthRoute() {
 }
 
 function LandingRoute() {
-  const { loading } = useAuth();
+  const { session, loading } = useAuth();
   if (loading) return <div className="min-h-screen flex items-center justify-center"><p className="text-muted-foreground">Caricamento...</p></div>;
+  if (session) return <Navigate to="/dashboard" replace />;
   return <Landing />;
 }
 

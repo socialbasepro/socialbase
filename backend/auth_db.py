@@ -295,6 +295,9 @@ async def db_insert(collection: str, request: Request, current_user: dict = Depe
             if "created_at" not in d:
                 d["created_at"] = datetime.now(timezone.utc).isoformat()
         await db[collection].insert_many(doc)
+        # Remove _id from each doc
+        for d in doc:
+            d.pop("_id", None)
         return {"data": doc}
     else:
         if "id" not in doc:

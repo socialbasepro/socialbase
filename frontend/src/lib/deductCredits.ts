@@ -1,8 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { CREDIT_COSTS, type CreditAction } from "@/lib/creditCosts";
 
-/** Owner email - bypasses credit checks */
-const OWNER_EMAIL = "matteoceleste1995@gmail.com";
+/** Owner emails - bypass credit checks */
+const OWNER_EMAILS = ["matteoceleste1995@gmail.com", "matteocelestebusiness@gmail.com"];
 
 /**
  * Deduct credits for a given action. Returns true if successful, false if insufficient credits.
@@ -19,7 +19,7 @@ export async function deductCredits(userId: string, action: CreditAction): Promi
     .single();
 
   // Owner bypass - always allow
-  if (profile?.email === OWNER_EMAIL) return true;
+  if (profile?.email && OWNER_EMAILS.includes(profile.email)) return true;
 
   if (!profile || profile.credits < cost) return false;
 

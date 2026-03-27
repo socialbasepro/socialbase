@@ -42,7 +42,7 @@ export default function Auth() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         toast.success(t("auth.login_success"));
-        navigate("/");
+        navigate("/dashboard");
       } else {
         const refCode = searchParams.get("ref") || localStorage.getItem("sb_ref");
         const { data: signUpData, error } = await supabase.auth.signUp({

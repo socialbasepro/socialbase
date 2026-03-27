@@ -201,14 +201,21 @@ class QueryBuilder {
   private _data: any = null;
   private _operation: "select" | "insert" | "update" | "delete" | "upsert" = "select";
   private _onConflict: string = "id";
+  private _returnData: boolean = false;
 
   constructor(collection: string) {
     this.collection = collection;
   }
 
   select(fields: string = "*") {
-    this._operation = "select";
-    this._select = fields;
+    // If called after insert/update/upsert, it means "return the result" — don't overwrite operation
+    if (this._operation === "insert" || this._operation === "update" || this._operation === "upsert") {
+      this._returnData = true;
+      this._select = fields;
+    } else {
+      this._operation = "select";
+      this._select = fields;
+    }
     return this;
   }
 
@@ -306,7 +313,14 @@ class QueryBuilder {
         body: JSON.stringify(body),
       });
 
-      return { data: result.data, error: null, count: result.count };
+      let data = result.data;
+
+      // For insert/update/upsert with .single(), unwrap array to single object
+      if (this._single && this._operation !== "select") {
+        if (Array.isArray(data)) data = data[0] ?? null;
+      }
+
+      return { data, error: null, count: result.count };
     } catch (e: any) {
       return { data: null, error: { message: e.message } };
     }
