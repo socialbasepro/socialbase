@@ -6,28 +6,28 @@ Rebuild socialbasepro/socialbaseapp.git with improved code, performance, UX, and
 ## Architecture
 - **Frontend:** Vite + React 18 + TypeScript + shadcn/ui + TailwindCSS
 - **Backend:** FastAPI (Python) with AI, Stripe, email, competitors endpoints
-- **Database:** Supabase (PostgreSQL) + MongoDB (competitors, payment transactions)
-- **Auth:** Supabase Auth
+- **Database:** MongoDB (fully migrated from dead Supabase)
+- **Auth:** Custom JWT auth via auth_db.py (replaces dead Supabase Auth)
 - **Email:** Resend (domain: socialbase.pro)
 - **AI:** Claude Opus 4.6 via emergentintegrations (max_tokens=16000)
 - **Payments:** Stripe via emergentintegrations (StripeCheckout)
 
-## Design System (Session 15)
-- **Theme:** Minimal futuristic dark
-- **Background:** #10101A with diamond grid pattern
+## Design System
+- **Theme:** Minimal futuristic dark, borderless glassmorphism
+- **Background:** #0A0A0A / #1a1a1a
 - **Primary:** #FFDA33 (yellow/gold)
-- **Secondary:** #95E3FF (aqua/cyan)
-- **Card bg:** #1A1A2E with glassmorphism
-- **Fonts:** Outfit (headings) + IBM Plex Sans (body)
-- **Effects:** Glass-morphism, glow effects, bento grid cards, staggered animations
-- **Buttons:** Pill-shaped with glow hover effects
+- **Rules:** NO borders, NO white lines, NO blue/cyan. Max 3 colors: White, #1a1a1a, Yellow/Gold
+- **Effects:** Glass-morphism, floating cards, glow effects
+
+## Critical Architecture: Supabase Replacement
+Supabase is DEAD. The entire auth + DB layer is replaced:
+- **Frontend:** `/app/frontend/src/integrations/supabase/client.ts` — Custom QueryBuilder class emulates `supabase.from().select().eq()` fluent API, routes to FastAPI
+- **Backend:** `/app/backend/auth_db.py` — JWT auth + MongoDB CRUD proxy
 
 ## What's Been Implemented
 
 ### Foundation (Sessions 1-8)
 - Repository migration, TikTok fix, UI/UX redesign, Email system, Supabase proxy
-
-### Session 9: Deployment + Inspiration + Competitors
 
 ### Session 12: Claude Opus 4.6 - Full AI Migration
 
@@ -35,33 +35,40 @@ Rebuild socialbasepro/socialbaseapp.git with improved code, performance, UX, and
 
 ### Session 14: Bug Fixes - All 10 User-Reported Issues
 
-### Session 15: Complete UI/UX Redesign (March 2026)
-- **Tailwind config:** New color palette (yellow primary, aqua secondary, dark backgrounds), custom fonts, glass effects, animations
-- **Global CSS:** Dark theme variables, glass-card/bento-card classes, button styles, chart tooltips, scrollbar styling
-- **Landing page:** Complete rewrite - hero with gradient text, stat cards, bento feature grid, social proof, glass CTA card, footer
-- **Auth page:** Dark theme with yellow glow, pill buttons
-- **Sidebar:** Dark gradient, yellow active indicators, credit progress bar
-- **All components:** Updated Button shadows, Card borders, Badge styling via CSS variables
-- Testing: 100% pass rate (iteration 20)
+### Session 15: Complete UI/UX Redesign (Dark, Borderless, Glassmorphism)
+
+### Session 16: Supabase Death → Custom Auth/DB Proxy
+- Built auth_db.py with JWT auth, register, login, user management
+- Built custom QueryBuilder in client.ts to emulate Supabase fluent API
+- Migrated all DB operations to MongoDB via REST proxy
+
+### Session 17 (Current): Bug Fixes
+- **Fixed:** Brand creation in TopBar dropdown (QueryBuilder .select() after .insert() bug)
+- **Fixed:** Login redirect to /dashboard instead of landing page
+- **Fixed:** LandingRoute redirects authenticated users to /dashboard
+- **Fixed:** Owner email bypass for matteocelestebusiness@gmail.com
+- **Set:** 999999 credits + business plan for owner account
+- **Verified:** Builder AI chat works (Claude Opus 4.6, ~25-30s response time)
+- Testing: 100% pass rate (iteration 22)
 
 ## Key API Endpoints
+- `/api/auth/*` - Custom JWT auth (register, login, me, update)
+- `/api/db/{collection}/*` - MongoDB CRUD proxy (query, insert, update, delete, upsert)
 - `/api/ai/*` - Claude AI endpoints (builder-chat, brand-id, ped-inspiration, ped-suggest, dashboard-summary)
 - `/api/stripe/*` - Stripe endpoints (create-checkout-session, purchase-credits, checkout-status, packages, webhook)
 - `/api/email/*` - Email endpoints
 - `/api/competitors/*` - TikTok competitor analysis
-- `/api/supabase-fn/*` - Supabase proxy
-- `/api/profile-preview` - Profile scraping
 
 ## Pending Tasks
+- **P1: Google OAuth** - Re-implement social login (currently disabled)
 - **P1: Upload media PED + Google Drive** - File uploads in PED, per-user Drive connection
 - **P2: Builder-Competitors Integration** - Use competitor insights as Builder starting points
 - **Platform: Production deploy** - socialbase.pro needs re-deploy
 
 ## Key Files
-- `/app/frontend/tailwind.config.ts` - Design system colors and effects
-- `/app/frontend/src/index.css` - Global CSS with dark theme
-- `/app/frontend/src/pages/Landing.tsx` - Landing page
-- `/app/frontend/src/pages/Auth.tsx` - Auth page
-- `/app/frontend/src/components/layout/AppSidebar.tsx` - Sidebar
-- `/app/frontend/src/pages/Dashboard.tsx` - Dashboard
+- `/app/frontend/src/integrations/supabase/client.ts` - Custom Supabase replacement (CRITICAL)
+- `/app/backend/auth_db.py` - Custom auth + DB proxy (CRITICAL)
 - `/app/backend/server.py` - FastAPI backend
+- `/app/frontend/src/pages/Auth.tsx` - Auth page
+- `/app/frontend/src/components/layout/TopBar.tsx` - Brand selector
+- `/app/frontend/src/lib/deductCredits.ts` - Credit management with owner bypass
