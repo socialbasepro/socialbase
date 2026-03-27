@@ -37,7 +37,18 @@ export function TopBar({ onMenuToggle }: { onMenuToggle?: () => void }) {
   const [renameValue, setRenameValue] = useState("");
 
   const handleCreate = async () => {
-    if (!newName.trim() || !currentWorkspace || !user) return;
+    if (!newName.trim()) {
+      toast({ title: language === "it" ? "Inserisci il nome del brand" : "Enter brand name", variant: "destructive" });
+      return;
+    }
+    if (!user) {
+      toast({ title: language === "it" ? "Devi essere autenticato" : "Must be authenticated", variant: "destructive" });
+      return;
+    }
+    if (!currentWorkspace) {
+      toast({ title: language === "it" ? "Workspace non caricato, riprova" : "Workspace not loaded, retry", variant: "destructive" });
+      return;
+    }
     const isOverLimit = clients.length >= maxBrands;
     if (isOverLimit) {
       const ok = await deductCredits(user.id, "extra_brand");
@@ -51,27 +62,33 @@ export function TopBar({ onMenuToggle }: { onMenuToggle?: () => void }) {
       }
     }
     setCreating(true);
-    const { data, error } = await supabase
-      .from("clients")
-      .insert({
-        name: newName.trim(),
-        workspace_id: currentWorkspace.id,
-        niche: newNiche.trim() || null,
-        country: newCountry.trim() || null,
-      })
-      .select("*")
-      .single();
-    if (error) {
-      toast({ title: t("error"), description: error.message, variant: "destructive" });
-    } else if (data) {
-      toast({ title: t("topbar.brand_created"), description: isOverLimit ? `−${CREDIT_COSTS.extra_brand} crediti` : undefined });
-      setSelectedClient(data);
-      setNewName("");
-      setNewNiche("");
-      setNewCountry("");
-      setShowNew(false);
-      setOpen(false);
-      refetchClients();
+    try {
+      const { data, error } = await supabase
+        .from("clients")
+        .insert({
+          name: newName.trim(),
+          workspace_id: currentWorkspace.id,
+          niche: newNiche.trim() || null,
+          country: newCountry.trim() || null,
+        })
+        .select("*")
+        .single();
+      if (error) {
+        toast({ title: t("error"), description: error.message, variant: "destructive" });
+      } else if (data) {
+        toast({ title: t("topbar.brand_created"), description: isOverLimit ? `−${CREDIT_COSTS.extra_brand} crediti` : undefined });
+        setSelectedClient(data);
+        setNewName("");
+        setNewNiche("");
+        setNewCountry("");
+        setShowNew(false);
+        setOpen(false);
+        refetchClients();
+      } else {
+        toast({ title: language === "it" ? "Errore nella creazione" : "Creation error", variant: "destructive" });
+      }
+    } catch (err: any) {
+      toast({ title: t("error"), description: err.message, variant: "destructive" });
     }
     setCreating(false);
   };

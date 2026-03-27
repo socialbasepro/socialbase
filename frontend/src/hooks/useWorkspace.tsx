@@ -118,11 +118,33 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const load = async () => {
       // Only show loading state on first load, not on token refresh
       if (workspaces.length === 0) setLoading(true);
-      const { data, error } = await supabase
-        .from("workspaces").select("*").order("created_at", { ascending: true });
+      
+      // Fetch user's own workspaces
+      const { data: ownedData } = await supabase
+        .from("workspaces").select("*").eq("owner_id", user.id).order("created_at", { ascending: true });
+      
+      // Fetch workspaces where user is a member
+      const { data: memberData } = await supabase
+        .from("workspace_members").select("workspace_id").eq("user_id", user.id);
+      
       if (cancelled) return;
-      let nextWorkspaces = data ?? [];
-      if ((!nextWorkspaces || nextWorkspaces.length === 0) && !error) {
+      
+      let nextWorkspaces = ownedData ?? [];
+      
+      // Add shared workspaces (where user is member but not owner)
+      if (memberData && memberData.length > 0) {
+        const memberWsIds = memberData.map((m: any) => m.workspace_id);
+        const ownedIds = new Set(nextWorkspaces.map((w: any) => w.id));
+        for (const wsId of memberWsIds) {
+          if (!ownedIds.has(wsId)) {
+            const { data: sharedWs } = await supabase
+              .from("workspaces").select("*").eq("id", wsId).single();
+            if (sharedWs) nextWorkspaces.push(sharedWs);
+          }
+        }
+      }
+      
+      if ((!nextWorkspaces || nextWorkspaces.length === 0)) {
         const bootstrapped = await bootstrapWorkspace();
         if (bootstrapped) nextWorkspaces = [bootstrapped];
       }
