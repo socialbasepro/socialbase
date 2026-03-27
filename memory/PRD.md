@@ -17,27 +17,28 @@ Italian social media managers and content creators who need tools for TikTok con
 - **Support Chat**: Tawk.to
 
 ## Completed Features
-1. Auth (JWT + Google OAuth via Emergent) ✅
-2. Workspace/Brand management with data persistence ✅
-3. Builder AI Chat with canvas context analysis (Claude) ✅
-4. PED (Editorial Plan) generation (Claude) ✅
-5. Competitors TikTok analysis with **Apify real scraping** ✅ (2026-03-27)
-6. Competitors 4-column grid ranking layout ✅ (2026-03-27)
-7. "Implementa nel Builder" button from Competitors ✅ (2026-03-27)
-8. Instagram removed from Builder/PED/Competitors ✅ (2026-03-27)
-9. Workflow & Collaborators ✅
-10. Credits system ✅
-11. Email notifications ✅
-12. Support chat (instant open) ✅
-13. Dashboard with strategic insights ✅
-14. Brand Identity feature REMOVED per user request ✅
+1. Auth (JWT + Google OAuth via Emergent)
+2. Workspace/Brand management with data persistence
+3. Builder AI Chat with canvas context analysis (Claude)
+4. PED (Editorial Plan) generation (Claude)
+5. Competitors TikTok analysis with Apify real scraping (2026-03-27)
+6. Competitors 6-column grid layout, no ranking concept (2026-03-27)
+7. "Implementa nel Builder" button from Competitors
+8. Instagram removed from Builder/PED/Competitors
+9. Competitors detail dialog with TikTok embed (no AI analysis) (2026-03-27)
+10. Video URL fix - "Apri video su TikTok" opens direct video (2026-03-27)
+11. Workflow & Collaborators
+12. Credits system
+13. Email notifications
+14. Support chat (instant open)
+15. Dashboard with strategic insights
+16. Brand Identity feature REMOVED per user request
 
 ## P0 - In Progress
 - Stripe Payments (checkout + webhook endpoints exist, needs full testing)
 
 ## P1 - Upcoming
 - App performance optimization (custom client.ts proxy → caching)
-- Builder "Analizza" canvas context verification (code looks complete, needs user testing)
 - Competitors email notifications (daily/weekly best content digest)
 - Media Upload & Google Drive integration in PED
 
@@ -50,13 +51,13 @@ Italian social media managers and content creators who need tools for TikTok con
 - `/api/db/{collection}/{operation}` - DB proxy
 - `/api/ai/builder-chat` - Builder AI (streaming, Claude)
 - `/api/ai/ped-*` - PED AI endpoints
-- `/api/competitors/*` - Competitor profiles, ranking, refresh (Apify), explain
+- `/api/competitors/*` - Competitor profiles, content, refresh (Apify), explain
 - `/api/stripe/*` - Payment endpoints
 - `/api/email/*` - Email notifications
 
 ## 3rd Party Keys Required
 - Emergent LLM Key (configured)
-- Apify API Key (configured: apify_api_A7VZ...)
+- Apify API Key (configured)
 - Stripe API Key (test key configured)
 - Resend API Key (configured)
 
