@@ -292,11 +292,10 @@ export default function Auth() {
             type="button"
             variant="secondary"
             className="w-full h-12 rounded-full gap-3 transition-all"
-            onClick={async () => {
-              const { error } = await lovable.auth.signInWithOAuth("google", {
-                redirect_uri: window.location.origin,
-              });
-              if (error) toast.error(error.message);
+            onClick={() => {
+              // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+              const redirectUrl = window.location.origin + '/auth/callback';
+              window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
             }}
             data-testid="google-btn"
           >

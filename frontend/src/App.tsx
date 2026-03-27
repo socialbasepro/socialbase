@@ -23,6 +23,7 @@ import Workflow from "./pages/Workflow";
 import Competitors from "./pages/Competitors";
 
 import Auth from "./pages/Auth";
+import AuthCallback from "./pages/AuthCallback";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import NotFound from "./pages/NotFound";
@@ -81,6 +82,7 @@ const App = () => (
               <Routes>
                 <Route path="/" element={<LandingRoute />} />
                 <Route path="/auth" element={<AuthRoute />} />
+                <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/privacy" element={<PrivacyPolicy />} />
                 <Route path="/terms" element={<TermsOfService />} />
                 <Route element={<ProtectedRoute><WorkspaceProvider><AppLayout /></WorkspaceProvider></ProtectedRoute>}>

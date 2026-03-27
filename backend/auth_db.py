@@ -4,6 +4,7 @@ JWT-based auth with MongoDB storage.
 """
 import os
 import uuid
+import httpx
 import jwt
 import bcrypt
 import shutil
@@ -150,6 +151,93 @@ async def login(request: Request):
             "created_at": user.get("created_at"),
         },
     }
+
+
+@router.post("/auth/google/callback")
+async def google_oauth_callback(request: Request):
+    """Exchange Emergent Auth session_id for a JWT token."""
+    body = await request.json()
+    session_id = body.get("session_id")
+    if not session_id:
+        raise HTTPException(status_code=400, detail="session_id mancante")
+
+    # Exchange session_id with Emergent Auth
+    async with httpx.AsyncClient() as client:
+        resp = await client.get(
+            "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+            headers={"X-Session-ID": session_id},
+            timeout=15.0,
+        )
+    if resp.status_code != 200:
+        raise HTTPException(status_code=401, detail="Sessione Google non valida")
+
+    google_data = resp.json()
+    google_email = google_data.get("email", "").strip().lower()
+    google_name = google_data.get("name", "")
+    google_picture = google_data.get("picture", "")
+
+    if not google_email:
+        raise HTTPException(status_code=400, detail="Email Google non disponibile")
+
+    now = datetime.now(timezone.utc).isoformat()
+
+    # Find or create user
+    existing_user = await db.users.find_one({"email": google_email})
+    if existing_user:
+        user_id = existing_user["id"]
+        # Update metadata if needed
+        await db.users.update_one(
+            {"id": user_id},
+            {"$set": {"user_metadata.full_name": google_name, "user_metadata.picture": google_picture}},
+        )
+        await db.profiles.update_one(
+            {"user_id": user_id},
+            {"$set": {"full_name": google_name, "avatar_url": google_picture, "updated_at": now}},
+        )
+    else:
+        user_id = str(uuid.uuid4())
+        user_doc = {
+            "id": user_id,
+            "email": google_email,
+            "password_hash": "",  # No password for Google users
+            "user_metadata": {"full_name": google_name, "picture": google_picture},
+            "created_at": now,
+        }
+        await db.users.insert_one(user_doc)
+
+        profile_doc = {
+            "id": str(uuid.uuid4()),
+            "user_id": user_id,
+            "full_name": google_name,
+            "email": google_email,
+            "avatar_url": google_picture,
+            "credits": 200,
+            "plan_type": "free",
+            "created_at": now,
+            "updated_at": now,
+        }
+        await db.profiles.insert_one(profile_doc)
+
+        workspace_doc = {
+            "id": str(uuid.uuid4()),
+            "owner_id": user_id,
+            "name": "Il mio workspace",
+            "created_at": now,
+        }
+        await db.workspaces.insert_one(workspace_doc)
+
+    token = create_token(user_id, google_email, {"full_name": google_name, "picture": google_picture})
+
+    return {
+        "access_token": token,
+        "user": {
+            "id": user_id,
+            "email": google_email,
+            "user_metadata": {"full_name": google_name, "picture": google_picture},
+            "created_at": now,
+        },
+    }
+
 
 
 @router.get("/auth/me")

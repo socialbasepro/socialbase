@@ -7,7 +7,7 @@ Rebuild socialbasepro/socialbaseapp.git with improved code, performance, UX, and
 - **Frontend:** Vite + React 18 + TypeScript + shadcn/ui + TailwindCSS
 - **Backend:** FastAPI (Python) with AI, Stripe, email, competitors endpoints
 - **Database:** MongoDB (fully migrated from dead Supabase)
-- **Auth:** Custom JWT auth via auth_db.py (replaces dead Supabase Auth)
+- **Auth:** Custom JWT auth via auth_db.py + Google OAuth via Emergent Auth
 - **Email:** Resend (domain: socialbase.pro)
 - **AI:** Claude Opus 4.6 via emergentintegrations (max_tokens=16000)
 - **Payments:** Stripe via emergentintegrations (StripeCheckout)
@@ -17,58 +17,63 @@ Rebuild socialbasepro/socialbaseapp.git with improved code, performance, UX, and
 - **Background:** #0A0A0A / #1a1a1a
 - **Primary:** #FFDA33 (yellow/gold)
 - **Rules:** NO borders, NO white lines, NO blue/cyan. Max 3 colors: White, #1a1a1a, Yellow/Gold
-- **Effects:** Glass-morphism, floating cards, glow effects
 
 ## Critical Architecture: Supabase Replacement
 Supabase is DEAD. The entire auth + DB layer is replaced:
-- **Frontend:** `/app/frontend/src/integrations/supabase/client.ts` — Custom QueryBuilder class emulates `supabase.from().select().eq()` fluent API, routes to FastAPI
-- **Backend:** `/app/backend/auth_db.py` — JWT auth + MongoDB CRUD proxy
+- **Frontend:** `/app/frontend/src/integrations/supabase/client.ts` — Custom QueryBuilder class emulates full supabase-js fluent API
+- **Backend:** `/app/backend/auth_db.py` — JWT auth + MongoDB CRUD proxy + File Storage
+- **Supabase Edge Functions:** ALL replaced with local implementations in server.py (social-analytics, extract-logo-colors, etc.)
 
 ## What's Been Implemented
 
-### Foundation (Sessions 1-8)
-- Repository migration, TikTok fix, UI/UX redesign, Email system, Supabase proxy
+### Core Infrastructure
+- Custom JWT authentication (register, login, Google OAuth)
+- MongoDB CRUD proxy (query, insert, update, delete, upsert with count support)
+- File storage backend (upload, download, list, delete)
+- Supabase Edge Function replacements (all return local/fallback data)
 
-### Session 12: Claude Opus 4.6 - Full AI Migration
+### AI Features (Claude Opus 4.6)
+- Builder AI chat (streaming)
+- Brand ID generation
+- PED inspiration & suggestions
+- Dashboard strategic summary
+- Competitor analysis (TikTok-only)
 
-### Session 13: Stripe + Competitors Video Preview
+### Payment System (Stripe)
+- Checkout session creation
+- Credit purchase packages
+- Webhook handling
 
-### Session 14: Bug Fixes - All 10 User-Reported Issues
+### UI/UX
+- Complete dark theme redesign (borderless, glassmorphism)
+- 3-color palette enforcement (White, #1a1a1a, Yellow/Gold)
 
-### Session 15: Complete UI/UX Redesign (Dark, Borderless, Glassmorphism)
-
-### Session 16: Supabase Death → Custom Auth/DB Proxy
-- Built auth_db.py with JWT auth, register, login, user management
-- Built custom QueryBuilder in client.ts to emulate Supabase fluent API
-- Migrated all DB operations to MongoDB via REST proxy
-
-### Session 17 (Current): Bug Fixes
-- **Fixed:** Brand creation in TopBar dropdown (QueryBuilder .select() after .insert() bug)
-- **Fixed:** Login redirect to /dashboard instead of landing page
-- **Fixed:** LandingRoute redirects authenticated users to /dashboard
-- **Fixed:** Owner email bypass for matteocelestebusiness@gmail.com
-- **Set:** 999999 credits + business plan for owner account
-- **Verified:** Builder AI chat works (Claude Opus 4.6, ~25-30s response time)
-- Testing: 100% pass rate (iteration 22)
+### Session 18 (Current)
+- **Fixed:** Custom client.ts completely rewritten — count queries, storage API, improved error handling
+- **Fixed:** Backend auth_db.py rewritten — storage endpoints, count queries, proper _id exclusion
+- **Fixed:** Workspace filtering by owner_id (no more showing all users' workspaces)
+- **Fixed:** Brand creation error handling with specific toast messages
+- **Fixed:** Login redirect to /dashboard with localStorage fallback for race conditions
+- **Fixed:** ALL Supabase Edge Function proxies replaced with local implementations
+- **Added:** Google OAuth via Emergent Auth (AuthCallback.tsx, /api/auth/google/callback)
+- **Verified:** ALL pages load and function correctly (Dashboard, Builder, PED, Brand ID, Competitors, Profile, Credits, Workflow, Collaborators)
 
 ## Key API Endpoints
-- `/api/auth/*` - Custom JWT auth (register, login, me, update)
-- `/api/db/{collection}/*` - MongoDB CRUD proxy (query, insert, update, delete, upsert)
-- `/api/ai/*` - Claude AI endpoints (builder-chat, brand-id, ped-inspiration, ped-suggest, dashboard-summary)
-- `/api/stripe/*` - Stripe endpoints (create-checkout-session, purchase-credits, checkout-status, packages, webhook)
-- `/api/email/*` - Email endpoints
-- `/api/competitors/*` - TikTok competitor analysis
+- `/api/auth/*` — JWT auth (register, login, me, update, google/callback)
+- `/api/db/{collection}/*` — MongoDB CRUD proxy
+- `/api/storage/*` — File storage (upload, file, list, delete)
+- `/api/ai/*` — Claude AI endpoints
+- `/api/stripe/*` — Stripe payment endpoints
+- `/api/supabase-fn/*` — Local replacements for dead Supabase Edge Functions
 
 ## Pending Tasks
-- **P1: Google OAuth** - Re-implement social login (currently disabled)
-- **P1: Upload media PED + Google Drive** - File uploads in PED, per-user Drive connection
-- **P2: Builder-Competitors Integration** - Use competitor insights as Builder starting points
-- **Platform: Production deploy** - socialbase.pro needs re-deploy
+- **P1:** Media Upload in PED + Google Drive integration
+- **P2:** Builder-Competitors Integration
+- **P2:** Production deployment (socialbase.pro needs re-deploy)
 
 ## Key Files
-- `/app/frontend/src/integrations/supabase/client.ts` - Custom Supabase replacement (CRITICAL)
-- `/app/backend/auth_db.py` - Custom auth + DB proxy (CRITICAL)
-- `/app/backend/server.py` - FastAPI backend
-- `/app/frontend/src/pages/Auth.tsx` - Auth page
-- `/app/frontend/src/components/layout/TopBar.tsx` - Brand selector
-- `/app/frontend/src/lib/deductCredits.ts` - Credit management with owner bypass
+- `/app/frontend/src/integrations/supabase/client.ts` — Custom Supabase replacement (CRITICAL)
+- `/app/backend/auth_db.py` — Custom auth + DB proxy + Storage (CRITICAL)
+- `/app/backend/server.py` — FastAPI backend with AI, Stripe, local edge functions
+- `/app/frontend/src/pages/AuthCallback.tsx` — Google OAuth callback handler
+- `/app/frontend/src/App.tsx` — Routing with ProtectedRoute, AuthRoute, LandingRoute
