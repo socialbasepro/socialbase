@@ -81,7 +81,7 @@ export default function PED() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingData, setEditingData] = useState<Partial<PostFormData> | undefined>();
-  const [activeTab, setActiveTab] = useState<"instagram" | "tiktok">("instagram");
+  const [activeTab, setActiveTab] = useState<"tiktok">("tiktok");
   const [trashConfirmId, setTrashConfirmId] = useState<string | null>(null);
   const [permanentDeleteId, setPermanentDeleteId] = useState<string | null>(null);
   const [showSendApproval, setShowSendApproval] = useState(false);
@@ -362,29 +362,10 @@ export default function PED() {
         )}
       </div>
 
-      {/* Platform Tabs */}
+      {/* Platform Tab */}
       <div className="flex items-center gap-2">
         <button
-          onClick={() => setActiveTab("instagram")}
-          className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all border",
-            activeTab === "instagram"
-              ? "bg-gradient-to-r from-pink-500/15 to-purple-500/15 text-pink-400 border-pink-500/30"
-              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
-          )}
-          data-testid="tab-instagram"
-        >
-          <ImageIcon className="w-4 h-4" />
-          Instagram ({igCount})
-        </button>
-        <button
-          onClick={() => setActiveTab("tiktok")}
-          className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all border",
-            activeTab === "tiktok"
-              ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
-              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
-          )}
+          className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all border bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
           data-testid="tab-tiktok"
         >
           <Film className="w-4 h-4" />

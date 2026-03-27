@@ -1038,42 +1038,56 @@ Sii conciso ma incisivo. Rispondi come un esperto di social media marketing."""
 
 @api_router.post("/ai/builder-chat")
 async def ai_builder_chat(request: Request):
-    """Claude-powered Builder chat for content creation - streaming"""
+    """Claude-powered Builder chat for content creation - fast streaming"""
     body = json_mod.loads(await request.body())
     message = body.get("message", "")
     history = body.get("history", [])
     payload = body.get("payload", "")
 
+    # Convert payload to readable context if it's a dict/list
+    if isinstance(payload, (dict, list)):
+        payload_text = json_mod.dumps(payload, ensure_ascii=False, indent=1)
+    else:
+        payload_text = str(payload) if payload else "Canvas vuoto"
+
     system_msg = """Sei un esperto di social media marketing e content creation italiano di altissimo livello.
-Aiuti a creare contenuti virali, strategie di marketing, copy persuasivo, piani editoriali e analisi di mercato.
-Rispondi in italiano. Sii dettagliato, creativo e concreto. Non mettere limiti alla lunghezza delle risposte.
-Quando suggerisci contenuti, includi: hook, copy completo, hashtag, CTA, orario migliore di pubblicazione."""
+Il tuo compito è ANALIZZARE ATTENTAMENTE tutto ciò che l'utente mette nel canvas del Builder e fornire insight strategici.
+
+REGOLE:
+1. LEGGI ogni singolo elemento nel canvas: link, profili, note, immagini, connessioni tra elementi
+2. Per ogni link/video analizza: hook, struttura, motivo del successo, engagement
+3. Per ogni profilo analizza: nicchia, stile, frequenza, punti di forza
+4. Per le connessioni tra elementi: capisci PERCHÉ l'utente li ha collegati
+5. Rispondi in italiano, sii SPECIFICO e ACTIONABLE con dati concreti
+6. Quando suggerisci contenuti: hook, copy completo, hashtag, CTA, orario migliore
+7. Non mettere limiti alla lunghezza delle risposte - sii dettagliato"""
 
     # Build conversation history
     history_text = ""
-    for msg in history[-10:]:
+    for msg in history[-6:]:
         role = "Utente" if msg.get("role") == "user" else "Assistente"
-        history_text += f"\n{role}: {msg.get('content', '')}"
+        content = msg.get("content", "")[:500]  # Limit history length for speed
+        history_text += f"\n{role}: {content}"
 
-    full_prompt = f"""Contesto canvas/progetto attuale:
-{payload}
+    full_prompt = f"""=== CONTENUTO DEL CANVAS (Analizza tutto attentamente) ===
+{payload_text}
 
-Conversazione precedente:{history_text}
+=== CONVERSAZIONE PRECEDENTE ==={history_text}
 
-Utente: {message}"""
+=== RICHIESTA UTENTE ===
+{message}"""
 
     try:
         chat = LlmChat(
             api_key=EMERGENT_LLM_KEY,
             session_id=f"builder-{uuid.uuid4().hex[:8]}",
             system_message=system_msg
-        ).with_model("anthropic", "claude-opus-4-6").with_params(max_tokens=16000)
+        ).with_model("anthropic", "claude-sonnet-4-5").with_params(max_tokens=8000)
 
         response = await chat.send_message(UserMessage(text=full_prompt))
 
         async def stream():
-            # Stream response in chunks for smooth UX
-            chunk_size = 20
+            chunk_size = 30
             for i in range(0, len(response), chunk_size):
                 yield response[i:i+chunk_size]
 

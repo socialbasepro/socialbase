@@ -119,7 +119,7 @@ function BuilderInner() {
   const [textInput, setTextInput] = useState("");
   const [profileInput, setProfileInput] = useState("");
   
-  const [profilePlatform, setProfilePlatform] = useState("instagram");
+  const [profilePlatform, setProfilePlatform] = useState("tiktok");
   const [loading, setLoading] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -128,7 +128,7 @@ function BuilderInner() {
   const [projectsLoading, setProjectsLoading] = useState(false);
   const [accountAnalytics, setAccountAnalytics] = useState<Record<string, any>>({});
   const [analyticsLoading, setAnalyticsLoading] = useState<string | null>(null);
-  const [dashPlatform, setDashPlatform] = useState<"instagram" | "tiktok">("instagram");
+  const [dashPlatform, setDashPlatform] = useState<"tiktok">("tiktok");
   const [dashPeriod, setDashPeriod] = useState<"7d" | "30d">("30d");
   const [dashLoading, setDashLoading] = useState(false);
   const { toast } = useToast();
@@ -940,7 +940,7 @@ function BuilderInner() {
                   <>
                     <p className="text-[11px] text-muted-foreground">{t("builder.profile_desc")}</p>
                     <div className="flex gap-1">
-                      {["instagram", "youtube", "tiktok"].map((p) => (
+                      {["tiktok", "youtube"].map((p) => (
                         <button
                           key={p}
                           onClick={() => setProfilePlatform(p)}
@@ -1085,7 +1085,7 @@ function BuilderInner() {
                       <div>
                         <p className="text-[10px] font-medium text-muted-foreground mb-1">{t("builder.dashboard_select_platform")}</p>
                         <div className="flex gap-1">
-                          {(["instagram", "tiktok"] as const).map((p) => (
+                          {(["tiktok"] as const).map((p) => (
                             <button
                               key={p}
                               onClick={() => setDashPlatform(p)}
@@ -1093,7 +1093,7 @@ function BuilderInner() {
                                 dashPlatform === p ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
                               }`}
                             >
-                              {p === "instagram" ? "Instagram" : "TikTok"}
+                              TikTok
                             </button>
                           ))}
                         </div>
