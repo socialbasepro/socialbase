@@ -4,13 +4,13 @@
 Full-stack social media management platform (SocialBase) with AI-powered content creation, competitor analysis, editorial planning, and team collaboration.
 
 ## User Persona
-Italian social media managers and content creators who need tools for TikTok content strategy, competitor benchmarking, and editorial planning.
+Italian social media managers and content creators who need tools for TikTok and Instagram content strategy, competitor benchmarking, and editorial planning.
 
 ## Core Architecture
 - **Frontend**: React + Vite + Tailwind CSS + shadcn/ui
 - **Backend**: FastAPI + MongoDB
 - **AI**: Claude Opus 4.6 via emergentintegrations (Emergent LLM Key)
-- **Scraping**: Apify Python SDK (clockworks/tiktok-scraper)
+- **Scraping**: Apify Python SDK (clockworks/tiktok-scraper + apify/instagram-reel-scraper)
 - **Auth/DB**: Custom Supabase mock (client.ts → auth_db.py → MongoDB)
 - **Payments**: Stripe (backend endpoints)
 - **Email**: Resend
@@ -21,52 +21,47 @@ Italian social media managers and content creators who need tools for TikTok con
 2. Workspace/Brand management with data persistence
 3. Builder AI Chat with canvas context analysis (Claude)
 4. PED (Editorial Plan) generation (Claude)
-5. Competitors TikTok analysis with Apify real scraping
-6. Competitors 5-column grid layout (2026-03-28)
-7. Competitors detail dialog with cover preview + play button (2026-03-28)
-8. Video URL fix: getVideoUrl() always constructs /video/{id} (2026-03-28)
-9. "Implementa nel Builder" button from Competitors
-10. Instagram removed from Builder/PED/Competitors
-11. Workflow & Collaborators
-12. Credits system
-13. Email notifications
-14. Support chat (instant open)
-15. Dashboard with strategic insights
-16. Brand Identity feature REMOVED per user request
+5. Competitors TikTok + Instagram analysis with Apify (2026-03-28)
+6. Competitors: Profili tab first with top 3 content mini-previews (2026-03-28)
+7. Competitors: 5-column content grid (2026-03-28)
+8. Competitors: "Implementa nel Builder" button
+9. Competitors: Notification settings (auto-update toggle, email time picker, in-app) (2026-03-28)
+10. Notification bell in sidebar with unread count badge (2026-03-28)
+11. Video URL fix - always opens video, not profile
+12. Workflow & Collaborators
+13. Credits system
+14. Email notifications
+15. Support chat (instant open)
+16. Dashboard with strategic insights
+17. Brand Identity feature REMOVED per user request
+18. Instagram removed from Builder/PED (kept in Competitors + Dashboard)
 
 ## P0 - In Progress
 - Stripe Payments (checkout + webhook endpoints exist, needs full testing)
 
 ## P1 - Upcoming
 - App performance optimization (custom client.ts proxy → caching)
-- Competitors email notifications (daily/weekly best content digest)
 - Media Upload & Google Drive integration in PED
 
 ## P2 - Backlog
-- Refactor server.py into modular routers (currently 1500+ lines)
+- Refactor server.py into modular routers (1900+ lines)
 - Production deployment fix (platform-level issue)
+- Competitors: scheduled auto-refresh job (cron)
 
 ## Key API Endpoints
 - `/api/auth/*` - Auth endpoints
 - `/api/db/{collection}/{operation}` - DB proxy
-- `/api/ai/builder-chat` - Builder AI (streaming, Claude)
-- `/api/ai/ped-*` - PED AI endpoints
-- `/api/competitors/*` - Competitor profiles, content, refresh (Apify)
+- `/api/ai/*` - AI endpoints (Claude)
+- `/api/competitors/*` - Profiles, content, refresh, settings, auto-refresh
+- `/api/notifications/*` - In-app notifications (list, unread, mark-read)
 - `/api/stripe/*` - Payment endpoints
-- `/api/email/*` - Email notifications
 
-## 3rd Party Keys Required
+## 3rd Party Keys
 - Emergent LLM Key (configured)
 - Apify API Key (configured)
 - Stripe API Key (test key configured)
 - Resend API Key (configured)
 
-## Key Files
-- `/app/backend/server.py` - Core API logic (1500+ lines)
-- `/app/backend/auth_db.py` - Custom DB/Auth proxy
-- `/app/frontend/src/pages/Competitors.tsx` - 5-col grid, Apify scraping UI
-- `/app/frontend/src/pages/Builder.tsx` - Canvas AI chat
-- `/app/frontend/src/integrations/supabase/client.ts` - Mocked Supabase client
-
 ## Test Reports
-- iteration_24.json: Competitors Apify scraping + grid layout (100% pass)
+- iteration_25.json: Instagram + Notifications + Profili-first (100% pass)
+- iteration_24.json: Apify TikTok scraping (100% pass)
