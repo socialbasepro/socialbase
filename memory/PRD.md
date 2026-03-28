@@ -8,32 +8,34 @@ Full-stack social media management platform (SocialBase) with AI-powered content
 - **Backend**: FastAPI + MongoDB
 - **AI**: Claude Opus 4.6 via emergentintegrations
 - **Scraping**: Apify (clockworks/tiktok-scraper + apify/instagram-reel-scraper)
-- **Auth/DB**: Custom Supabase mock (client.ts → auth_db.py → MongoDB)
+- **Auth/DB**: Custom Supabase mock (client.ts -> auth_db.py -> MongoDB)
 - **Payments**: Stripe | **Email**: Resend | **Chat**: Tawk.to
 
 ## Completed Features
 1. Auth (JWT + Google OAuth)
 2. Workspace/Brand management
 3. Builder AI Chat with canvas context (Claude)
-4. PED with TikTok + Instagram tabs (2026-03-28)
-5. Competitors: Profili-only with TikTok/Instagram sections (2026-03-28)
+4. PED with TikTok + Instagram tabs
+5. Competitors: Split into 2 separate pages - TikTok (/competitors/tiktok) and Instagram (/competitors/instagram) (2026-03-28)
 6. Competitors: Top 3 content per profile + "Implementa nel Builder" grouped (2026-03-28)
 7. Competitors: Instagram scraping via Apify (2026-03-28)
-8. Competitors: Notification settings (auto-update, email, in-app)
-9. Builder: Auto-groups competitor videos in GroupNode (2026-03-28)
-10. Sidebar: Bell icon notification (no text label)
-11. PED: AI Inspiration removed (2026-03-28)
-12. Workflow & Collaborators
-13. Credits system, Email notifications, Dashboard insights
+8. Competitors: Single profile refresh button ("Aggiorna") (2026-03-28)
+9. Competitors: Notification settings (auto-update, email, in-app)
+10. Builder: CompetitorVideoNode with cover image, stats, platform badge (2026-03-28)
+11. Builder: Auto-groups competitor videos in GroupNode (2026-03-28)
+12. PED: AI Inspiration removed
+13. Sidebar: Bell removed, reordered (Competitors before PED)
+14. Workflow & Collaborators
+15. Credits system, Email notifications, Dashboard insights
 
 ## P0 - Pending
-- Stripe Payments full testing
+- Stripe Payments full testing/reconnection
 
 ## P1 - Upcoming
+- Email Notifications for Competitors (daily digest with top content)
 - App performance optimization
 - Media Upload + Google Drive in PED
-- Scheduled auto-refresh cron job
 
 ## P2 - Backlog
 - Refactor server.py into modular routers
-- Production deployment fix
+- Production deployment fix (socialbase.pro)
