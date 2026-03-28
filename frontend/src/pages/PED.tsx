@@ -9,9 +9,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Plus, Trash2, Loader2, CheckCircle2, XCircle, Clock, Send,
   Film, Pencil, RotateCcw, Link2, Image as ImageIcon, Camera,
-  Hash, AtSign, Music, MapPin, Coins, Eye, Copy,
+  Hash, AtSign, Music, MapPin, Coins, Eye, Copy, Instagram,
 } from "lucide-react";
-import InspirationSection from "@/components/ped/InspirationSection";
 import PostCommentPanel from "@/components/ped/PostCommentPanel";
 import CreatePostForm, { type PostFormData } from "@/components/ped/CreatePostForm";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
@@ -81,7 +80,7 @@ export default function PED() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingData, setEditingData] = useState<Partial<PostFormData> | undefined>();
-  const [activeTab, setActiveTab] = useState<"tiktok">("tiktok");
+  const [activeTab, setActiveTab] = useState<"tiktok" | "instagram">("tiktok");
   const [trashConfirmId, setTrashConfirmId] = useState<string | null>(null);
   const [permanentDeleteId, setPermanentDeleteId] = useState<string | null>(null);
   const [showSendApproval, setShowSendApproval] = useState(false);
@@ -303,7 +302,6 @@ export default function PED() {
 
   const filteredItems = items.filter(i => i.platform === activeTab);
   const filteredTrash = trashedItems.filter(i => i.platform === activeTab);
-  const tkCount = items.filter(i => i.platform === "tiktok").length;
 
   return (
     <div className="max-w-5xl mx-auto space-y-5" data-testid="ped-page">
@@ -361,19 +359,31 @@ export default function PED() {
         )}
       </div>
 
-      {/* Platform Tab */}
+      {/* Platform Tabs */}
       <div className="flex items-center gap-2">
         <button
-          className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all border bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
+          onClick={() => setActiveTab("tiktok")}
+          className={cn(
+            "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all border",
+            activeTab === "tiktok" ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30" : "text-muted-foreground border-border hover:bg-muted/30"
+          )}
           data-testid="tab-tiktok"
         >
           <Film className="w-4 h-4" />
-          TikTok ({tkCount})
+          TikTok ({items.filter(i => i.platform === "tiktok").length})
+        </button>
+        <button
+          onClick={() => setActiveTab("instagram")}
+          className={cn(
+            "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all border",
+            activeTab === "instagram" ? "bg-pink-500/15 text-pink-400 border-pink-500/30" : "text-muted-foreground border-border hover:bg-muted/30"
+          )}
+          data-testid="tab-instagram"
+        >
+          <Instagram className="w-4 h-4" />
+          Instagram ({items.filter(i => i.platform === "instagram").length})
         </button>
       </div>
-
-      {/* Inspiration */}
-      <InspirationSection recentPosts={filteredItems} platform={activeTab} clientName={selectedClient?.name} />
 
       {/* Create / Edit Form */}
       <AnimatePresence>

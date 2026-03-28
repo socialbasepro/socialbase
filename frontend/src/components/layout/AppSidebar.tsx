@@ -211,13 +211,12 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
 
       {/* Fixed bottom section with separator */}
       <div className="mt-auto px-3 pt-3 pb-3 space-y-1" style={{boxShadow:"0 -1px 0 rgba(255,255,255,0.03)"}}>
-        {/* Notification bell */}
+        {/* Notification bell (icon only, no menu text) */}
         <div className="relative">
           <button
             onClick={() => { setShowNotifs(!showNotifs); if (!showNotifs) loadNotifications(); }}
             className={cn(
-              "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-sidebar-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent relative",
-              collapsed && !isMobile && "justify-center px-0"
+              "w-full flex items-center justify-center px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-sidebar-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent relative",
             )}
             data-testid="notification-bell"
           >
@@ -229,7 +228,6 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
                 </span>
               )}
             </div>
-            {(!collapsed || isMobile) && <span>Notifiche</span>}
           </button>
 
           {/* Notification dropdown */}

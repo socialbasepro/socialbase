@@ -488,42 +488,50 @@ function BuilderInner() {
   };
 
 
-  // Load competitor insights from sessionStorage (when "Implementa nel Builder" is clicked)
+  // Load competitor insights from sessionStorage - auto-group the video nodes
   useEffect(() => {
     const raw = sessionStorage.getItem("competitor_insights");
     if (!raw) return;
     try {
       const insights = JSON.parse(raw) as Array<{
         url: string; description: string; username: string;
-        platform: string; rank: number; engagement: number;
+        platform: string; engagement: number;
         likes: number; plays: number; cover_url?: string;
       }>;
       if (insights.length === 0) return;
-      
-      const newNodes: Node[] = [];
-      insights.forEach((item, i) => {
-        // Add link node for the video
-        newNodes.push({
-          id: getId(),
-          type: "linkNode",
-          position: { x: 200 + i * 280, y: 100 },
-          data: { url: item.url, platform: "tiktok", onDelete: deleteNode },
-        });
-        // Add text node with analysis context
-        newNodes.push({
-          id: getId(),
-          type: "textNode",
-          position: { x: 200 + i * 280, y: 350 },
-          data: {
-            text: `#${item.rank} @${item.username}\n${item.description?.slice(0, 150) || ""}\nEngagement: ${item.engagement?.toLocaleString()} | Likes: ${item.likes?.toLocaleString()} | Views: ${item.plays?.toLocaleString()}`,
-            onDelete: deleteNode,
-          },
-        });
-      });
-      
-      setNodes((nds) => [...nds, ...newNodes]);
+
+      const padding = 30;
+      const headerH = 48;
+      const nodeW = 260;
+      const nodeH = 180;
+      const gap = 20;
+
+      // Create link nodes for each video (only videos, no text)
+      const linkNodes: Node[] = insights.map((item, i) => ({
+        id: getId(),
+        type: "linkNode",
+        position: { x: padding + i * (nodeW + gap), y: headerH + padding },
+        data: { url: item.url, platform: item.platform || "tiktok", onDelete: deleteNode },
+      }));
+
+      // Create a group node containing all link nodes
+      const groupId = getId();
+      const groupW = insights.length * (nodeW + gap) - gap + padding * 2;
+      const groupH = nodeH + headerH + padding * 2;
+      const groupNode: Node = {
+        id: groupId,
+        type: "groupNode",
+        position: { x: 100, y: 80 },
+        data: { label: `Top ${insights.length} Competitor`, color: "green", onDelete: deleteNode },
+        style: { width: groupW, height: groupH },
+      };
+
+      // Assign parent to link nodes
+      const parentedLinks = linkNodes.map(n => ({ ...n, parentId: groupId }));
+
+      setNodes((nds) => sortNodesForParenting([...nds, groupNode, ...parentedLinks]));
       sessionStorage.removeItem("competitor_insights");
-      toast({ title: `${insights.length} contenuti competitor importati nel canvas!` });
+      toast({ title: `${insights.length} video competitor raggruppati nel canvas!` });
     } catch { /* ignore parse errors */ }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
