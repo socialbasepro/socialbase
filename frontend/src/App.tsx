@@ -93,6 +93,8 @@ const App = () => (
                   <Route path="/collaborators" element={<Collaborators />} />
                   <Route path="/affiliates" element={<Affiliates />} />
                   <Route path="/workflow" element={<Workflow />} />
+                  <Route path="/competitors/tiktok" element={<Competitors />} />
+                  <Route path="/competitors/instagram" element={<Competitors />} />
                   <Route path="/competitors" element={<Competitors />} />
                   
                 </Route>

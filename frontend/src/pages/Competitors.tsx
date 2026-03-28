@@ -16,7 +16,7 @@ import { callBackendApi } from "@/lib/supabaseProxy";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 type CompetitorProfile = {
@@ -107,12 +107,14 @@ function MiniContentCard({ item }: { item: ContentItem }) {
   );
 }
 
-/* ---- PROFILE CARD with top 3 per platform ---- */
-function EnhancedProfileCard({ profile, topContent, onDelete }: {
+/* ---- PROFILE CARD ---- */
+function EnhancedProfileCard({ profile, topContent, onDelete, onRefreshProfile, refreshingProfile }: {
   profile: CompetitorProfile; topContent: ContentItem[]; onDelete: (id: string) => void;
+  onRefreshProfile: (profileId: string) => void; refreshingProfile: string | null;
 }) {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const isRefreshing = refreshingProfile === profile.id;
 
   const handleImplementBuilder = () => {
     if (topContent.length === 0) return;
@@ -130,28 +132,20 @@ function EnhancedProfileCard({ profile, topContent, onDelete }: {
     navigate("/builder");
   };
 
-  const platformLabel = profile.platform === "instagram" ? "Instagram" : "TikTok";
-  const platformColor = profile.platform === "instagram" ? "pink" : "cyan";
-
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} layout>
       <Card className="p-4 transition-all hover:shadow-lg bg-card/80" data-testid={`profile-card-${profile.id}`}>
-        {/* Profile Header */}
         <div className="flex items-start gap-3">
           <ProfileAvatar src={profile.avatar_url} username={profile.username} size="lg" />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <h3 className="font-semibold text-sm truncate">{profile.display_name}</h3>
-              <Badge variant="outline" className={cn(
-                "text-[9px] px-1.5 py-0",
-                profile.platform === "instagram" ? "border-pink-500/40 text-pink-400" : "border-cyan-500/40 text-cyan-400"
-              )}>
-                <PlatformIcon platform={profile.platform} className="w-3 h-3 mr-1" />
-                {platformLabel}
-              </Badge>
               {profile.verified && <Badge variant="outline" className="text-[9px] px-1 py-0 border-primary/50 text-primary">Verificato</Badge>}
             </div>
-            <span className="text-xs text-muted-foreground">@{profile.username}</span>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <PlatformIcon platform={profile.platform} className="w-3.5 h-3.5" />
+              <span className="text-xs text-muted-foreground">@{profile.username}</span>
+            </div>
             <div className="flex items-center gap-4 mt-1.5">
               {profile.followers && <div><span className="text-sm font-bold">{profile.followers}</span><span className="text-[10px] text-muted-foreground ml-1">Follower</span></div>}
               {profile.posts && <div><span className="text-sm font-bold">{profile.posts}</span><span className="text-[10px] text-muted-foreground ml-1">Video</span></div>}
@@ -159,6 +153,11 @@ function EnhancedProfileCard({ profile, topContent, onDelete }: {
             </div>
           </div>
           <div className="flex flex-col gap-1 shrink-0">
+            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
+              onClick={() => onRefreshProfile(profile.id)} disabled={isRefreshing}
+              title="Aggiorna questo profilo" data-testid={`refresh-profile-${profile.id}`}>
+              {isRefreshing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+            </Button>
             <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
               onClick={() => window.open(profile.profile_link || `https://www.${profile.platform === 'instagram' ? 'instagram' : 'tiktok'}.com/@${profile.username}`, "_blank")}
               data-testid={`visit-profile-${profile.id}`}>
@@ -171,33 +170,30 @@ function EnhancedProfileCard({ profile, topContent, onDelete }: {
           </div>
         </div>
 
-        {/* Top 3 Content Preview */}
+        {/* Top 3 Content */}
         {topContent.length > 0 ? (
           <div className="mt-3 pt-3 border-t border-border/50">
             <div className="flex items-center justify-between mb-2">
               <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Top 3 della settimana</p>
               <Button
-                variant="outline"
                 size="sm"
-                className={cn(
-                  "h-7 text-xs gap-1.5 rounded-full",
-                  profile.platform === "instagram" ? "hover:bg-pink-500/10 hover:text-pink-400 hover:border-pink-500/30" : "hover:bg-cyan-500/10 hover:text-cyan-400 hover:border-cyan-500/30"
-                )}
+                className="h-8 text-xs gap-1.5 rounded-full font-bold shadow-md"
                 onClick={handleImplementBuilder}
                 data-testid={`implement-builder-${profile.id}`}
               >
-                <Zap className="w-3 h-3" /> Implementa nel Builder
+                <Zap className="w-3.5 h-3.5" /> IMPLEMENTA NEL BUILDER
               </Button>
             </div>
             <div className="grid grid-cols-3 gap-2">
-              {topContent.slice(0, 3).map((item) => (
-                <MiniContentCard key={item.id} item={item} />
-              ))}
+              {topContent.slice(0, 3).map((item) => <MiniContentCard key={item.id} item={item} />)}
             </div>
           </div>
         ) : (
           <div className="mt-3 pt-3 border-t border-border/50 text-center py-3">
-            <p className="text-[10px] text-muted-foreground">Nessun contenuto recente. Clicca "Aggiorna tutti" per analizzare.</p>
+            <p className="text-[10px] text-muted-foreground">Nessun contenuto recente.</p>
+            <Button variant="outline" size="sm" className="mt-2 text-xs gap-1.5" onClick={() => onRefreshProfile(profile.id)} disabled={isRefreshing}>
+              {isRefreshing ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />} Aggiorna
+            </Button>
           </div>
         )}
       </Card>
@@ -210,6 +206,11 @@ export default function Competitors() {
   const { user } = useAuth();
   const { selectedClient } = useWorkspace();
   const { toast } = useToast();
+  const location = useLocation();
+
+  // Detect platform from URL
+  const currentPlatform: "tiktok" | "instagram" = location.pathname.includes("/instagram") ? "instagram" : "tiktok";
+  const isTikTok = currentPlatform === "tiktok";
 
   const [profiles, setProfiles] = useState<CompetitorProfile[]>([]);
   const [content, setContent] = useState<ContentItem[]>([]);
@@ -217,6 +218,7 @@ export default function Competitors() {
   const [refreshedAt, setRefreshedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshingProfile, setRefreshingProfile] = useState<string | null>(null);
   const [addingProfile, setAddingProfile] = useState(false);
   const [linkInput, setLinkInput] = useState("");
 
@@ -256,8 +258,9 @@ export default function Competitors() {
 
   const handleAddProfile = async () => {
     if (!clientId || !linkInput.trim()) return;
-    if (!linkInput.includes("tiktok.com") && !linkInput.includes("instagram.com")) {
-      toast({ title: "Link non valido", description: "Inserisci un link di un profilo TikTok o Instagram", variant: "destructive" });
+    const expectedDomain = isTikTok ? "tiktok.com" : "instagram.com";
+    if (!linkInput.includes(expectedDomain)) {
+      toast({ title: "Link non valido", description: `Inserisci un link di un profilo ${isTikTok ? "TikTok" : "Instagram"}`, variant: "destructive" });
       return;
     }
     setAddingProfile(true);
@@ -282,7 +285,7 @@ export default function Competitors() {
     }
   };
 
-  const handleRefresh = async () => {
+  const handleRefreshAll = async () => {
     if (!clientId) return;
     setRefreshing(true);
     try {
@@ -296,11 +299,24 @@ export default function Competitors() {
         if (grouped[item.profile_id].length < 3) grouped[item.profile_id].push(item);
       }
       setProfileTopContent(grouped);
-      toast({ title: `${result?.total || 0} contenuti analizzati con Apify.` });
+      toast({ title: `${result?.total || 0} contenuti analizzati.` });
     } catch (e: any) {
       toast({ title: "Errore", description: e.message, variant: "destructive" });
     }
     setRefreshing(false);
+  };
+
+  const handleRefreshProfile = async (profileId: string) => {
+    setRefreshingProfile(profileId);
+    try {
+      const result = await callBackendApi<{ content: ContentItem[]; total: number }>(`/api/competitors/refresh-profile/${profileId}`, {});
+      const newTop = result?.content || [];
+      setProfileTopContent(prev => ({ ...prev, [profileId]: newTop }));
+      toast({ title: `${result?.total || 0} contenuti aggiornati per questo profilo.` });
+    } catch (e: any) {
+      toast({ title: "Errore", description: e.message, variant: "destructive" });
+    }
+    setRefreshingProfile(null);
   };
 
   const handleSaveSettings = async () => {
@@ -316,9 +332,9 @@ export default function Competitors() {
     setSavingSettings(false);
   };
 
-  // Separate profiles by platform
-  const tiktokProfiles = profiles.filter(p => p.platform === "tiktok");
-  const instagramProfiles = profiles.filter(p => p.platform === "instagram");
+  // Filter profiles for current platform
+  const filteredProfiles = profiles.filter(p => p.platform === currentPlatform);
+  const platformLabel = isTikTok ? "TikTok" : "Instagram";
 
   if (!selectedClient) {
     return (
@@ -332,22 +348,26 @@ export default function Competitors() {
   }
 
   return (
-    <div className="max-w-[1600px] mx-auto space-y-5" data-testid="competitors-page">
+    <div className="max-w-[1400px] mx-auto space-y-5" data-testid="competitors-page">
       {/* Header */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-heading font-bold flex items-center gap-3" data-testid="competitors-title">
-            <div className="h-9 w-9 rounded-xl bg-primary/10 flex items-center justify-center"><Trophy className="w-5 h-5 text-primary" /></div>
-            Competitors
-          </h1>
-          <p className="text-muted-foreground text-sm mt-1">Monitora i migliori contenuti TikTok e Instagram dei tuoi competitor.</p>
+        <div className="flex items-center gap-3">
+          <div className={cn("h-9 w-9 rounded-xl flex items-center justify-center", isTikTok ? "bg-cyan-500/10" : "bg-pink-500/10")}>
+            <PlatformIcon platform={currentPlatform} className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-heading font-bold" data-testid="competitors-title">
+              Competitors {platformLabel}
+            </h1>
+            <p className="text-muted-foreground text-sm">Monitora i migliori contenuti {platformLabel} dei tuoi competitor.</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" className="gap-2" onClick={() => setShowSettings(true)} data-testid="settings-btn">
             <Settings2 className="w-3.5 h-3.5" /> Notifiche
           </Button>
-          {profiles.length > 0 && (
-            <Button onClick={handleRefresh} disabled={refreshing} size="sm" className="gap-2 rounded-full" data-testid="refresh-btn">
+          {filteredProfiles.length > 0 && (
+            <Button onClick={handleRefreshAll} disabled={refreshing} size="sm" className="gap-2 rounded-full" data-testid="refresh-all-btn">
               {refreshing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
               {refreshing ? "Analisi..." : "Aggiorna tutti"}
             </Button>
@@ -355,16 +375,15 @@ export default function Competitors() {
         </div>
       </div>
 
-      {/* Add Profile Input */}
-      <Card className="p-4 border-primary/20 bg-card/80">
+      {/* Add Profile */}
+      <Card className={cn("p-4 bg-card/80", isTikTok ? "border-cyan-500/20" : "border-pink-500/20")}>
         <div className="flex items-center gap-2 mb-2">
-          <TikTokIcon className="w-4 h-4 text-white" />
-          <Instagram className="w-4 h-4 text-pink-400" />
-          <span className="text-sm font-medium">Aggiungi un profilo competitor</span>
+          <PlatformIcon platform={currentPlatform} className="w-4 h-4" />
+          <span className="text-sm font-medium">Aggiungi un profilo {platformLabel} competitor</span>
         </div>
         <div className="flex gap-2">
           <Input value={linkInput} onChange={(e) => setLinkInput(e.target.value)}
-            placeholder="Incolla il link del profilo TikTok o Instagram"
+            placeholder={`Incolla il link del profilo ${platformLabel} (es: https://www.${isTikTok ? "tiktok" : "instagram"}.com/@username)`}
             className="flex-1" data-testid="link-input"
             onKeyDown={(e) => e.key === "Enter" && handleAddProfile()} />
           <Button onClick={handleAddProfile} disabled={addingProfile || !linkInput.trim()} className="gap-2 shrink-0" data-testid="connect-btn">
@@ -384,60 +403,35 @@ export default function Competitors() {
       )}
 
       {refreshedAt && (
-        <p className="text-xs text-muted-foreground">Ultimo aggiornamento: {new Date(refreshedAt).toLocaleString("it-IT")} - {content.length} contenuti</p>
+        <p className="text-xs text-muted-foreground">Ultimo aggiornamento: {new Date(refreshedAt).toLocaleString("it-IT")}</p>
       )}
 
+      {/* Profiles */}
       {loading ? (
-        <div className="space-y-6">
-          <Skeleton className="h-56 rounded-xl" />
-          <Skeleton className="h-56 rounded-xl" />
-        </div>
-      ) : profiles.length === 0 ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">{[1,2,3,4].map(i => <Skeleton key={i} className="h-56 rounded-xl" />)}</div>
+      ) : filteredProfiles.length === 0 ? (
         <Card className="p-10 text-center space-y-3 border-dashed">
           <Users className="w-10 h-10 text-muted-foreground/30 mx-auto" />
-          <p className="text-muted-foreground text-sm">Nessun competitor aggiunto. Incolla un link TikTok o Instagram qui sopra per iniziare.</p>
+          <p className="text-muted-foreground text-sm">Nessun competitor {platformLabel} aggiunto. Incolla un link qui sopra per iniziare.</p>
         </Card>
       ) : (
-        <div className="space-y-8">
-          {/* TikTok Section */}
-          {tiktokProfiles.length > 0 && (
-            <section>
-              <div className="flex items-center gap-2 mb-3">
-                <TikTokIcon className="w-5 h-5 text-white" />
-                <h2 className="text-base font-semibold">TikTok</h2>
-                <Badge variant="outline" className="text-[10px] border-cyan-500/30 text-cyan-400">{tiktokProfiles.length} profili</Badge>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" data-testid="tiktok-profiles-grid">
-                <AnimatePresence>
-                  {tiktokProfiles.map(p => (
-                    <EnhancedProfileCard key={p.id} profile={p} topContent={profileTopContent[p.id] || []} onDelete={handleDelete} />
-                  ))}
-                </AnimatePresence>
-              </div>
-            </section>
-          )}
-
-          {/* Instagram Section */}
-          {instagramProfiles.length > 0 && (
-            <section>
-              <div className="flex items-center gap-2 mb-3">
-                <Instagram className="w-5 h-5 text-pink-400" />
-                <h2 className="text-base font-semibold">Instagram</h2>
-                <Badge variant="outline" className="text-[10px] border-pink-500/30 text-pink-400">{instagramProfiles.length} profili</Badge>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" data-testid="instagram-profiles-grid">
-                <AnimatePresence>
-                  {instagramProfiles.map(p => (
-                    <EnhancedProfileCard key={p.id} profile={p} topContent={profileTopContent[p.id] || []} onDelete={handleDelete} />
-                  ))}
-                </AnimatePresence>
-              </div>
-            </section>
-          )}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" data-testid="profiles-grid">
+          <AnimatePresence>
+            {filteredProfiles.map(p => (
+              <EnhancedProfileCard
+                key={p.id}
+                profile={p}
+                topContent={profileTopContent[p.id] || []}
+                onDelete={handleDelete}
+                onRefreshProfile={handleRefreshProfile}
+                refreshingProfile={refreshingProfile}
+              />
+            ))}
+          </AnimatePresence>
         </div>
       )}
 
-      {/* ---- SETTINGS DIALOG ---- */}
+      {/* Settings Dialog */}
       <Dialog open={showSettings} onOpenChange={setShowSettings}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -445,32 +439,22 @@ export default function Competitors() {
           </DialogHeader>
           <div className="space-y-5 py-2">
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium">Aggiornamento automatico</p>
-                <p className="text-xs text-muted-foreground">Analizza automaticamente i contenuti ogni giorno</p>
-              </div>
+              <div><p className="text-sm font-medium">Aggiornamento automatico</p><p className="text-xs text-muted-foreground">Analizza automaticamente ogni giorno</p></div>
               <Switch checked={settings.auto_update_enabled} onCheckedChange={(v) => setSettings(s => ({ ...s, auto_update_enabled: v }))} data-testid="toggle-auto-update" />
             </div>
             {settings.auto_update_enabled && (
               <>
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Bell className="w-4 h-4 text-muted-foreground" />
-                    <div><p className="text-sm font-medium">Notifiche in-app</p><p className="text-xs text-muted-foreground">Ricevi notifiche nell'app</p></div>
-                  </div>
+                  <div className="flex items-center gap-2"><Bell className="w-4 h-4 text-muted-foreground" /><div><p className="text-sm font-medium">Notifiche in-app</p></div></div>
                   <Switch checked={settings.inapp_enabled} onCheckedChange={(v) => setSettings(s => ({ ...s, inapp_enabled: v }))} data-testid="toggle-inapp" />
                 </div>
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Mail className="w-4 h-4 text-muted-foreground" />
-                    <div><p className="text-sm font-medium">Notifiche email</p><p className="text-xs text-muted-foreground">Ricevi un riepilogo via email</p></div>
-                  </div>
+                  <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-muted-foreground" /><div><p className="text-sm font-medium">Notifiche email</p></div></div>
                   <Switch checked={settings.email_enabled} onCheckedChange={(v) => setSettings(s => ({ ...s, email_enabled: v }))} data-testid="toggle-email" />
                 </div>
                 {settings.email_enabled && (
                   <div className="flex items-center gap-3 pl-6">
-                    <Clock className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm">Orario invio:</span>
+                    <Clock className="w-4 h-4 text-muted-foreground" /><span className="text-sm">Orario:</span>
                     <Input type="time" value={settings.email_time} onChange={(e) => setSettings(s => ({ ...s, email_time: e.target.value }))} className="w-28" data-testid="email-time-input" />
                   </div>
                 )}
@@ -492,7 +476,7 @@ export default function Competitors() {
             <Card className="p-8 text-center space-y-3 shadow-2xl border-primary/20">
               <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto" />
               <p className="font-heading font-semibold">Scraping Apify in corso...</p>
-              <p className="text-sm text-muted-foreground">Analisi di {profiles.length} profili competitor</p>
+              <p className="text-sm text-muted-foreground">Analisi dei profili {platformLabel}</p>
               <p className="text-xs text-muted-foreground/60">Potrebbe richiedere 30-120 secondi</p>
             </Card>
           </motion.div>

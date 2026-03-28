@@ -958,9 +958,8 @@ async def scrape_instagram_reels_apify(username: str, max_posts: int = 30) -> li
         def run_apify():
             apify_client = ApifyClient(APIFY_API_KEY)
             run_input = {
-                "profiles": [clean],
-                "maxReels": max_posts,
-                "comments": False,
+                "username": [clean],
+                "resultsLimit": max_posts,
             }
             run = apify_client.actor("apify/instagram-reel-scraper").call(
                 run_input=run_input, timeout_secs=120
@@ -972,52 +971,45 @@ async def scrape_instagram_reels_apify(username: str, max_posts: int = 30) -> li
         seven_days_ago = datetime.now(timezone.utc).timestamp() - (7 * 86400)
         posts = []
         for item in items:
-            # Parse timestamp
-            ts_str = item.get("timestamp", "") or item.get("takenAtTimestamp", "")
+            ts_str = item.get("timestamp", "")
             ts = 0
             if ts_str:
                 try:
                     from dateutil import parser as dateparser
                     ts = dateparser.parse(str(ts_str)).timestamp()
                 except Exception:
-                    try:
-                        ts = int(ts_str)
-                    except Exception:
-                        ts = 0
+                    ts = 0
             if ts and ts < seven_days_ago:
                 continue
 
-            post_id = str(item.get("id", "") or item.get("shortCode", ""))
-            shortcode = item.get("shortCode", "") or item.get("code", "")
-            desc = item.get("caption", "") or item.get("text", "") or ""
-            likes = int(item.get("likesCount", 0) or item.get("likes", 0) or 0)
-            comments = int(item.get("commentsCount", 0) or item.get("comments", 0) or 0)
-            views = int(item.get("videoViewCount", 0) or item.get("viewCount", 0) or item.get("playCount", 0) or 0)
-            shares = int(item.get("sharesCount", 0) or 0)
+            post_id = str(item.get("id", ""))
+            shortcode = item.get("shortCode", "")
+            desc = item.get("caption", "") or ""
+            likes = int(item.get("likesCount", 0) or 0)
+            comments_count = int(item.get("commentsCount", 0) or 0)
+            views = int(item.get("videoPlayCount", 0) or item.get("videoViewCount", 0) or 0)
 
-            cover_url = item.get("displayUrl", "") or item.get("thumbnailUrl", "") or item.get("previewUrl", "")
+            cover_url = item.get("displayUrl", "")
 
             hashtags = []
-            for h in (item.get("hashtags") or []):
-                if isinstance(h, str):
-                    hashtags.append(h)
-                elif isinstance(h, dict):
-                    hashtags.append(h.get("name", ""))
+            if desc:
+                import re as _re
+                hashtags = _re.findall(r'#(\w+)', desc)
 
-            post_url = f"https://www.instagram.com/reel/{shortcode}/" if shortcode else item.get("url", "")
+            post_url = item.get("url", "") or (f"https://www.instagram.com/reel/{shortcode}/" if shortcode else "")
 
             posts.append({
                 "id": post_id or shortcode,
                 "description": desc[:300],
                 "plays": views,
                 "likes": likes,
-                "comments": comments,
-                "shares": shares,
-                "engagement": likes + comments + shares,
+                "comments": comments_count,
+                "shares": 0,
+                "engagement": likes + comments_count,
                 "url": post_url,
                 "cover_url": cover_url or None,
                 "created_at": ts_str if isinstance(ts_str, str) else "",
-                "hashtags": hashtags,
+                "hashtags": hashtags[:10],
                 "estimated": False,
                 "duration": int(item.get("videoDuration", 0) or 0),
             })
@@ -1048,8 +1040,8 @@ async def scrape_instagram_profile_apify(username: str) -> dict:
         def run_apify():
             apify_client = ApifyClient(APIFY_API_KEY)
             run_input = {
-                "profiles": [clean],
-                "maxReels": 1,
+                "username": [clean],
+                "resultsLimit": 1,
             }
             run = apify_client.actor("apify/instagram-reel-scraper").call(
                 run_input=run_input, timeout_secs=90
@@ -1059,16 +1051,16 @@ async def scrape_instagram_profile_apify(username: str) -> dict:
         items = await loop.run_in_executor(None, run_apify)
 
         if items:
-            owner = items[0].get("ownerInfo", {}) or items[0].get("owner", {}) or {}
+            item = items[0]
             return {
                 "username": clean,
-                "display_name": owner.get("fullName", "") or owner.get("full_name", "") or clean,
-                "avatar_url": owner.get("profilePicUrl", "") or owner.get("profilePicUrlHd", "") or "",
-                "verified": owner.get("isVerified", False),
-                "bio": owner.get("biography", "") or "",
-                "followers": owner.get("followersCount", 0) or owner.get("edge_followed_by", {}).get("count", 0),
-                "following": owner.get("followsCount", 0),
-                "posts": owner.get("postsCount", 0),
+                "display_name": item.get("ownerFullName", "") or clean,
+                "avatar_url": "",
+                "verified": False,
+                "bio": "",
+                "followers": 0,
+                "following": 0,
+                "posts": 0,
             }
         return {}
     except Exception as e:
@@ -1205,6 +1197,50 @@ async def delete_competitor_profile(profile_id: str):
     await db.competitor_profiles.delete_one({"id": profile_id})
     await db.competitor_content.delete_many({"profile_id": profile_id})
     return {"status": "deleted"}
+
+
+@api_router.post("/competitors/refresh-profile/{profile_id}")
+async def refresh_single_profile(profile_id: str):
+    """Refresh content for a single profile using Apify"""
+    profile = await db.competitor_profiles.find_one({"id": profile_id}, {"_id": 0})
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+
+    username = profile["username"]
+    platform = profile["platform"]
+    client_id = profile["client_id"]
+
+    if platform == "tiktok":
+        videos = await scrape_tiktok_videos_apify(username, max_posts=30)
+    elif platform == "instagram":
+        videos = await scrape_instagram_reels_apify(username, max_posts=30)
+    else:
+        return {"content": [], "total": 0}
+
+    content_items = []
+    for v in videos:
+        content_items.append({
+            "profile_id": profile_id,
+            "username": username,
+            "platform": platform,
+            "display_name": profile.get("display_name", username),
+            "avatar_url": profile.get("avatar_url"),
+            "client_id": client_id,
+            "refreshed_at": datetime.now(timezone.utc).isoformat(),
+            **v,
+        })
+
+    content_items.sort(key=lambda x: x.get("engagement", 0), reverse=True)
+
+    # Remove old content for this profile, keep others
+    await db.competitor_content.delete_many({"profile_id": profile_id})
+    if content_items:
+        await db.competitor_content.insert_many(content_items)
+
+    for item in content_items:
+        item.pop("_id", None)
+
+    return {"content": content_items[:3], "total": len(content_items)}
 
 
 @api_router.post("/competitors/refresh/{client_id}")
