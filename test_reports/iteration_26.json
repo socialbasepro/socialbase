@@ -1,0 +1,130 @@
+{
+  "summary": "Iteration 26: Tested Competitors split pages (TikTok/Instagram) and Builder CompetitorVideoNode integration. All 7 backend tests passed (100%). Frontend testing confirmed: Sidebar has 2 separate items (Competitors TikTok, Competitors Instagram), TikTok page shows ONLY TikTok profiles, Instagram page shows ONLY Instagram profiles, each profile has 'Aggiorna' refresh button, 'IMPLEMENTA NEL BUILDER' navigates to Builder with CompetitorVideoNode cards grouped in 'Top 3 Competitor' GroupNode.",
+
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+
+  "passed_tests": [
+    "Backend: POST /api/competitors/profiles/list/{client_id} - returns profiles list",
+    "Backend: Profiles list contains TikTok profiles (amedeoiasci, alessialanza)",
+    "Backend: Profiles list contains Instagram profiles (the_jashi_project)",
+    "Backend: POST /api/competitors/ranking/{client_id} - returns ranking with content",
+    "Backend: Ranking content has required fields (url, username, platform, likes, plays, cover_url)",
+    "Backend: POST /api/competitors/refresh-profile/{profile_id} - endpoint exists and works",
+    "Backend: POST /api/competitors/settings/get/{client_id} - returns settings",
+    "UI: Sidebar has 'Competitors TikTok' nav item with Trophy icon",
+    "UI: Sidebar has 'Competitors Instagram' nav item with Instagram icon",
+    "UI: /competitors/tiktok shows 'Competitors TikTok' title",
+    "UI: /competitors/tiktok shows ONLY TikTok profiles (2 profiles: amedeoiasci, alessialanza)",
+    "UI: /competitors/instagram shows 'Competitors Instagram' title",
+    "UI: /competitors/instagram shows ONLY Instagram profiles (1 profile: the_jashi_project)",
+    "UI: Profile cards have refresh button with data-testid='refresh-profile-{id}'",
+    "UI: Profile cards have 'IMPLEMENTA NEL BUILDER' button",
+    "UI: TikTok page input placeholder: 'Incolla il link del profilo TikTok (es: https://www.tiktok.com/@username)'",
+    "UI: Instagram page input placeholder: 'Incolla il link del profilo Instagram (es: https://www.instagram.com/@username)'",
+    "UI: 'IMPLEMENTA NEL BUILDER' navigates to /builder",
+    "UI: Builder shows 3 CompetitorVideoNode cards with cover images",
+    "UI: CompetitorVideoNode has TikTok platform badge",
+    "UI: CompetitorVideoNode shows @username",
+    "UI: CompetitorVideoNode shows plays and likes stats",
+    "UI: Nodes are grouped inside 'Top 3 Competitor' GroupNode"
+  ],
+
+  "test_report_links": [
+    "/app/backend/tests/test_competitors_iteration26.py",
+    "/app/test_reports/pytest/pytest_results_iteration26.xml"
+  ],
+
+  "action_items": [],
+
+  "critical_code_review_comments": [
+    "✅ Competitors split into 2 separate pages: /competitors/tiktok and /competitors/instagram",
+    "✅ Sidebar has 2 nav items: 'Competitors TikTok' (Trophy icon) and 'Competitors Instagram' (Instagram icon)",
+    "✅ Each page filters profiles by platform using useLocation() to detect URL path",
+    "✅ Profile cards have single 'Aggiorna' refresh button with data-testid='refresh-profile-{id}'",
+    "✅ 'IMPLEMENTA NEL BUILDER' button stores competitor insights in sessionStorage and navigates to /builder",
+    "✅ Builder loads competitor insights and creates CompetitorVideoNode cards",
+    "✅ CompetitorVideoNode shows cover image, platform badge, @username, plays/likes stats",
+    "✅ Video nodes are auto-grouped inside 'Top 3 Competitor' GroupNode",
+    "✅ All backend APIs working: profiles/list, ranking, refresh-profile, settings/get"
+  ],
+
+  "updated_files": [
+    "/app/backend/tests/test_competitors_iteration26.py"
+  ],
+
+  "success_rate": {
+    "backend": "100% (7/7 tests passed)",
+    "frontend": "100% (All features working as expected)"
+  },
+
+  "test_credentials": {
+    "owner_email": "matteocelestebusiness@gmail.com",
+    "owner_password": "Socialbase2026!",
+    "test_client_id": "f3171e0e-7a52-4dd1-9dfc-ad3c3c5a913e"
+  },
+
+  "seed_data_creation": "Using existing test profiles: amedeoiasci (TikTok), alessialanza (TikTok), the_jashi_project (Instagram)",
+
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+
+  "context_for_next_testing_agent": "Iteration 26 verified Competitors split pages feature: 1) Sidebar has 2 separate nav items for TikTok and Instagram, 2) /competitors/tiktok shows ONLY TikTok profiles, 3) /competitors/instagram shows ONLY Instagram profiles, 4) Each profile card has 'Aggiorna' refresh button, 5) 'IMPLEMENTA NEL BUILDER' button navigates to Builder with CompetitorVideoNode cards, 6) CompetitorVideoNode shows cover image, platform badge, @username, plays/likes stats, 7) Nodes are auto-grouped in 'Top 3 Competitor' GroupNode. All backend APIs and frontend UI working correctly.",
+
+  "mocked_api_note": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": [],
+    "real_integrations": ["Apify TikTok scraping (clockworks/tiktok-scraper)", "Apify Instagram scraping (apify/instagram-reel-scraper)"]
+  },
+
+  "features_verified": {
+    "competitors_tiktok_page": {
+      "status": "WORKING",
+      "details": "/competitors/tiktok shows ONLY TikTok profiles with correct title and input placeholder"
+    },
+    "competitors_instagram_page": {
+      "status": "WORKING",
+      "details": "/competitors/instagram shows ONLY Instagram profiles with correct title and input placeholder"
+    },
+    "sidebar_split_nav_items": {
+      "status": "WORKING",
+      "details": "Sidebar has 'Competitors TikTok' and 'Competitors Instagram' as separate nav items"
+    },
+    "profile_refresh_button": {
+      "status": "WORKING",
+      "details": "Each profile card has 'Aggiorna' refresh button with data-testid='refresh-profile-{id}'"
+    },
+    "implement_builder_button": {
+      "status": "WORKING",
+      "details": "'IMPLEMENTA NEL BUILDER' button navigates to /builder with video nodes"
+    },
+    "competitor_video_node": {
+      "status": "WORKING",
+      "details": "CompetitorVideoNode shows cover image, platform badge, @username, plays/likes stats"
+    },
+    "auto_group_nodes": {
+      "status": "WORKING",
+      "details": "Video nodes are auto-grouped inside 'Top 3 Competitor' GroupNode"
+    },
+    "backend_profiles_list": {
+      "status": "WORKING",
+      "details": "POST /api/competitors/profiles/list/{client_id} returns profiles"
+    },
+    "backend_refresh_profile": {
+      "status": "WORKING",
+      "details": "POST /api/competitors/refresh-profile/{profile_id} endpoint exists and responds"
+    },
+    "backend_ranking": {
+      "status": "WORKING",
+      "details": "POST /api/competitors/ranking/{client_id} returns ranking data with cover_url"
+    }
+  }
+}

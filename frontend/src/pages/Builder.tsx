@@ -51,6 +51,7 @@ import BrandProjectNode from "@/components/builder/BrandProjectNode";
 import ImageNode from "@/components/builder/ImageNode";
 import DashboardNode from "@/components/builder/DashboardNode";
 import GroupNode from "@/components/builder/GroupNode";
+import CompetitorVideoNode from "@/components/builder/CompetitorVideoNode";
 import AiChatPanel from "@/components/builder/AiChatPanel";
 
 const nodeTypes = {
@@ -62,6 +63,7 @@ const nodeTypes = {
   imageNode: ImageNode,
   dashboardNode: DashboardNode,
   groupNode: GroupNode,
+  competitorVideoNode: CompetitorVideoNode,
 };
 
 const getId = () => `node_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -239,6 +241,8 @@ function BuilderInner() {
         createdAt: data.createdAt, fileName: data.fileName,
         analytics: data.analytics, period: data.period,
         label: data.label, color: data.color, preview: data.preview,
+        description: data.description, cover_url: data.cover_url,
+        likes: data.likes, plays: data.plays, engagement: data.engagement,
       },
     }));
     const draft = { nodes: serializableNodes, edges, chatMessages };
@@ -502,19 +506,29 @@ function BuilderInner() {
 
       const padding = 30;
       const headerH = 48;
-      const nodeW = 260;
-      const nodeH = 180;
-      const gap = 20;
+      const nodeW = 210;
+      const nodeH = 420;
+      const gap = 16;
 
-      // Create link nodes for each video (only videos, no text)
-      const linkNodes: Node[] = insights.map((item, i) => ({
+      // Create competitor video nodes with cover + stats
+      const videoNodes: Node[] = insights.map((item, i) => ({
         id: getId(),
-        type: "linkNode",
+        type: "competitorVideoNode",
         position: { x: padding + i * (nodeW + gap), y: headerH + padding },
-        data: { url: item.url, platform: item.platform || "tiktok", onDelete: deleteNode },
+        data: {
+          url: item.url,
+          platform: item.platform || "tiktok",
+          username: item.username,
+          description: item.description,
+          cover_url: item.cover_url,
+          likes: item.likes || 0,
+          plays: item.plays || 0,
+          engagement: item.engagement || 0,
+          onDelete: deleteNode,
+        },
       }));
 
-      // Create a group node containing all link nodes
+      // Create a group node containing all video nodes
       const groupId = getId();
       const groupW = insights.length * (nodeW + gap) - gap + padding * 2;
       const groupH = nodeH + headerH + padding * 2;
@@ -526,10 +540,10 @@ function BuilderInner() {
         style: { width: groupW, height: groupH },
       };
 
-      // Assign parent to link nodes
-      const parentedLinks = linkNodes.map(n => ({ ...n, parentId: groupId }));
+      // Assign parent to video nodes
+      const parentedVideos = videoNodes.map(n => ({ ...n, parentId: groupId }));
 
-      setNodes((nds) => sortNodesForParenting([...nds, groupNode, ...parentedLinks]));
+      setNodes((nds) => sortNodesForParenting([...nds, groupNode, ...parentedVideos]));
       sessionStorage.removeItem("competitor_insights");
       toast({ title: `${insights.length} video competitor raggruppati nel canvas!` });
     } catch { /* ignore parse errors */ }
@@ -729,6 +743,21 @@ function BuilderInner() {
             type: "immagine", 
             label: `Immagine`, 
             data: { src: n.data.src } 
+          };
+        case "competitorVideoNode":
+          return {
+            ...baseInfo,
+            type: "video_competitor",
+            label: `Video Competitor: @${n.data.username} (${n.data.platform})`,
+            data: {
+              url: n.data.url,
+              platform: n.data.platform,
+              username: n.data.username,
+              description: n.data.description,
+              likes: n.data.likes,
+              plays: n.data.plays,
+              engagement: n.data.engagement,
+            }
           };
         default:
           return { ...baseInfo, type: n.type || "altro", label: `Elemento: ${n.type}`, data: n.data };
@@ -1275,6 +1304,7 @@ function BuilderInner() {
                 if (n.type === "accountNode") return "hsl(var(--primary))";
                 if (n.type === "brandProjectNode") return "hsl(var(--primary))";
                 if (n.type === "dashboardNode") return "hsl(var(--primary))";
+                if (n.type === "competitorVideoNode") return "hsl(142 76% 36%)";
                 if (n.type === "textNode") return "hsl(var(--muted-foreground))";
                 return "hsl(var(--border))";
               }}
