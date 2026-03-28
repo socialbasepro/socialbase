@@ -42,7 +42,7 @@ export default function Auth() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         toast.success(t("auth.login_success"));
-        navigate("/dashboard");
+        navigate("/accounts");
       } else {
         const refCode = searchParams.get("ref") || localStorage.getItem("sb_ref");
         const { data: signUpData, error } = await supabase.auth.signUp({
@@ -103,14 +103,14 @@ export default function Auth() {
           localStorage.removeItem("sb_ref");
         }
         toast.success(t("auth.register_success"));
-        navigate("/dashboard");
+        navigate("/accounts");
       }
     } catch (error: any) {
       const msg = error?.message || "Errore sconosciuto";
       if (msg.toLowerCase().includes("load failed") || msg.toLowerCase().includes("failed to fetch")) {
         const { data: { session: currentSession } } = await supabase.auth.getSession();
         if (currentSession) {
-          navigate("/dashboard");
+          navigate("/accounts");
           return;
         }
       }

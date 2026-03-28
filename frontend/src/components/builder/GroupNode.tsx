@@ -1,9 +1,9 @@
 import { Handle, Position, NodeResizer } from "@xyflow/react";
-import { Box, Trash2, Pencil, Check, GripVertical } from "lucide-react";
+import { Box, Pencil, Check, GripVertical } from "lucide-react";
 import { memo, useState, useRef, useEffect } from "react";
+import { NodeDeleteButton } from "./NodeDeleteButton";
 
 function GroupNode({ id, data, selected }: { id: string; selected?: boolean; data: { label: string; color?: string; isHovered?: boolean; onDelete: (id: string) => void; onUpdate?: (id: string, newData: any) => void } }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editLabel, setEditLabel] = useState(data.label);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -88,16 +88,7 @@ function GroupNode({ id, data, selected }: { id: string; selected?: boolean; dat
                 />
               ))}
             </div>
-            {confirmDelete ? (
-              <div className="flex items-center gap-0.5 text-xs">
-                <button onClick={() => data.onDelete(id)} className="p-1 rounded hover:bg-destructive/10 text-destructive font-semibold text-[10px]">✓</button>
-                <button onClick={() => setConfirmDelete(false)} className="p-1 rounded hover:bg-muted text-muted-foreground text-[10px]">✗</button>
-              </div>
-            ) : (
-              <button onClick={() => setConfirmDelete(true)} className="p-1 rounded hover:bg-destructive/10 transition-colors">
-                <Trash2 className="w-3 h-3 text-destructive" />
-              </button>
-            )}
+            <NodeDeleteButton id={id} onDelete={data.onDelete} size="sm" />
           </div>
         </div>
         {/* Drop zone label */}

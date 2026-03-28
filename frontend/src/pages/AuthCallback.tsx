@@ -46,7 +46,7 @@ export default function AuthCallback() {
           refresh_token: "",
         });
 
-        navigate("/dashboard", { replace: true });
+        navigate("/accounts", { replace: true });
       } catch (e: any) {
         console.error("Google OAuth callback error:", e);
         navigate("/auth", { replace: true });

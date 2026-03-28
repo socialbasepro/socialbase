@@ -1,9 +1,9 @@
 import { Handle, Position, NodeResizer } from "@xyflow/react";
-import { MessageSquare, Trash2, Pencil, Check } from "lucide-react";
+import { MessageSquare, Pencil, Check } from "lucide-react";
 import { memo, useState, useRef, useEffect } from "react";
+import { NodeDeleteButton } from "./NodeDeleteButton";
 
 function TextNode({ id, data, selected }: { id: string; selected?: boolean; data: { text: string; isGrouped?: boolean; onDelete: (id: string) => void; onUpdate?: (id: string, newData: any) => void } }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editText, setEditText] = useState(data.text);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -45,17 +45,7 @@ function TextNode({ id, data, selected }: { id: string; selected?: boolean; data
                 <Check className="w-3 h-3 text-primary" />
               </button>
             )}
-            {confirmDelete ? (
-              <div className="flex items-center gap-1 text-xs">
-                <span className="text-destructive font-medium">Sicuro/a?</span>
-                <button onClick={() => data.onDelete(id)} className="p-1 rounded hover:bg-destructive/10 text-destructive font-semibold">✓</button>
-                <button onClick={() => setConfirmDelete(false)} className="p-1 rounded hover:bg-muted text-muted-foreground">✗</button>
-              </div>
-            ) : (
-              <button onClick={() => setConfirmDelete(true)} className="p-1 rounded hover:bg-destructive/10 transition-colors">
-                <Trash2 className="w-3 h-3 text-destructive" />
-              </button>
-            )}
+            <NodeDeleteButton id={id} onDelete={data.onDelete} />
           </div>
         </div>
         {editing ? (

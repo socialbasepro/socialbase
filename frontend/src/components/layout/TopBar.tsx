@@ -1,7 +1,6 @@
-import { Plus, ChevronDown, Check, Menu, Gift, Pencil, Trash2, MoreHorizontal, X } from "lucide-react";
-import { NavLink } from "react-router-dom";
-import { useState } from "react";
-import { NotificationBell } from "./NotificationBell";
+import { Plus, ChevronDown, Check, Menu, Gift, Pencil, Trash2, MoreHorizontal, X, User } from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
@@ -25,16 +24,25 @@ export function TopBar({ onMenuToggle }: { onMenuToggle?: () => void }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const { language, setLanguage, t } = useLanguage();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [newName, setNewName] = useState("");
   const [newNiche, setNewNiche] = useState("");
   const [newCountry, setNewCountry] = useState("");
   const [creating, setCreating] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   // Rename state
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
+
+  // Load user avatar from profile
+  useEffect(() => {
+    if (!user?.id) return;
+    supabase.from("profiles").select("avatar_url").eq("user_id", user.id).single()
+      .then(({ data }) => setAvatarUrl(data?.avatar_url || null));
+  }, [user?.id]);
 
   const handleCreate = async () => {
     if (!newName.trim()) {
@@ -162,8 +170,21 @@ export function TopBar({ onMenuToggle }: { onMenuToggle?: () => void }) {
           <span className="text-xs font-medium text-muted-foreground uppercase hidden sm:inline">{language}</span>
         </button>
 
-        {/* Notification bell */}
-        <NotificationBell />
+        {/* User avatar (linked to profile) */}
+        <button
+          onClick={() => navigate("/profile")}
+          className="w-9 h-9 rounded-xl overflow-hidden border border-border/50 hover:border-primary/50 transition-colors shrink-0"
+          title={user?.user_metadata?.full_name || user?.email || "Profilo"}
+          data-testid="topbar-avatar"
+        >
+          {avatarUrl ? (
+            <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full bg-muted flex items-center justify-center">
+              <User className="w-4 h-4 text-muted-foreground" />
+            </div>
+          )}
+        </button>
 
         {/* Brand selector */}
         <Popover open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setShowNew(false); setRenamingId(null); } }}>

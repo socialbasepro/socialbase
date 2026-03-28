@@ -1,6 +1,7 @@
 import { Handle, Position, NodeResizer } from "@xyflow/react";
-import { Instagram, Youtube, Music2, Trash2, UserCheck, Users, Eye, Zap, Heart, UserPlus, Play } from "lucide-react";
+import { Instagram, Youtube, Music2, UserCheck, Users, Eye, Zap, Heart, UserPlus, Play } from "lucide-react";
 import { memo, useState } from "react";
+import { NodeDeleteButton } from "./NodeDeleteButton";
 
 const platformIcons: Record<string, React.ElementType> = {
   instagram: Instagram,
@@ -31,7 +32,6 @@ const fmt = (n: number) => {
 };
 
 function AccountNode({ id, data, selected }: { id: string; selected?: boolean; data: AccountNodeData }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const Icon = platformIcons[data.platform] || UserCheck;
   const colors = platformColors[data.platform] || { text: "text-muted-foreground", bg: "bg-muted", border: "border-border" };
 
@@ -73,17 +73,7 @@ function AccountNode({ id, data, selected }: { id: string; selected?: boolean; d
             <UserCheck className="w-3 h-3" />
             Account
           </div>
-          {confirmDelete ? (
-            <div className="flex items-center gap-1 text-xs">
-              <span className="text-destructive font-medium">Sicuro/a?</span>
-              <button onClick={() => data.onDelete(id)} className="p-1 rounded hover:bg-destructive/10 text-destructive font-semibold">✓</button>
-              <button onClick={() => setConfirmDelete(false)} className="p-1 rounded hover:bg-muted text-muted-foreground">✗</button>
-            </div>
-          ) : (
-            <button onClick={() => setConfirmDelete(true)} className="p-1 rounded hover:bg-destructive/10 transition-colors">
-              <Trash2 className="w-3 h-3 text-destructive" />
-            </button>
-          )}
+          <NodeDeleteButton id={id} onDelete={data.onDelete} />
         </div>
 
         <div className="flex items-center gap-2.5">

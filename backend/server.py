@@ -967,8 +967,9 @@ async def scrape_instagram_reels_apify(username: str, max_posts: int = 30) -> li
             return apify_client.dataset(run["defaultDatasetId"]).list_items().items
 
         items = await loop.run_in_executor(None, run_apify)
+        logger.info(f"Apify IG: raw items count = {len(items)} for @{clean}")
 
-        seven_days_ago = datetime.now(timezone.utc).timestamp() - (7 * 86400)
+        thirty_days_ago = datetime.now(timezone.utc).timestamp() - (30 * 86400)
         posts = []
         for item in items:
             ts_str = item.get("timestamp", "")
@@ -979,7 +980,8 @@ async def scrape_instagram_reels_apify(username: str, max_posts: int = 30) -> li
                     ts = dateparser.parse(str(ts_str)).timestamp()
                 except Exception:
                     ts = 0
-            if ts and ts < seven_days_ago:
+            # For IG, use 30-day window (more forgiving than TikTok)
+            if ts and ts < thirty_days_ago:
                 continue
 
             post_id = str(item.get("id", ""))
@@ -1015,7 +1017,7 @@ async def scrape_instagram_reels_apify(username: str, max_posts: int = 30) -> li
             })
 
         posts.sort(key=lambda x: x["engagement"], reverse=True)
-        logger.info(f"Apify IG: scraped {len(posts)} reels (last 7 days) for @{clean}")
+        logger.info(f"Apify IG: scraped {len(posts)} reels (last 30 days) for @{clean}")
         return posts
 
     except Exception as e:
@@ -1024,7 +1026,7 @@ async def scrape_instagram_reels_apify(username: str, max_posts: int = 30) -> li
 
 
 async def scrape_instagram_profile_apify(username: str) -> dict:
-    """Get Instagram profile info using Apify"""
+    """Get Instagram profile info using Apify instagram-profile-scraper"""
     clean = username.strip().lstrip('@')
     if 'instagram.com' in clean:
         match = re.search(r'instagram\.com/([^/?#\s]+)', clean)
@@ -1040,10 +1042,9 @@ async def scrape_instagram_profile_apify(username: str) -> dict:
         def run_apify():
             apify_client = ApifyClient(APIFY_API_KEY)
             run_input = {
-                "username": [clean],
-                "resultsLimit": 1,
+                "usernames": [clean],
             }
-            run = apify_client.actor("apify/instagram-reel-scraper").call(
+            run = apify_client.actor("apify/instagram-profile-scraper").call(
                 run_input=run_input, timeout_secs=90
             )
             return apify_client.dataset(run["defaultDatasetId"]).list_items().items
@@ -1052,19 +1053,47 @@ async def scrape_instagram_profile_apify(username: str) -> dict:
 
         if items:
             item = items[0]
+            followers = item.get("followersCount", 0) or item.get("subscribersCount", 0)
+            following = item.get("followsCount", 0)
+            posts_count = item.get("postsCount", 0) or item.get("igtvVideoCount", 0)
+            fmt = lambda n: f"{n/1_000_000:.1f}M" if n >= 1_000_000 else f"{n/1_000:.1f}K" if n >= 1_000 else str(n)
             return {
                 "username": clean,
-                "display_name": item.get("ownerFullName", "") or clean,
-                "avatar_url": "",
-                "verified": False,
-                "bio": "",
-                "followers": 0,
-                "following": 0,
-                "posts": 0,
+                "display_name": item.get("fullName", "") or clean,
+                "avatar_url": item.get("profilePicUrl", "") or item.get("profilePicUrlHD", "") or "",
+                "verified": item.get("verified", False),
+                "bio": (item.get("biography", "") or "")[:300],
+                "followers": fmt(followers) if followers else "0",
+                "following": fmt(following) if following else "0",
+                "posts": fmt(posts_count) if posts_count else "0",
             }
         return {}
     except Exception as e:
         logger.warning(f"Apify IG profile scrape failed for @{clean}: {e}")
+        # Fallback: try getting basic info from reel scraper
+        try:
+            loop = asyncio.get_event_loop()
+            def run_reel_fallback():
+                apify_client = ApifyClient(APIFY_API_KEY)
+                run = apify_client.actor("apify/instagram-reel-scraper").call(
+                    run_input={"username": [clean], "resultsLimit": 1}, timeout_secs=90
+                )
+                return apify_client.dataset(run["defaultDatasetId"]).list_items().items
+            items = await loop.run_in_executor(None, run_reel_fallback)
+            if items:
+                item = items[0]
+                return {
+                    "username": clean,
+                    "display_name": item.get("ownerFullName", "") or clean,
+                    "avatar_url": "",
+                    "verified": False,
+                    "bio": "",
+                    "followers": "0",
+                    "following": "0",
+                    "posts": "0",
+                }
+        except:
+            pass
         return {}
 
 

@@ -57,14 +57,14 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function AuthRoute() {
   const { session, loading } = useAuth();
   if (loading) return <div className="min-h-screen flex items-center justify-center"><p className="text-muted-foreground">Caricamento...</p></div>;
-  if (session || hasStoredSession()) return <Navigate to="/dashboard" replace />;
+  if (session || hasStoredSession()) return <Navigate to="/accounts" replace />;
   return <Auth />;
 }
 
 function LandingRoute() {
   const { session, loading } = useAuth();
   if (loading) return <div className="min-h-screen flex items-center justify-center"><p className="text-muted-foreground">Caricamento...</p></div>;
-  if (session || hasStoredSession()) return <Navigate to="/dashboard" replace />;
+  if (session || hasStoredSession()) return <Navigate to="/accounts" replace />;
   return <Landing />;
 }
 

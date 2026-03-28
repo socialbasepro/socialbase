@@ -1,6 +1,7 @@
 import { Handle, Position, NodeResizer } from "@xyflow/react";
-import { BarChart3, Trash2, Users, Eye, Zap, Heart, TrendingUp, Play, UserPlus } from "lucide-react";
-import { memo, useState } from "react";
+import { BarChart3, Users, Eye, Zap, Heart, TrendingUp, Play, UserPlus } from "lucide-react";
+import { memo } from "react";
+import { NodeDeleteButton } from "./NodeDeleteButton";
 
 interface DashboardNodeData {
   platform: string;
@@ -20,7 +21,6 @@ const fmt = (n: number) => {
 };
 
 function DashboardNode({ id, data, selected }: { id: string; selected?: boolean; data: DashboardNodeData }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const analytics = data.analytics;
   const periodLabel = data.period === "7d" ? "7 giorni" : "30 giorni";
 
@@ -84,16 +84,7 @@ function DashboardNode({ id, data, selected }: { id: string; selected?: boolean;
             {periodLabel}
           </span>
         </div>
-        {confirmDelete ? (
-          <div className="flex items-center gap-1 text-xs">
-            <button onClick={() => data.onDelete(id)} className={`p-1 rounded hover:bg-white/20 font-semibold ${isInstagram ? "text-white" : "text-background"}`}>✓</button>
-            <button onClick={() => setConfirmDelete(false)} className={`p-1 rounded hover:bg-white/20 ${isInstagram ? "text-white/70" : "text-background/70"}`}>✗</button>
-          </div>
-        ) : (
-          <button onClick={() => setConfirmDelete(true)} className="p-1 rounded hover:bg-white/20 transition-colors">
-            <Trash2 className={`w-3 h-3 ${isInstagram ? "text-white/80" : "text-background/80"}`} />
-          </button>
-        )}
+        <NodeDeleteButton id={id} onDelete={data.onDelete} />
       </div>
 
       <div className="p-3 space-y-3">

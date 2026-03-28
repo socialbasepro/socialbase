@@ -1,10 +1,9 @@
 import { Handle, Position, NodeResizer } from "@xyflow/react";
-import { Image, Trash2 } from "lucide-react";
-import { memo, useState } from "react";
+import { Image } from "lucide-react";
+import { memo } from "react";
+import { NodeDeleteButton } from "./NodeDeleteButton";
 
 function ImageNode({ id, data, selected }: { id: string; selected?: boolean; data: { url: string; fileName?: string; isGrouped?: boolean; onDelete: (id: string) => void } }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
-
   return (
     <div className="min-w-[120px] rounded-xl bg-card shadow-lg">
       <NodeResizer minWidth={100} minHeight={60} isVisible={selected} lineClassName="!border-primary/40" handleClassName="!w-2.5 !h-2.5 !bg-primary !border-2 !border-card !rounded-sm" />
@@ -17,17 +16,7 @@ function ImageNode({ id, data, selected }: { id: string; selected?: boolean; dat
             <Image className="w-3 h-3" />
             Immagine
           </div>
-          {confirmDelete ? (
-            <div className="flex items-center gap-1 text-xs">
-              <span className="text-destructive font-medium">Sicuro/a?</span>
-              <button onClick={() => data.onDelete(id)} className="p-1 rounded hover:bg-destructive/10 text-destructive font-semibold">✓</button>
-              <button onClick={() => setConfirmDelete(false)} className="p-1 rounded hover:bg-muted text-muted-foreground">✗</button>
-            </div>
-          ) : (
-            <button onClick={() => setConfirmDelete(true)} className="p-1 rounded hover:bg-destructive/10 transition-colors">
-              <Trash2 className="w-3 h-3 text-destructive" />
-            </button>
-          )}
+          <NodeDeleteButton id={id} onDelete={data.onDelete} />
         </div>
         <img src={data.url} alt={data.fileName || "Immagine"} className="w-full rounded-lg object-cover max-h-[200px]" />
         {data.fileName && (

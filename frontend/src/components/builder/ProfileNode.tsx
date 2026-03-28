@@ -1,8 +1,9 @@
 import { Handle, Position, NodeResizer } from "@xyflow/react";
-import { UserCircle, Trash2, ExternalLink, Pencil, Check, Loader2, BadgeCheck } from "lucide-react";
+import { UserCircle, ExternalLink, Pencil, Check, Loader2, BadgeCheck } from "lucide-react";
 import { memo, useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeSupabaseFunction, callBackendApi } from "@/lib/supabaseProxy";
+import { NodeDeleteButton } from "./NodeDeleteButton";
 
 type ProfilePreview = {
   avatar: string | null;
@@ -16,7 +17,6 @@ type ProfilePreview = {
 };
 
 function ProfileNode({ id, data, selected }: { id: string; selected?: boolean; data: { username: string; platform: string; url?: string; preview?: ProfilePreview; isGrouped?: boolean; onDelete: (id: string) => void; onUpdate?: (id: string, newData: any) => void } }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editUsername, setEditUsername] = useState(data.username);
   const [editPlatform, setEditPlatform] = useState(data.platform);
@@ -167,16 +167,7 @@ function ProfileNode({ id, data, selected }: { id: string; selected?: boolean; d
               <Check className="w-2.5 h-2.5 text-primary" />
             </button>
           )}
-          {confirmDelete ? (
-            <div className="flex items-center gap-0.5 text-[10px]">
-              <button onClick={() => data.onDelete(id)} className="p-1 rounded hover:bg-destructive/10 text-destructive font-semibold">✓</button>
-              <button onClick={() => setConfirmDelete(false)} className="p-1 rounded hover:bg-muted text-muted-foreground">✗</button>
-            </div>
-          ) : (
-            <button onClick={() => setConfirmDelete(true)} className="p-1 rounded hover:bg-destructive/10 transition-colors">
-              <Trash2 className="w-2.5 h-2.5 text-destructive" />
-            </button>
-          )}
+          <NodeDeleteButton id={id} onDelete={data.onDelete} size="sm" />
         </div>
       </div>
 

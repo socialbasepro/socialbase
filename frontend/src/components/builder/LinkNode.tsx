@@ -1,8 +1,9 @@
 import { Handle, Position, NodeResizer } from "@xyflow/react";
-import { Youtube, Instagram, Music2, Link2, Trash2, ExternalLink, Pencil, Check, Loader2 } from "lucide-react";
+import { Youtube, Instagram, Music2, Link2, ExternalLink, Pencil, Check, Loader2 } from "lucide-react";
 import { memo, useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
+import { NodeDeleteButton } from "./NodeDeleteButton";
 
 const platformConfig = {
   youtube: { icon: Youtube, label: "YouTube", color: "text-destructive", bg: "bg-destructive/10", border: "border-destructive/30" },
@@ -20,7 +21,6 @@ type PreviewData = {
 };
 
 function LinkNode({ id, data, selected }: { id: string; selected?: boolean; data: { url: string; platform: string; preview?: PreviewData; isGrouped?: boolean; onDelete: (id: string) => void; onUpdate?: (id: string, newData: any) => void } }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editUrl, setEditUrl] = useState(data.url);
   const [preview, setPreview] = useState<PreviewData | null>(data.preview || null);
@@ -128,17 +128,7 @@ function LinkNode({ id, data, selected }: { id: string; selected?: boolean; data
                 <Check className="w-3 h-3 text-primary" />
               </button>
             )}
-            {confirmDelete ? (
-              <div className="flex items-center gap-1 text-xs">
-                <span className="text-destructive font-medium">Sicuro/a?</span>
-                <button onClick={() => data.onDelete(id)} className="p-1 rounded hover:bg-destructive/10 text-destructive font-semibold">✓</button>
-                <button onClick={() => setConfirmDelete(false)} className="p-1 rounded hover:bg-muted text-muted-foreground">✗</button>
-              </div>
-            ) : (
-              <button onClick={() => setConfirmDelete(true)} className="p-1 rounded hover:bg-destructive/10 transition-colors">
-                <Trash2 className="w-3 h-3 text-destructive" />
-              </button>
-            )}
+            <NodeDeleteButton id={id} onDelete={data.onDelete} />
           </div>
         </div>
 

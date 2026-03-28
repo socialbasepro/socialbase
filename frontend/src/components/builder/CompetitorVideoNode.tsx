@@ -1,7 +1,8 @@
 import { Handle, Position, NodeResizer } from "@xyflow/react";
-import { Heart, MessageCircle, Play, Share2, Trash2, ExternalLink, Instagram } from "lucide-react";
+import { Heart, Play, ExternalLink, Instagram } from "lucide-react";
 import { memo, useState } from "react";
 import { cn } from "@/lib/utils";
+import { NodeDeleteButton } from "./NodeDeleteButton";
 
 function TikTokIcon({ className }: { className?: string }) {
   return (
@@ -32,7 +33,6 @@ type CompetitorVideoData = {
 
 function CompetitorVideoNode({ id, data, selected }: { id: string; selected?: boolean; data: CompetitorVideoData }) {
   const [imgFailed, setImgFailed] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const isTikTok = data.platform === "tiktok";
 
   return (
@@ -87,16 +87,7 @@ function CompetitorVideoNode({ id, data, selected }: { id: string; selected?: bo
             {data.description.slice(0, 40)}
           </p>
         )}
-        {confirmDelete ? (
-          <div className="flex items-center gap-0.5 text-xs">
-            <button onClick={() => data.onDelete(id)} className="p-0.5 rounded hover:bg-destructive/10 text-destructive font-semibold text-[10px]">Si</button>
-            <button onClick={() => setConfirmDelete(false)} className="p-0.5 rounded hover:bg-muted text-muted-foreground text-[10px]">No</button>
-          </div>
-        ) : (
-          <button onClick={() => setConfirmDelete(true)} className="p-1 rounded hover:bg-destructive/10 transition-colors" data-testid={`delete-video-${id}`}>
-            <Trash2 className="w-3 h-3 text-destructive/60" />
-          </button>
-        )}
+        <NodeDeleteButton id={id} onDelete={data.onDelete} size="sm" />
       </div>
     </div>
   );

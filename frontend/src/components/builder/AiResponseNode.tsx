@@ -1,10 +1,9 @@
 import { Handle, Position } from "@xyflow/react";
-import { Sparkles, Trash2 } from "lucide-react";
-import { memo, useState } from "react";
+import { Sparkles } from "lucide-react";
+import { memo } from "react";
+import { NodeDeleteButton } from "./NodeDeleteButton";
 
 function AiResponseNode({ id, data }: { id: string; data: { response: string; isGrouped?: boolean; onDelete: (id: string) => void } }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
-
   let content: React.ReactNode;
   try {
     const parsed = JSON.parse(data.response);
@@ -35,17 +34,7 @@ function AiResponseNode({ id, data }: { id: string; data: { response: string; is
             <Sparkles className="w-3 h-3" />
             Risposta AI
           </div>
-          {confirmDelete ? (
-            <div className="flex items-center gap-1 text-xs">
-              <span className="text-destructive font-medium">Sicuro/a?</span>
-              <button onClick={() => data.onDelete(id)} className="p-1 rounded hover:bg-destructive/10 text-destructive font-semibold">✓</button>
-              <button onClick={() => setConfirmDelete(false)} className="p-1 rounded hover:bg-muted text-muted-foreground">✗</button>
-            </div>
-          ) : (
-            <button onClick={() => setConfirmDelete(true)} className="p-1 rounded hover:bg-destructive/10 transition-colors">
-              <Trash2 className="w-3 h-3 text-destructive" />
-            </button>
-          )}
+          <NodeDeleteButton id={id} onDelete={data.onDelete} />
         </div>
         <div className="max-h-[300px] overflow-y-auto">{content}</div>
       </div>
