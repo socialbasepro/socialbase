@@ -1499,18 +1499,14 @@ async def auto_refresh_competitors(client_id: str, request: Request):
         try:
             user = await db.users.find_one({"id": user_id}, {"_id": 0, "email": 1})
             if user and user.get("email"):
-                from email_service import send_email
-                email_html = f"""
-                <h2>Aggiornamento Competitors - SocialBase</h2>
-                <p>{len(all_content)} contenuti analizzati dai tuoi competitor.</p>
-                <h3>Top 3 della settimana:</h3>
-                <ol>
-                {"".join([f'<li><strong>@{c["username"]}</strong> ({c["platform"]}) - {format_count(c["engagement"])} engagement<br/><em>{c.get("description","")[:100]}</em></li>' for c in top3])}
-                </ol>
-                <p><a href="https://socialbase.pro/competitors">Vedi tutti i contenuti</a></p>
-                """
-                await send_email(user["email"], "Aggiornamento Competitors", email_html)
-                logger.info(f"Sent competitor update email to {user['email']}")
+                from email_service import send_competitor_digest_email
+                await send_competitor_digest_email(
+                    to=user["email"],
+                    top_items=top3,
+                    total_analyzed=len(all_content),
+                    app_url="https://socialbase.pro",
+                )
+                logger.info(f"Sent competitor digest email to {user['email']}")
         except Exception as e:
             logger.warning(f"Failed to send competitor email: {e}")
 
@@ -1970,3 +1966,88 @@ logger = logging.getLogger(__name__)
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
+
+
+# ─── DAILY COMPETITOR DIGEST SCHEDULER ───
+import asyncio
+
+async def daily_competitor_digest():
+    """Background task: sends competitor digest emails to users with auto_update + email enabled"""
+    while True:
+        try:
+            now = datetime.now(timezone.utc)
+            # Find all settings with auto_update + email enabled
+            settings_cursor = db.competitor_settings.find(
+                {"auto_update_enabled": True, "email_enabled": True}, {"_id": 0}
+            )
+            async for settings in settings_cursor:
+                client_id = settings.get("client_id")
+                target_time = settings.get("email_time", "08:00")
+                current_time = now.strftime("%H:%M")
+
+                # Only send at the configured hour (check within 5-min window)
+                if abs(int(current_time.replace(":", "")) - int(target_time.replace(":", ""))) > 5:
+                    continue
+
+                # Check if already sent today
+                today_key = f"digest_{client_id}_{now.strftime('%Y-%m-%d')}"
+                already_sent = await db.digest_log.find_one({"key": today_key})
+                if already_sent:
+                    continue
+
+                # Get top content
+                content = await db.competitor_content.find(
+                    {"client_id": client_id}, {"_id": 0}
+                ).sort("engagement", -1).to_list(3)
+
+                if not content:
+                    continue
+
+                total = await db.competitor_content.count_documents({"client_id": client_id})
+
+                # Find workspace owner's email
+                workspace = await db.clients.find_one({"id": client_id}, {"_id": 0, "workspace_id": 1})
+                if workspace:
+                    ws = await db.workspaces.find_one({"id": workspace["workspace_id"]}, {"_id": 0, "owner_id": 1})
+                    if ws:
+                        user = await db.users.find_one({"id": ws["owner_id"]}, {"_id": 0, "email": 1})
+                        if user and user.get("email"):
+                            from email_service import send_competitor_digest_email
+                            await send_competitor_digest_email(
+                                to=user["email"],
+                                top_items=content,
+                                total_analyzed=total,
+                            )
+                            await db.digest_log.insert_one({"key": today_key, "sent_at": now.isoformat()})
+                            logger.info(f"Daily digest sent to {user['email']} for client {client_id}")
+
+        except Exception as e:
+            logger.warning(f"Digest scheduler error: {e}")
+
+        # Check every 5 minutes
+        await asyncio.sleep(300)
+
+
+@app.on_event("startup")
+async def start_digest_scheduler():
+    # Create MongoDB indexes for performance
+    try:
+        await db.users.create_index("id", unique=True)
+        await db.users.create_index("email")
+        await db.profiles.create_index("user_id")
+        await db.clients.create_index("workspace_id")
+        await db.clients.create_index("id", unique=True)
+        await db.competitor_profiles.create_index("client_id")
+        await db.competitor_content.create_index([("client_id", 1), ("engagement", -1)])
+        await db.competitor_settings.create_index("client_id", unique=True)
+        await db.payment_transactions.create_index("session_id", unique=True)
+        await db.credit_transactions.create_index([("user_id", 1), ("created_at", -1)])
+        await db.notifications.create_index([("user_id", 1), ("created_at", -1)])
+        await db.social_accounts.create_index("client_id")
+        await db.ped_slots.create_index([("client_id", 1), ("platform", 1)])
+        await db.workflow_tasks.create_index("client_id")
+        logger.info("MongoDB indexes created")
+    except Exception as e:
+        logger.warning(f"Index creation error (non-fatal): {e}")
+
+    asyncio.create_task(daily_competitor_digest())

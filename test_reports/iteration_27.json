@@ -1,0 +1,133 @@
+{
+  "summary": "Iteration 27: Tested merged Competitors page with internal platform toggle, floating sidebar design, Stripe checkout endpoints, and Credits page. All 10 backend tests passed (100%). Frontend testing confirmed: Single 'Competitors' entry in sidebar, floating sidebar with rounded-2xl and glassmorphism effect, platform toggle (TikTok/Instagram) working correctly, profile cards with refresh buttons, IMPLEMENTA NEL BUILDER navigates to Builder with CompetitorVideoNode cards, notification settings dialog functional, Credits page loads with credit packs and subscription tiers, Stripe checkout endpoints return valid URLs.",
+
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+
+  "passed_tests": [
+    "Backend: POST /api/competitors/profiles/list/{client_id} - returns profiles list",
+    "Backend: Profiles have required fields (id, username, platform, display_name)",
+    "Backend: POST /api/competitors/ranking/{client_id} - returns ranking with content",
+    "Backend: POST /api/competitors/settings/get/{client_id} - returns settings",
+    "Backend: POST /api/competitors/settings/save - saves and returns settings",
+    "Backend: GET /api/stripe/packages - returns credit_packs and subscription_tiers",
+    "Backend: POST /api/stripe/create-checkout-session - returns valid checkout URL",
+    "Backend: POST /api/stripe/purchase-credits - returns valid checkout URL",
+    "Backend: POST /api/stripe/purchase-credits with invalid pack_id - returns 400",
+    "Backend: GET /api/ - API root accessible",
+    "UI: Sidebar is floating with rounded borders (borderRadius: 16px)",
+    "UI: Sidebar has glassmorphism effect (backdropFilter: blur(24px) saturate(1.5))",
+    "UI: Sidebar has visible gap from edges (p-3 padding)",
+    "UI: Single 'Competitors' entry in sidebar (NOT two separate TikTok/Instagram items)",
+    "UI: Competitors page has platform toggle with data-testid='platform-toggle'",
+    "UI: TikTok toggle shows 2 TikTok profiles",
+    "UI: Instagram toggle shows 1 Instagram profile",
+    "UI: Link input placeholder changes based on selected platform",
+    "UI: Profile cards have refresh buttons with data-testid='refresh-profile-{id}'",
+    "UI: Profile cards have 'IMPLEMENTA NEL BUILDER' buttons",
+    "UI: Notification settings dialog opens with auto-update, in-app, email toggles",
+    "UI: Save settings button works",
+    "UI: 'IMPLEMENTA NEL BUILDER' navigates to /builder",
+    "UI: Builder shows 3 CompetitorVideoNode cards with cover images",
+    "UI: Nodes are grouped inside 'Top 3 Competitor' GroupNode",
+    "UI: Credits page loads with data-testid='credits-page'",
+    "UI: Credit balance card shows credits and plan badge",
+    "UI: 5 credit packs displayed with buy buttons",
+    "UI: 4 subscription plan cards displayed"
+  ],
+
+  "test_report_links": [
+    "/app/backend/tests/test_iteration27.py",
+    "/app/test_reports/pytest/pytest_results_iteration27.xml"
+  ],
+
+  "action_items": [],
+
+  "critical_code_review_comments": [
+    "Competitors page correctly merged into single page with internal useState<'tiktok'|'instagram'> toggle",
+    "Sidebar floating design implemented with p-3 padding, rounded-2xl, and glassmorphism effect",
+    "Single /competitors route in App.tsx (line 96)",
+    "Stripe checkout endpoints working: create-checkout-session, purchase-credits, checkout-status",
+    "GET /api/stripe/packages returns dict format (not array) - frontend handles correctly",
+    "CompetitorVideoNode integration with Builder working correctly"
+  ],
+
+  "updated_files": [
+    "/app/backend/tests/test_iteration27.py"
+  ],
+
+  "success_rate": {
+    "backend": "100% (10/10 tests passed)",
+    "frontend": "100% (All features working as expected)"
+  },
+
+  "test_credentials": {
+    "owner_email": "matteocelestebusiness@gmail.com",
+    "owner_password": "Socialbase2026!",
+    "test_client_id": "f3171e0e-7a52-4dd1-9dfc-ad3c3c5a913e"
+  },
+
+  "seed_data_creation": "Using existing test profiles: amedeoiasci (TikTok), alessialanza (TikTok), the_jashi_project (Instagram)",
+
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+
+  "context_for_next_testing_agent": "Iteration 27 verified: 1) Competitors page merged into single page with internal TikTok/Instagram toggle (NOT separate sidebar items), 2) Sidebar is floating with rounded-2xl borders, p-3 padding gap from edges, and glassmorphism effect, 3) Stripe checkout endpoints working (create-checkout-session, purchase-credits return valid URLs), 4) Credits page loads with 5 credit packs and 4 subscription tiers, 5) IMPLEMENTA NEL BUILDER navigates to Builder with CompetitorVideoNode cards grouped in 'Top 3 Competitor' GroupNode. All backend APIs and frontend UI working correctly.",
+
+  "mocked_api_note": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": [],
+    "real_integrations": ["Stripe checkout (emergentintegrations library)", "Apify TikTok scraping", "Apify Instagram scraping"]
+  },
+
+  "features_verified": {
+    "sidebar_floating_design": {
+      "status": "WORKING",
+      "details": "Sidebar has rounded-2xl (16px), glassmorphism (blur(24px) saturate(1.5)), p-3 padding gap from edges"
+    },
+    "single_competitors_nav_item": {
+      "status": "WORKING",
+      "details": "Single 'Competitors' entry in sidebar, NOT two separate TikTok/Instagram items"
+    },
+    "competitors_platform_toggle": {
+      "status": "WORKING",
+      "details": "Internal toggle switches between TikTok (2 profiles) and Instagram (1 profile)"
+    },
+    "profile_refresh_button": {
+      "status": "WORKING",
+      "details": "Each profile card has refresh button with data-testid='refresh-profile-{id}'"
+    },
+    "implement_builder_button": {
+      "status": "WORKING",
+      "details": "'IMPLEMENTA NEL BUILDER' navigates to /builder with CompetitorVideoNode cards"
+    },
+    "notification_settings_dialog": {
+      "status": "WORKING",
+      "details": "Dialog opens with auto-update, in-app, email toggles and save button"
+    },
+    "credits_page": {
+      "status": "WORKING",
+      "details": "Shows credit balance, 5 credit packs, 4 subscription tiers"
+    },
+    "stripe_checkout_session": {
+      "status": "WORKING",
+      "details": "POST /api/stripe/create-checkout-session returns valid checkout URL"
+    },
+    "stripe_purchase_credits": {
+      "status": "WORKING",
+      "details": "POST /api/stripe/purchase-credits returns valid checkout URL"
+    },
+    "stripe_packages": {
+      "status": "WORKING",
+      "details": "GET /api/stripe/packages returns credit_packs and subscription_tiers"
+    }
+  }
+}

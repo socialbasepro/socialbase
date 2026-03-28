@@ -519,10 +519,80 @@ async def send_affiliate_payout_requested_email(to: str, amount: float, paypal_e
 
 async def send_affiliate_payout_paid_email(to: str, amount: float) -> dict:
     html = get_affiliate_payout_paid_email(amount)
-    subject = "Pagamento affiliato completato! 🎉"
+    subject = "Pagamento affiliato completato!"
     return await send_email(to, subject, html)
 
 async def send_affiliate_new_referral_email(to: str, referred_email: str, status: str) -> dict:
     html = get_affiliate_new_referral_email(referred_email, status)
-    subject = "Nuovo referral convertito! 💰" if status == "converted" else "Nuovo referral registrato! 🎉"
+    subject = "Nuovo referral convertito!" if status == "converted" else "Nuovo referral registrato!"
+    return await send_email(to, subject, html)
+
+
+# ─── COMPETITOR DIGEST EMAIL ───
+
+def get_competitor_digest_email(top_items: list, total_analyzed: int, app_url: str = "") -> str:
+    """Beautiful competitor digest email with top 3 content"""
+    rows = ""
+    for i, item in enumerate(top_items[:3]):
+        platform = item.get("platform", "tiktok")
+        platform_color = "#00f2ea" if platform == "tiktok" else "#E1306C"
+        platform_label = "TikTok" if platform == "tiktok" else "Instagram"
+        desc = (item.get("description", "") or "")[:100]
+        engagement = item.get("engagement", 0)
+        eng_str = f"{engagement / 1_000_000:.1f}M" if engagement >= 1_000_000 else f"{engagement / 1_000:.1f}K" if engagement >= 1_000 else str(engagement)
+
+        rows += f'''
+        <tr>
+            <td style="padding: 12px 0; border-bottom: 1px solid #2F3336;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                    <tr>
+                        <td width="36" valign="top">
+                            <div style="width: 32px; height: 32px; border-radius: 8px; background-color: {platform_color}20; text-align: center; line-height: 32px; font-size: 16px; font-weight: 700; color: {platform_color};">
+                                {i + 1}
+                            </div>
+                        </td>
+                        <td style="padding-left: 12px;">
+                            <p style="margin: 0; font-size: 14px; font-weight: 600; color: #F7F9F9;">
+                                @{item.get("username", "?")}
+                                <span style="display: inline-block; padding: 2px 6px; margin-left: 6px; font-size: 10px; font-weight: 700; color: {platform_color}; background-color: {platform_color}15; border-radius: 4px;">{platform_label}</span>
+                            </p>
+                            <p style="margin: 4px 0 0; font-size: 12px; color: #71767B; line-height: 1.4;">
+                                {desc}{"..." if len(desc) == 100 else ""}
+                            </p>
+                            <p style="margin: 4px 0 0; font-size: 12px; color: #FFDA33; font-weight: 600;">
+                                {eng_str} engagement
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+        '''
+
+    url = app_url.rstrip("/") if app_url else SITE_URL
+    button = get_button_html("Vedi tutti i competitor", f"{url}/competitors")
+
+    content = f'''
+        <h2 style="margin: 0 0 8px; font-size: 20px; font-weight: 600; color: #F7F9F9;">
+            Report Competitors
+        </h2>
+        <p style="margin: 0 0 16px; font-size: 14px; color: #71767B;">
+            {total_analyzed} contenuti analizzati dai tuoi competitor.
+        </p>
+        <div style="margin: 16px 0; padding: 16px; background-color: #202327; border-radius: 12px;">
+            <p style="margin: 0 0 12px; font-size: 11px; font-weight: 700; color: #71767B; text-transform: uppercase; letter-spacing: 1px;">
+                Top 3 della settimana
+            </p>
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                {rows}
+            </table>
+        </div>
+        {button}
+    '''
+    return get_base_template(content, f"Report Competitors - {total_analyzed} contenuti analizzati")
+
+
+async def send_competitor_digest_email(to: str, top_items: list, total_analyzed: int, app_url: str = "") -> dict:
+    html = get_competitor_digest_email(top_items, total_analyzed, app_url)
+    subject = f"Report Competitors - Top {len(top_items[:3])} della settimana"
     return await send_email(to, subject, html)

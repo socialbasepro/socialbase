@@ -9,14 +9,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Plus, Trash2, Loader2, RefreshCw, Trophy, ExternalLink,
-  Heart, MessageCircle, Share2, Zap, Users, Eye, Play,
+  Heart, MessageCircle, Play, Zap, Users,
   Bell, Clock, Mail, Settings2, Instagram,
 } from "lucide-react";
 import { callBackendApi } from "@/lib/supabaseProxy";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 type CompetitorProfile = {
@@ -206,10 +206,9 @@ export default function Competitors() {
   const { user } = useAuth();
   const { selectedClient } = useWorkspace();
   const { toast } = useToast();
-  const location = useLocation();
 
-  // Detect platform from URL
-  const currentPlatform: "tiktok" | "instagram" = location.pathname.includes("/instagram") ? "instagram" : "tiktok";
+  // Internal platform toggle
+  const [currentPlatform, setCurrentPlatform] = useState<"tiktok" | "instagram">("tiktok");
   const isTikTok = currentPlatform === "tiktok";
 
   const [profiles, setProfiles] = useState<CompetitorProfile[]>([]);
@@ -334,6 +333,8 @@ export default function Competitors() {
 
   // Filter profiles for current platform
   const filteredProfiles = profiles.filter(p => p.platform === currentPlatform);
+  const tiktokCount = profiles.filter(p => p.platform === "tiktok").length;
+  const igCount = profiles.filter(p => p.platform === "instagram").length;
   const platformLabel = isTikTok ? "TikTok" : "Instagram";
 
   if (!selectedClient) {
@@ -352,14 +353,12 @@ export default function Competitors() {
       {/* Header */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
-          <div className={cn("h-9 w-9 rounded-xl flex items-center justify-center", isTikTok ? "bg-cyan-500/10" : "bg-pink-500/10")}>
-            <PlatformIcon platform={currentPlatform} className="w-5 h-5" />
+          <div className="h-9 w-9 rounded-xl bg-primary/10 flex items-center justify-center">
+            <Trophy className="w-5 h-5 text-primary" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-heading font-bold" data-testid="competitors-title">
-              Competitors {platformLabel}
-            </h1>
-            <p className="text-muted-foreground text-sm">Monitora i migliori contenuti {platformLabel} dei tuoi competitor.</p>
+            <h1 className="text-xl sm:text-2xl font-heading font-bold" data-testid="competitors-title">Competitors</h1>
+            <p className="text-muted-foreground text-sm">Monitora i migliori contenuti dei tuoi competitor.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -373,6 +372,34 @@ export default function Competitors() {
             </Button>
           )}
         </div>
+      </div>
+
+      {/* Platform Toggle */}
+      <div className="flex items-center gap-1 p-1 rounded-xl bg-muted/50 w-fit" data-testid="platform-toggle">
+        <button
+          onClick={() => setCurrentPlatform("tiktok")}
+          className={cn(
+            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
+            isTikTok ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+          )}
+          data-testid="toggle-tiktok"
+        >
+          <TikTokIcon className="w-4 h-4" />
+          TikTok
+          {tiktokCount > 0 && <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", isTikTok ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>{tiktokCount}</span>}
+        </button>
+        <button
+          onClick={() => setCurrentPlatform("instagram")}
+          className={cn(
+            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
+            !isTikTok ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+          )}
+          data-testid="toggle-instagram"
+        >
+          <Instagram className="w-4 h-4 text-pink-400" />
+          Instagram
+          {igCount > 0 && <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", !isTikTok ? "bg-pink-500/15 text-pink-400" : "bg-muted text-muted-foreground")}>{igCount}</span>}
+        </button>
       </div>
 
       {/* Add Profile */}
