@@ -727,14 +727,6 @@ async def scrape_tiktok_videos(username: str) -> list:
                         "url": profile_url,
                         "estimated": True,
                         "cover_url": None,
-                        "profile_metrics": {
-                            "followers": followers,
-                            "total_likes": total_likes,
-                            "total_videos": total_videos,
-                            "avg_likes_per_video": avg_likes,
-                            "engagement_rate": engagement_rate,
-                            "bio": signature[:150] if signature else "",
-                        },
                     })
 
                 logger.info(f"TikTok @{clean}: estimated top 3 (followers={followers}, avg_likes={avg_likes}, engagement_rate={engagement_rate}%)")

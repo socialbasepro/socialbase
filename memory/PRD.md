@@ -21,12 +21,12 @@ Italian social media managers and content creators who need tools for TikTok con
 2. Workspace/Brand management with data persistence
 3. Builder AI Chat with canvas context analysis (Claude)
 4. PED (Editorial Plan) generation (Claude)
-5. Competitors TikTok analysis with Apify real scraping (2026-03-27)
-6. Competitors 6-column grid layout, no ranking concept (2026-03-27)
-7. "Implementa nel Builder" button from Competitors
-8. Instagram removed from Builder/PED/Competitors
-9. Competitors detail dialog with TikTok embed (no AI analysis) (2026-03-27)
-10. Video URL fix - "Apri video su TikTok" opens direct video (2026-03-27)
+5. Competitors TikTok analysis with Apify real scraping
+6. Competitors 5-column grid layout (2026-03-28)
+7. Competitors detail dialog with cover preview + play button (2026-03-28)
+8. Video URL fix: getVideoUrl() always constructs /video/{id} (2026-03-28)
+9. "Implementa nel Builder" button from Competitors
+10. Instagram removed from Builder/PED/Competitors
 11. Workflow & Collaborators
 12. Credits system
 13. Email notifications
@@ -51,7 +51,7 @@ Italian social media managers and content creators who need tools for TikTok con
 - `/api/db/{collection}/{operation}` - DB proxy
 - `/api/ai/builder-chat` - Builder AI (streaming, Claude)
 - `/api/ai/ped-*` - PED AI endpoints
-- `/api/competitors/*` - Competitor profiles, content, refresh (Apify), explain
+- `/api/competitors/*` - Competitor profiles, content, refresh (Apify)
 - `/api/stripe/*` - Payment endpoints
 - `/api/email/*` - Email notifications
 
@@ -61,7 +61,12 @@ Italian social media managers and content creators who need tools for TikTok con
 - Stripe API Key (test key configured)
 - Resend API Key (configured)
 
+## Key Files
+- `/app/backend/server.py` - Core API logic (1500+ lines)
+- `/app/backend/auth_db.py` - Custom DB/Auth proxy
+- `/app/frontend/src/pages/Competitors.tsx` - 5-col grid, Apify scraping UI
+- `/app/frontend/src/pages/Builder.tsx` - Canvas AI chat
+- `/app/frontend/src/integrations/supabase/client.ts` - Mocked Supabase client
+
 ## Test Reports
 - iteration_24.json: Competitors Apify scraping + grid layout (100% pass)
-- iteration_23.json: Auth/DB proxy rebuild
-- iteration_22.json: Multiple features test

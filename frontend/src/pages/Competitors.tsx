@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Plus, Trash2, Loader2, RefreshCw, Trophy, ExternalLink,
-  Heart, MessageCircle, Share2, TrendingUp,
+  Heart, MessageCircle, Share2,
   Zap, BarChart3, Users, Eye, Play, Copy, CheckCheck,
 } from "lucide-react";
 import { callBackendApi } from "@/lib/supabaseProxy";
@@ -59,6 +59,18 @@ type ContentItem = {
   refreshed_at?: string;
 };
 
+/** Build the direct video URL - always point to /video/{id}, never the profile */
+function getVideoUrl(item: ContentItem): string {
+  // If URL already contains /video/, use it directly
+  if (item.url && item.url.includes("/video/")) return item.url;
+  // If we have a video ID, construct the URL
+  if (item.id && /^\d+$/.test(item.id)) {
+    return `https://www.tiktok.com/@${item.username}/video/${item.id}`;
+  }
+  // Last fallback: the stored URL (might be profile)
+  return item.url;
+}
+
 function formatK(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
@@ -92,6 +104,7 @@ function ContentCard({ item, onClick }: { item: ContentItem; onClick: () => void
   const [imgFailed, setImgFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   const navigate = useNavigate();
+  const videoUrl = getVideoUrl(item);
 
   const handleCopy = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -103,9 +116,9 @@ function ContentCard({ item, onClick }: { item: ContentItem; onClick: () => void
   const handleBuilder = (e: React.MouseEvent) => {
     e.stopPropagation();
     const existing = JSON.parse(sessionStorage.getItem("competitor_insights") || "[]");
-    if (!existing.find((c: any) => c.url === item.url)) {
+    if (!existing.find((c: any) => c.url === videoUrl)) {
       existing.push({
-        url: item.url,
+        url: videoUrl,
         description: item.description,
         username: item.username,
         platform: item.platform,
@@ -121,7 +134,7 @@ function ContentCard({ item, onClick }: { item: ContentItem; onClick: () => void
 
   const handleOpenTikTok = (e: React.MouseEvent) => {
     e.stopPropagation();
-    window.open(item.url, "_blank", "noopener,noreferrer");
+    window.open(videoUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -296,7 +309,7 @@ export default function Competitors() {
   const [linkInput, setLinkInput] = useState("");
   const [mainTab, setMainTab] = useState("contenuti");
 
-  // Detail dialog (no AI)
+  // Detail dialog
   const [selectedContent, setSelectedContent] = useState<ContentItem | null>(null);
 
   const clientId = selectedClient?.id;
@@ -363,10 +376,11 @@ export default function Competitors() {
   };
 
   const handleAddToBuilder = (item: ContentItem) => {
+    const videoUrl = getVideoUrl(item);
     const existing = JSON.parse(sessionStorage.getItem("competitor_insights") || "[]");
-    if (!existing.find((c: any) => c.url === item.url)) {
+    if (!existing.find((c: any) => c.url === videoUrl)) {
       existing.push({
-        url: item.url,
+        url: videoUrl,
         description: item.description,
         username: item.username,
         platform: item.platform,
@@ -450,7 +464,7 @@ export default function Competitors() {
           )}
         </div>
 
-        {/* CONTENUTI TAB - 6 column grid */}
+        {/* CONTENUTI TAB - 5 column grid */}
         <TabsContent value="contenuti" className="mt-4 space-y-3">
           {refreshedAt && (
             <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -460,8 +474,8 @@ export default function Competitors() {
           )}
 
           {loading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-              {[1,2,3,4,5,6,7,8,9,10,11,12].map(i => (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+              {[1,2,3,4,5,6,7,8,9,10].map(i => (
                 <div key={i} className="rounded-xl overflow-hidden">
                   <Skeleton className="aspect-[9/16] w-full" />
                   <div className="p-2.5 space-y-1.5">
@@ -487,10 +501,10 @@ export default function Competitors() {
               )}
             </Card>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3" data-testid="content-grid">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3" data-testid="content-grid">
               {content.map((item) => (
                 <ContentCard
-                  key={`${item.id}`}
+                  key={item.id}
                   item={item}
                   onClick={() => setSelectedContent(item)}
                 />
@@ -516,78 +530,119 @@ export default function Competitors() {
         </TabsContent>
       </Tabs>
 
-      {/* ---- DETAIL DIALOG (no AI analysis) ---- */}
+      {/* ---- DETAIL DIALOG ---- */}
       <Dialog open={!!selectedContent} onOpenChange={(open) => !open && setSelectedContent(null)}>
         <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto p-0">
-          {selectedContent && (
-            <div className="flex flex-col">
-              <DialogHeader className="p-5 pb-3">
-                <DialogTitle className="flex items-center gap-3">
-                  <ProfileAvatar src={selectedContent.avatar_url} username={selectedContent.username} size="md" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-base font-semibold flex items-center gap-1.5">
-                      @{selectedContent.username}
-                      <TikTokIcon className="w-3.5 h-3.5 opacity-60" />
-                    </p>
-                    <p className="text-xs text-muted-foreground font-normal">{selectedContent.display_name}</p>
-                  </div>
-                </DialogTitle>
-              </DialogHeader>
-
-              {/* TikTok Video Embed */}
-              <div className="px-5 pb-3">
-                <TikTokVideoPreview url={selectedContent.url} coverUrl={selectedContent.cover_url} />
-              </div>
-
-              {/* Description */}
-              {selectedContent.description && (
-                <div className="px-5 pb-3">
-                  <p className="text-sm text-muted-foreground bg-muted/20 p-3 rounded-lg">
-                    {selectedContent.description}
-                  </p>
-                </div>
-              )}
-
-              {/* Metrics */}
-              <div className="px-5 pb-3">
-                <div className="grid grid-cols-4 gap-2">
-                  {[
-                    { label: "Views", val: selectedContent.plays, icon: Eye, color: "text-blue-400" },
-                    { label: "Likes", val: selectedContent.likes, icon: Heart, color: "text-rose-400" },
-                    { label: "Commenti", val: selectedContent.comments, icon: MessageCircle, color: "text-amber-400" },
-                    { label: "Condivisioni", val: selectedContent.shares, icon: Share2, color: "text-emerald-400" },
-                  ].map(({ label, val, icon: Icon, color }) => (
-                    <div key={label} className="text-center p-2.5 rounded-lg bg-muted/40">
-                      <Icon className={cn("w-4 h-4 mx-auto mb-1", color)} />
-                      <p className="text-sm font-bold">{formatK(val)}</p>
-                      <p className="text-[10px] text-muted-foreground">{label}</p>
+          {selectedContent && (() => {
+            const videoUrl = getVideoUrl(selectedContent);
+            return (
+              <div className="flex flex-col">
+                <DialogHeader className="p-5 pb-3">
+                  <DialogTitle className="flex items-center gap-3">
+                    <ProfileAvatar src={selectedContent.avatar_url} username={selectedContent.username} size="md" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-base font-semibold flex items-center gap-1.5">
+                        @{selectedContent.username}
+                        <TikTokIcon className="w-3.5 h-3.5 opacity-60" />
+                      </p>
+                      <p className="text-xs text-muted-foreground font-normal">{selectedContent.display_name}</p>
                     </div>
-                  ))}
+                  </DialogTitle>
+                </DialogHeader>
+
+                {/* Video Preview: cover image with large play button */}
+                <div className="px-5 pb-3">
+                  <div
+                    className="relative w-full aspect-[9/16] max-h-[450px] rounded-xl overflow-hidden bg-muted/20 cursor-pointer group/preview"
+                    onClick={() => window.open(videoUrl, "_blank", "noopener,noreferrer")}
+                    data-testid="video-preview"
+                  >
+                    {selectedContent.cover_url ? (
+                      <img
+                        src={selectedContent.cover_url}
+                        alt={`Video di @${selectedContent.username}`}
+                        className="w-full h-full object-cover group-hover/preview:scale-105 transition-transform duration-300"
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                      />
+                    ) : null}
+                    {/* Always show play button overlay */}
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/20 group-hover/preview:bg-black/40 transition-colors">
+                      <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-2xl group-hover/preview:scale-110 transition-transform">
+                        <Play className="w-7 h-7 text-black fill-black ml-1" />
+                      </div>
+                      <span className="mt-3 text-sm font-medium text-white bg-black/50 px-3 py-1 rounded-full backdrop-blur-sm">
+                        Guarda su TikTok
+                      </span>
+                    </div>
+                    {/* Views badge on preview */}
+                    {selectedContent.plays > 0 && (
+                      <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-sm">
+                        <Eye className="w-3.5 h-3.5 text-white" />
+                        <span className="text-xs font-bold text-white">{formatK(selectedContent.plays)} views</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Description */}
+                {selectedContent.description && (
+                  <div className="px-5 pb-3">
+                    <p className="text-sm text-muted-foreground bg-muted/20 p-3 rounded-lg">
+                      {selectedContent.description}
+                    </p>
+                  </div>
+                )}
+
+                {/* Metrics */}
+                <div className="px-5 pb-3">
+                  <div className="grid grid-cols-4 gap-2">
+                    {[
+                      { label: "Views", val: selectedContent.plays, icon: Eye, color: "text-blue-400" },
+                      { label: "Likes", val: selectedContent.likes, icon: Heart, color: "text-rose-400" },
+                      { label: "Commenti", val: selectedContent.comments, icon: MessageCircle, color: "text-amber-400" },
+                      { label: "Condivisioni", val: selectedContent.shares, icon: Share2, color: "text-emerald-400" },
+                    ].map(({ label, val, icon: Icon, color }) => (
+                      <div key={label} className="text-center p-2.5 rounded-lg bg-muted/40">
+                        <Icon className={cn("w-4 h-4 mx-auto mb-1", color)} />
+                        <p className="text-sm font-bold">{formatK(val)}</p>
+                        <p className="text-[10px] text-muted-foreground">{label}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Hashtags */}
+                {selectedContent.hashtags && selectedContent.hashtags.length > 0 && (
+                  <div className="px-5 pb-3 flex flex-wrap gap-1.5">
+                    {selectedContent.hashtags.map((tag, i) => (
+                      <span key={i} className="text-xs px-2 py-0.5 rounded-md bg-muted/50 text-muted-foreground">
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="px-5 pb-5 flex gap-2">
+                  <Button
+                    variant="outline"
+                    className="flex-1 gap-2"
+                    onClick={() => window.open(videoUrl, "_blank", "noopener,noreferrer")}
+                    data-testid="dialog-open-video"
+                  >
+                    <ExternalLink className="w-4 h-4" /> Apri video su TikTok
+                  </Button>
+                  <Button
+                    className="flex-1 gap-2"
+                    onClick={() => { handleAddToBuilder(selectedContent); setSelectedContent(null); }}
+                    data-testid="dialog-add-builder"
+                  >
+                    <Zap className="w-4 h-4" /> Implementa nel Builder
+                  </Button>
                 </div>
               </div>
-
-              {/* Hashtags */}
-              {selectedContent.hashtags && selectedContent.hashtags.length > 0 && (
-                <div className="px-5 pb-3 flex flex-wrap gap-1.5">
-                  {selectedContent.hashtags.map((tag, i) => (
-                    <span key={i} className="text-xs px-2 py-0.5 rounded-md bg-muted/50 text-muted-foreground">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {/* Actions */}
-              <div className="px-5 pb-5 flex gap-2">
-                <Button variant="outline" className="flex-1 gap-2" onClick={() => window.open(selectedContent.url, "_blank", "noopener,noreferrer")} data-testid="dialog-open-video">
-                  <ExternalLink className="w-4 h-4" /> Apri video su TikTok
-                </Button>
-                <Button className="flex-1 gap-2" onClick={() => { handleAddToBuilder(selectedContent); setSelectedContent(null); }} data-testid="dialog-add-builder">
-                  <Zap className="w-4 h-4" /> Implementa nel Builder
-                </Button>
-              </div>
-            </div>
-          )}
+            );
+          })()}
         </DialogContent>
       </Dialog>
 
@@ -608,80 +663,6 @@ export default function Competitors() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
-  );
-}
-
-/* ---- TIKTOK VIDEO PREVIEW (embed with fallback) ---- */
-function TikTokVideoPreview({ url, coverUrl }: { url: string; coverUrl?: string | null }) {
-  const [embedLoaded, setEmbedLoaded] = useState(false);
-  const [embedError, setEmbedError] = useState(false);
-  const videoIdMatch = url.match(/\/video\/(\d+)/);
-
-  if (!videoIdMatch) {
-    return (
-      <div className="w-full aspect-[9/16] max-h-[450px] bg-muted/20 rounded-xl overflow-hidden relative">
-        {coverUrl ? (
-          <>
-            <img src={coverUrl} alt="" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-              <Button variant="outline" size="sm" className="gap-1.5 bg-black/50 border-white/20 text-white hover:bg-black/70" onClick={() => window.open(url, "_blank")}>
-                <Play className="w-4 h-4 fill-white" /> Guarda su TikTok
-              </Button>
-            </div>
-          </>
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => window.open(url, "_blank")}>
-              <ExternalLink className="w-4 h-4" /> Apri video su TikTok
-            </Button>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="w-full flex justify-center">
-      {/* Embed iframe */}
-      <div className="relative w-full max-w-[325px]">
-        {!embedLoaded && !embedError && (
-          <div className="absolute inset-0 flex items-center justify-center bg-muted/20 rounded-xl z-10">
-            <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-          </div>
-        )}
-        {embedError ? (
-          <div className="w-full aspect-[9/16] max-h-[450px] bg-muted/20 rounded-xl overflow-hidden relative">
-            {coverUrl ? (
-              <>
-                <img src={coverUrl} alt="" className="w-full h-full object-cover" />
-                <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                  <Button variant="outline" size="sm" className="gap-1.5 bg-black/50 border-white/20 text-white hover:bg-black/70" onClick={() => window.open(url, "_blank")}>
-                    <Play className="w-4 h-4 fill-white" /> Guarda su TikTok
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <div className="w-full h-full flex items-center justify-center">
-                <Button variant="outline" size="sm" className="gap-1.5" onClick={() => window.open(url, "_blank")}>
-                  <ExternalLink className="w-4 h-4" /> Apri video su TikTok
-                </Button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <iframe
-            src={`https://www.tiktok.com/embed/v2/${videoIdMatch[1]}?lang=it`}
-            className="w-full h-[580px] rounded-xl border-0"
-            allow="encrypted-media"
-            allowFullScreen
-            sandbox="allow-scripts allow-same-origin allow-popups"
-            data-testid="tiktok-embed"
-            onLoad={() => setEmbedLoaded(true)}
-            onError={() => setEmbedError(true)}
-          />
-        )}
-      </div>
     </div>
   );
 }
