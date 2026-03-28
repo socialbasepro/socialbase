@@ -940,6 +940,142 @@ Rispondi SOLO con il JSON array, nessun altro testo.""",
     return posts
 
 
+async def scrape_instagram_reels_apify(username: str, max_posts: int = 30) -> list:
+    """Scrape Instagram reels/posts using Apify for real data"""
+    if not APIFY_API_KEY:
+        logger.warning("No Apify API key for Instagram scraping")
+        return []
+
+    clean = username.strip().lstrip('@')
+    if 'instagram.com' in clean:
+        match = re.search(r'instagram\.com/([^/?#\s]+)', clean)
+        if match:
+            clean = match.group(1)
+
+    try:
+        loop = asyncio.get_event_loop()
+
+        def run_apify():
+            apify_client = ApifyClient(APIFY_API_KEY)
+            run_input = {
+                "profiles": [clean],
+                "maxReels": max_posts,
+                "comments": False,
+            }
+            run = apify_client.actor("apify/instagram-reel-scraper").call(
+                run_input=run_input, timeout_secs=120
+            )
+            return apify_client.dataset(run["defaultDatasetId"]).list_items().items
+
+        items = await loop.run_in_executor(None, run_apify)
+
+        seven_days_ago = datetime.now(timezone.utc).timestamp() - (7 * 86400)
+        posts = []
+        for item in items:
+            # Parse timestamp
+            ts_str = item.get("timestamp", "") or item.get("takenAtTimestamp", "")
+            ts = 0
+            if ts_str:
+                try:
+                    from dateutil import parser as dateparser
+                    ts = dateparser.parse(str(ts_str)).timestamp()
+                except Exception:
+                    try:
+                        ts = int(ts_str)
+                    except Exception:
+                        ts = 0
+            if ts and ts < seven_days_ago:
+                continue
+
+            post_id = str(item.get("id", "") or item.get("shortCode", ""))
+            shortcode = item.get("shortCode", "") or item.get("code", "")
+            desc = item.get("caption", "") or item.get("text", "") or ""
+            likes = int(item.get("likesCount", 0) or item.get("likes", 0) or 0)
+            comments = int(item.get("commentsCount", 0) or item.get("comments", 0) or 0)
+            views = int(item.get("videoViewCount", 0) or item.get("viewCount", 0) or item.get("playCount", 0) or 0)
+            shares = int(item.get("sharesCount", 0) or 0)
+
+            cover_url = item.get("displayUrl", "") or item.get("thumbnailUrl", "") or item.get("previewUrl", "")
+
+            hashtags = []
+            for h in (item.get("hashtags") or []):
+                if isinstance(h, str):
+                    hashtags.append(h)
+                elif isinstance(h, dict):
+                    hashtags.append(h.get("name", ""))
+
+            post_url = f"https://www.instagram.com/reel/{shortcode}/" if shortcode else item.get("url", "")
+
+            posts.append({
+                "id": post_id or shortcode,
+                "description": desc[:300],
+                "plays": views,
+                "likes": likes,
+                "comments": comments,
+                "shares": shares,
+                "engagement": likes + comments + shares,
+                "url": post_url,
+                "cover_url": cover_url or None,
+                "created_at": ts_str if isinstance(ts_str, str) else "",
+                "hashtags": hashtags,
+                "estimated": False,
+                "duration": int(item.get("videoDuration", 0) or 0),
+            })
+
+        posts.sort(key=lambda x: x["engagement"], reverse=True)
+        logger.info(f"Apify IG: scraped {len(posts)} reels (last 7 days) for @{clean}")
+        return posts
+
+    except Exception as e:
+        logger.warning(f"Apify Instagram scraping failed for @{clean}: {e}")
+        return []
+
+
+async def scrape_instagram_profile_apify(username: str) -> dict:
+    """Get Instagram profile info using Apify"""
+    clean = username.strip().lstrip('@')
+    if 'instagram.com' in clean:
+        match = re.search(r'instagram\.com/([^/?#\s]+)', clean)
+        if match:
+            clean = match.group(1)
+
+    if not APIFY_API_KEY:
+        return {}
+
+    try:
+        loop = asyncio.get_event_loop()
+
+        def run_apify():
+            apify_client = ApifyClient(APIFY_API_KEY)
+            run_input = {
+                "profiles": [clean],
+                "maxReels": 1,
+            }
+            run = apify_client.actor("apify/instagram-reel-scraper").call(
+                run_input=run_input, timeout_secs=90
+            )
+            return apify_client.dataset(run["defaultDatasetId"]).list_items().items
+
+        items = await loop.run_in_executor(None, run_apify)
+
+        if items:
+            owner = items[0].get("ownerInfo", {}) or items[0].get("owner", {}) or {}
+            return {
+                "username": clean,
+                "display_name": owner.get("fullName", "") or owner.get("full_name", "") or clean,
+                "avatar_url": owner.get("profilePicUrl", "") or owner.get("profilePicUrlHd", "") or "",
+                "verified": owner.get("isVerified", False),
+                "bio": owner.get("biography", "") or "",
+                "followers": owner.get("followersCount", 0) or owner.get("edge_followed_by", {}).get("count", 0),
+                "following": owner.get("followsCount", 0),
+                "posts": owner.get("postsCount", 0),
+            }
+        return {}
+    except Exception as e:
+        logger.warning(f"Apify IG profile scrape failed for @{clean}: {e}")
+        return {}
+
+
 @api_router.post("/competitors/profiles")
 async def add_competitor_profile(req: CompetitorProfileCreate):
     """Add a competitor profile from a link"""
@@ -955,10 +1091,13 @@ async def add_competitor_profile(req: CompetitorProfileCreate):
         if match:
             clean = match.group(1).lstrip('@')
     elif 'instagram.com' in link:
-        raise HTTPException(status_code=400, detail="Instagram non è supportato. Inserisci un link di un profilo TikTok.")
+        platform = 'instagram'
+        match = re.search(r'instagram\.com/([^/?#\s]+)', link)
+        if match:
+            clean = match.group(1).lstrip('@')
 
     if not platform or not clean:
-        raise HTTPException(status_code=400, detail="Link non valido. Inserisci un link TikTok (es: https://www.tiktok.com/@username)")
+        raise HTTPException(status_code=400, detail="Link non valido. Inserisci un link TikTok o Instagram (es: https://www.tiktok.com/@username)")
 
     # Filter out non-profile pages
     if clean in ('p', 'reel', 'stories', 'explore', 'video', 'live', 'tag', 'music', 'discover'):
@@ -995,6 +1134,38 @@ async def add_competitor_profile(req: CompetitorProfileCreate):
     # Fetch profile info
     if platform == "tiktok":
         profile_data = await scrape_tiktok_profile(clean)
+        # Try to enhance with Apify data
+        apify_data = await scrape_tiktok_profile_apify(clean)
+        if apify_data:
+            if apify_data.get("display_name") and apify_data["display_name"] != clean:
+                profile_data.displayName = apify_data["display_name"]
+            if apify_data.get("avatar_url"):
+                profile_data.avatar = apify_data["avatar_url"]
+            if apify_data.get("bio"):
+                profile_data.bio = apify_data["bio"]
+            if apify_data.get("verified"):
+                profile_data.verified = apify_data["verified"]
+            if apify_data.get("followers"):
+                profile_data.followers = format_count(apify_data["followers"]) if isinstance(apify_data["followers"], int) else str(apify_data["followers"])
+            if apify_data.get("posts"):
+                profile_data.posts = format_count(apify_data["posts"]) if isinstance(apify_data["posts"], int) else str(apify_data["posts"])
+    elif platform == "instagram":
+        # Try Apify first for Instagram
+        apify_data = await scrape_instagram_profile_apify(clean)
+        if apify_data and apify_data.get("display_name"):
+            class _P:
+                pass
+            profile_data = _P()
+            profile_data.displayName = apify_data.get("display_name", clean)
+            profile_data.avatar = apify_data.get("avatar_url", "")
+            profile_data.followers = format_count(apify_data["followers"]) if isinstance(apify_data.get("followers", 0), int) and apify_data.get("followers") else None
+            profile_data.following = format_count(apify_data["following"]) if isinstance(apify_data.get("following", 0), int) and apify_data.get("following") else None
+            profile_data.likes = None
+            profile_data.posts = format_count(apify_data["posts"]) if isinstance(apify_data.get("posts", 0), int) and apify_data.get("posts") else None
+            profile_data.bio = apify_data.get("bio", "")
+            profile_data.verified = apify_data.get("verified", False)
+        else:
+            profile_data = await scrape_instagram_profile(clean)
     else:
         profile_data = await scrape_instagram_profile(clean)
 
@@ -1054,6 +1225,8 @@ async def refresh_competitor_content(client_id: str):
 
         if platform == "tiktok":
             videos = await scrape_tiktok_videos_apify(username, max_posts=30)
+        elif platform == "instagram":
+            videos = await scrape_instagram_reels_apify(username, max_posts=30)
         else:
             continue
 
@@ -1104,6 +1277,212 @@ async def get_competitor_ranking(client_id: str):
         "ranking": items,
         "total": len(items),
         "refreshed_at": items[0].get("refreshed_at") if items else None,
+    }
+
+
+@api_router.post("/competitors/top-content/{profile_id}")
+async def get_profile_top_content(profile_id: str):
+    """Get top 3 content for a specific profile"""
+    items = await db.competitor_content.find(
+        {"profile_id": profile_id}, {"_id": 0}
+    ).sort("engagement", -1).to_list(3)
+    return items
+
+
+# ---- Competitor Notification Settings ----
+
+@api_router.post("/competitors/settings/get/{client_id}")
+async def get_competitor_settings(client_id: str):
+    """Get notification settings for a workspace"""
+    settings = await db.competitor_settings.find_one(
+        {"client_id": client_id}, {"_id": 0}
+    )
+    if not settings:
+        settings = {
+            "client_id": client_id,
+            "auto_update_enabled": False,
+            "email_enabled": False,
+            "email_time": "08:00",
+            "inapp_enabled": True,
+        }
+    return settings
+
+
+@api_router.post("/competitors/settings/save")
+async def save_competitor_settings(request: Request):
+    """Save notification settings"""
+    body = await request.json()
+    client_id = body.get("client_id")
+    if not client_id:
+        raise HTTPException(status_code=400, detail="client_id required")
+
+    settings = {
+        "client_id": client_id,
+        "auto_update_enabled": body.get("auto_update_enabled", False),
+        "email_enabled": body.get("email_enabled", False),
+        "email_time": body.get("email_time", "08:00"),
+        "inapp_enabled": body.get("inapp_enabled", True),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.competitor_settings.update_one(
+        {"client_id": client_id}, {"$set": settings}, upsert=True
+    )
+    settings.pop("_id", None)
+    return settings
+
+
+# ---- In-App Notifications ----
+
+@api_router.post("/notifications/list/{user_id}")
+async def get_notifications(user_id: str):
+    """Get notifications for a user"""
+    items = await db.notifications.find(
+        {"user_id": user_id}, {"_id": 0}
+    ).sort("created_at", -1).to_list(50)
+    return items
+
+
+@api_router.post("/notifications/unread/{user_id}")
+async def get_unread_count(user_id: str):
+    """Get unread notification count"""
+    count = await db.notifications.count_documents(
+        {"user_id": user_id, "read": False}
+    )
+    return {"count": count}
+
+
+@api_router.post("/notifications/mark-read")
+async def mark_notification_read(request: Request):
+    """Mark notification(s) as read"""
+    body = await request.json()
+    notification_id = body.get("notification_id")
+    user_id = body.get("user_id")
+    mark_all = body.get("mark_all", False)
+
+    if mark_all and user_id:
+        await db.notifications.update_many(
+            {"user_id": user_id, "read": False},
+            {"$set": {"read": True}}
+        )
+    elif notification_id:
+        await db.notifications.update_one(
+            {"id": notification_id},
+            {"$set": {"read": True}}
+        )
+    return {"status": "ok"}
+
+
+async def create_notification(user_id: str, client_id: str, title: str, message: str, notif_type: str = "competitor_update", data: dict = None):
+    """Helper to create an in-app notification"""
+    doc = {
+        "id": str(uuid.uuid4()),
+        "user_id": user_id,
+        "client_id": client_id,
+        "type": notif_type,
+        "title": title,
+        "message": message,
+        "data": data or {},
+        "read": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.notifications.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
+@api_router.post("/competitors/auto-refresh/{client_id}")
+async def auto_refresh_competitors(client_id: str, request: Request):
+    """Auto-refresh competitor content and send notifications"""
+    body = await request.json()
+    user_id = body.get("user_id", "")
+
+    # Check if auto-update is enabled
+    settings = await db.competitor_settings.find_one(
+        {"client_id": client_id}, {"_id": 0}
+    )
+    if not settings or not settings.get("auto_update_enabled"):
+        return {"status": "auto_update_disabled"}
+
+    # Run the refresh
+    profiles = await db.competitor_profiles.find(
+        {"client_id": client_id}, {"_id": 0}
+    ).to_list(100)
+
+    if not profiles:
+        return {"status": "no_profiles"}
+
+    all_content = []
+    for profile in profiles:
+        username = profile["username"]
+        platform = profile["platform"]
+        if platform == "tiktok":
+            videos = await scrape_tiktok_videos_apify(username, max_posts=30)
+        elif platform == "instagram":
+            videos = await scrape_instagram_reels_apify(username, max_posts=30)
+        else:
+            continue
+        for v in videos:
+            all_content.append({
+                "profile_id": profile["id"],
+                "username": username,
+                "platform": platform,
+                "display_name": profile.get("display_name", username),
+                "avatar_url": profile.get("avatar_url"),
+                **v,
+            })
+
+    all_content.sort(key=lambda x: x.get("engagement", 0), reverse=True)
+    for i, item in enumerate(all_content):
+        item["rank"] = i + 1
+
+    await db.competitor_content.delete_many({"client_id": client_id})
+    if all_content:
+        for item in all_content:
+            item["client_id"] = client_id
+            item["refreshed_at"] = datetime.now(timezone.utc).isoformat()
+        await db.competitor_content.insert_many(all_content)
+
+    for item in all_content:
+        item.pop("_id", None)
+
+    top3 = all_content[:3]
+    top3_desc = "\n".join([f"#{i+1} @{c['username']} ({c['platform']}) - {format_count(c['engagement'])} engagement" for i, c in enumerate(top3)])
+
+    # In-app notification
+    if settings.get("inapp_enabled", True) and user_id:
+        await create_notification(
+            user_id=user_id,
+            client_id=client_id,
+            title="Aggiornamento Competitors",
+            message=f"{len(all_content)} contenuti analizzati.\n\nTop 3:\n{top3_desc}",
+            data={"top3": [{"username": c["username"], "platform": c["platform"], "engagement": c["engagement"], "url": c.get("url", "")} for c in top3]},
+        )
+
+    # Email notification
+    if settings.get("email_enabled") and user_id:
+        try:
+            user = await db.users.find_one({"id": user_id}, {"_id": 0, "email": 1})
+            if user and user.get("email"):
+                from email_service import send_email
+                email_html = f"""
+                <h2>Aggiornamento Competitors - SocialBase</h2>
+                <p>{len(all_content)} contenuti analizzati dai tuoi competitor.</p>
+                <h3>Top 3 della settimana:</h3>
+                <ol>
+                {"".join([f'<li><strong>@{c["username"]}</strong> ({c["platform"]}) - {format_count(c["engagement"])} engagement<br/><em>{c.get("description","")[:100]}</em></li>' for c in top3])}
+                </ol>
+                <p><a href="https://socialbase.pro/competitors">Vedi tutti i contenuti</a></p>
+                """
+                await send_email(user["email"], "Aggiornamento Competitors", email_html)
+                logger.info(f"Sent competitor update email to {user['email']}")
+        except Exception as e:
+            logger.warning(f"Failed to send competitor email: {e}")
+
+    return {
+        "status": "refreshed",
+        "total": len(all_content),
+        "profiles_analyzed": len(profiles),
+        "ranking": all_content,
     }
 
 

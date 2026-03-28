@@ -2,10 +2,11 @@ import { NavLink, useLocation } from "react-router-dom";
 import { 
   BarChart3, PenTool, CalendarCheck,
   Wallet, ChevronLeft, LogOut, Globe, UserCircle, UsersRound, X,
-  Info, KanbanSquare, Trophy
+  Info, KanbanSquare, Trophy, Bell
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect, useRef } from "react";
+import { callBackendApi } from "@/lib/supabaseProxy";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -37,6 +38,9 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
   const { selectedClient } = useWorkspace();
   const [visiblePages, setVisiblePages] = useState<string[] | null>(null);
   const tawkLoaded = useRef(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [showNotifs, setShowNotifs] = useState(false);
 
   // Pre-load Tawk.to widget (hidden) on mount
   useEffect(() => {
@@ -84,6 +88,37 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
         }
       });
   }, [user?.id, selectedClient]);
+
+  // Poll for unread notifications
+  useEffect(() => {
+    if (!user?.id) return;
+    const fetchNotifs = async () => {
+      try {
+        const countRes = await callBackendApi<{ count: number }>(`/api/notifications/unread/${user.id}`, {});
+        setUnreadCount(countRes?.count || 0);
+      } catch { /* ignore */ }
+    };
+    fetchNotifs();
+    const interval = setInterval(fetchNotifs, 60000); // poll every minute
+    return () => clearInterval(interval);
+  }, [user?.id]);
+
+  const loadNotifications = async () => {
+    if (!user?.id) return;
+    try {
+      const items = await callBackendApi<any[]>(`/api/notifications/list/${user.id}`, {});
+      setNotifications(items || []);
+    } catch { /* ignore */ }
+  };
+
+  const markAllRead = async () => {
+    if (!user?.id) return;
+    try {
+      await callBackendApi("/api/notifications/mark-read", { user_id: user.id, mark_all: true });
+      setUnreadCount(0);
+      setNotifications(n => n.map(x => ({ ...x, read: true })));
+    } catch { /* ignore */ }
+  };
 
   // Filter nav items based on collaborator permissions
   // "competitors" is always visible regardless of collaborator permissions
@@ -176,6 +211,61 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
 
       {/* Fixed bottom section with separator */}
       <div className="mt-auto px-3 pt-3 pb-3 space-y-1" style={{boxShadow:"0 -1px 0 rgba(255,255,255,0.03)"}}>
+        {/* Notification bell */}
+        <div className="relative">
+          <button
+            onClick={() => { setShowNotifs(!showNotifs); if (!showNotifs) loadNotifications(); }}
+            className={cn(
+              "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-sidebar-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent relative",
+              collapsed && !isMobile && "justify-center px-0"
+            )}
+            data-testid="notification-bell"
+          >
+            <div className="relative">
+              <Bell className="w-5 h-5 shrink-0" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-primary text-[10px] font-bold text-primary-foreground flex items-center justify-center">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </div>
+            {(!collapsed || isMobile) && <span>Notifiche</span>}
+          </button>
+
+          {/* Notification dropdown */}
+          <AnimatePresence>
+            {showNotifs && (
+              <motion.div
+                initial={{ opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 5 }}
+                className="absolute bottom-full left-0 mb-2 w-72 max-h-80 bg-popover border border-border rounded-xl shadow-2xl overflow-hidden z-50"
+                data-testid="notification-dropdown"
+              >
+                <div className="flex items-center justify-between px-3 py-2 border-b border-border/50">
+                  <span className="text-xs font-semibold">Notifiche</span>
+                  {unreadCount > 0 && (
+                    <button onClick={markAllRead} className="text-[10px] text-primary hover:underline">Segna lette</button>
+                  )}
+                </div>
+                <div className="overflow-y-auto max-h-60">
+                  {notifications.length === 0 ? (
+                    <div className="p-4 text-center text-xs text-muted-foreground">Nessuna notifica</div>
+                  ) : (
+                    notifications.slice(0, 20).map((n: any) => (
+                      <div key={n.id} className={cn("px-3 py-2.5 border-b border-border/30 hover:bg-muted/30 transition-colors", !n.read && "bg-primary/5")}>
+                        <p className="text-xs font-medium">{n.title}</p>
+                        <p className="text-[10px] text-muted-foreground mt-0.5 line-clamp-2 whitespace-pre-line">{n.message}</p>
+                        <p className="text-[9px] text-muted-foreground/60 mt-1">{n.created_at ? new Date(n.created_at).toLocaleString("it-IT") : ""}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
         {/* Assistenza button */}
         <button
           onClick={() => {

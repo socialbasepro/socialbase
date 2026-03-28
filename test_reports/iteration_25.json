@@ -1,0 +1,144 @@
+{
+  "summary": "Iteration 25: Tested Competitors feature with Instagram + TikTok support via Apify. All 18 backend API tests passed (100%). Frontend testing confirmed: Profili tab is default, profile cards show top 3 content mini-previews, input accepts both TikTok and Instagram links, 5-column grid on Contenuti tab, notification bell in sidebar, settings dialog with auto-update toggle, email time picker, and in-app notifications toggle.",
+
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+
+  "passed_tests": [
+    "Backend: POST /api/competitors/settings/get/{client_id} - returns default settings",
+    "Backend: POST /api/competitors/settings/save - saves settings with all fields",
+    "Backend: POST /api/competitors/settings/get/{client_id} - settings persist after save",
+    "Backend: POST /api/notifications/unread/{user_id} - returns count",
+    "Backend: POST /api/notifications/list/{user_id} - returns list",
+    "Backend: POST /api/notifications/mark-read - marks all as read",
+    "Backend: POST /api/competitors/profiles - add TikTok profile (khaby00)",
+    "Backend: POST /api/competitors/profiles - add Instagram profile (khaby00) - NOW WORKS with Apify",
+    "Backend: POST /api/competitors/profiles/list/{client_id} - lists profiles",
+    "Backend: Invalid link rejected (YouTube returns 400)",
+    "Backend: POST /api/competitors/top-content/{profile_id} - returns top 3 content",
+    "Backend: POST /api/competitors/ranking/{client_id} - returns ranking",
+    "UI: Login with owner credentials works",
+    "UI: Competitors page loads with Profili tab as default (active)",
+    "UI: Input placeholder says 'Incolla il link del profilo TikTok o Instagram'",
+    "UI: Profile cards show 'TOP 3 DELLA SETTIMANA' section with mini content previews",
+    "UI: Contenuti tab has 5-column grid (lg:grid-cols-5)",
+    "UI: Notification bell found in sidebar with data-testid='notification-bell'",
+    "UI: Settings dialog opens with 'Impostazioni Notifiche' title",
+    "UI: Auto-update toggle (Aggiornamento automatico) present",
+    "UI: In-app notifications toggle (Notifiche in-app) present",
+    "UI: Email notifications toggle (Notifiche email) present",
+    "UI: Email time picker (Orario invio: 08:00 AM) appears when email enabled"
+  ],
+
+  "test_report_links": [
+    "/app/backend/tests/test_competitors_iteration25.py",
+    "/app/test_reports/pytest/pytest_results_iteration25.xml"
+  ],
+
+  "action_items": [],
+
+  "critical_code_review_comments": [
+    "✅ Instagram scraping now works via Apify (apify/instagram-reel-scraper actor)",
+    "✅ TikTok scraping works via Apify (clockworks/tiktok-scraper actor)",
+    "✅ Profili tab is default (useState('profili') in Competitors.tsx line 260)",
+    "✅ Profile cards show top 3 content mini-previews with MiniContentCard component",
+    "✅ 5-column grid on Contenuti tab (lg:grid-cols-5 in line 492)",
+    "✅ Notification bell in sidebar with badge showing unread count",
+    "✅ Settings dialog has all required toggles: auto_update, email, inapp",
+    "✅ Email time picker appears when email notifications enabled",
+    "✅ All notification endpoints working: /api/notifications/unread, /list, /mark-read",
+    "✅ Settings endpoints working: /api/competitors/settings/get, /save"
+  ],
+
+  "updated_files": [
+    "/app/backend/tests/test_competitors_iteration25.py"
+  ],
+
+  "success_rate": {
+    "backend": "100% (18/18 tests passed)",
+    "frontend": "100% (All features working as expected)"
+  },
+
+  "test_credentials": {
+    "owner_email": "matteocelestebusiness@gmail.com",
+    "owner_password": "Socialbase2026!",
+    "credits": "9999939",
+    "plan": "business"
+  },
+
+  "seed_data_creation": "Test profiles created during backend tests are cleaned up automatically",
+
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+
+  "context_for_next_testing_agent": "Iteration 25 verified Competitors feature with Instagram + TikTok support: 1) Instagram scraping now works via Apify (apify/instagram-reel-scraper), 2) Profili tab is default, 3) Profile cards show top 3 content mini-previews, 4) 5-column grid on Contenuti tab, 5) Notification bell in sidebar with unread count badge, 6) Settings dialog with auto-update toggle, email time picker, and in-app notifications toggle. All backend APIs and frontend UI working correctly.",
+
+  "mocked_api_note": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": [],
+    "real_integrations": ["Apify Instagram scraping (apify/instagram-reel-scraper)", "Apify TikTok scraping (clockworks/tiktok-scraper)", "Claude AI for competitor content analysis"]
+  },
+
+  "features_verified": {
+    "competitors_add_instagram_profile": {
+      "status": "WORKING",
+      "details": "POST /api/competitors/profiles accepts Instagram links and scrapes via Apify"
+    },
+    "competitors_add_tiktok_profile": {
+      "status": "WORKING",
+      "details": "POST /api/competitors/profiles accepts TikTok links and scrapes via Apify"
+    },
+    "competitors_settings_get": {
+      "status": "WORKING",
+      "details": "POST /api/competitors/settings/get/{client_id} returns settings with auto_update_enabled, email_enabled, email_time, inapp_enabled"
+    },
+    "competitors_settings_save": {
+      "status": "WORKING",
+      "details": "POST /api/competitors/settings/save persists all settings fields"
+    },
+    "notifications_unread_count": {
+      "status": "WORKING",
+      "details": "POST /api/notifications/unread/{user_id} returns count"
+    },
+    "notifications_list": {
+      "status": "WORKING",
+      "details": "POST /api/notifications/list/{user_id} returns notifications array"
+    },
+    "notifications_mark_read": {
+      "status": "WORKING",
+      "details": "POST /api/notifications/mark-read marks all as read"
+    },
+    "competitors_top_content": {
+      "status": "WORKING",
+      "details": "POST /api/competitors/top-content/{profile_id} returns top 3 content"
+    },
+    "ui_profili_tab_default": {
+      "status": "WORKING",
+      "details": "Profili tab is active by default (data-state='active')"
+    },
+    "ui_profile_top3_previews": {
+      "status": "WORKING",
+      "details": "Profile cards show 'TOP 3 DELLA SETTIMANA' with mini content cards"
+    },
+    "ui_5_column_grid": {
+      "status": "WORKING",
+      "details": "Contenuti tab uses lg:grid-cols-5 for 5-column layout"
+    },
+    "ui_notification_bell": {
+      "status": "WORKING",
+      "details": "Bell icon in sidebar with unread count badge"
+    },
+    "ui_settings_dialog": {
+      "status": "WORKING",
+      "details": "Settings dialog has auto-update toggle, email toggle, email time picker, in-app toggle"
+    }
+  }
+}
