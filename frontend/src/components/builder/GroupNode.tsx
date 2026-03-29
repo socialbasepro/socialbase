@@ -36,8 +36,8 @@ function GroupNode({ id, data, selected }: { id: string; selected?: boolean; dat
   return (
     <>
       <NodeResizer
-        minWidth={280}
-        minHeight={200}
+        minWidth={400}
+        minHeight={240}
         isVisible={selected}
         lineClassName="!border-primary/40"
         handleClassName="!w-2.5 !h-2.5 !bg-primary !border-2 !border-card !rounded-sm"
@@ -48,7 +48,7 @@ function GroupNode({ id, data, selected }: { id: string; selected?: boolean; dat
           : currentColor.border
       }`}>
         {/* Header */}
-        <div className={`flex items-center justify-between px-3 py-2 rounded-t-2xl ${currentColor.header}`}>
+        <div className={`flex items-center justify-between px-4 py-2.5 rounded-t-2xl ${currentColor.header} gap-3`}>
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <GripVertical className={`w-3.5 h-3.5 ${currentColor.text} opacity-50 shrink-0 cursor-grab`} />
             <Box className={`w-3.5 h-3.5 ${currentColor.text} shrink-0`} />
@@ -58,29 +58,29 @@ function GroupNode({ id, data, selected }: { id: string; selected?: boolean; dat
                 value={editLabel}
                 onChange={(e) => setEditLabel(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") handleSave(); if (e.key === "Escape") setEditing(false); }}
-                className="flex-1 text-xs font-medium bg-transparent border-b border-foreground/20 focus:outline-none focus:border-primary px-0 py-0.5 min-w-0"
+                className="flex-1 text-xs font-medium bg-transparent border-b border-foreground/20 focus:outline-none focus:border-primary px-0 py-0.5 min-w-[80px]"
               />
             ) : (
               <span className={`text-xs font-semibold ${currentColor.text} truncate`}>{data.label}</span>
             )}
           </div>
-          <div className="flex items-center gap-0.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             {editing ? (
-              <button onClick={handleSave} className="p-1 rounded hover:bg-primary/10 transition-colors">
-                <Check className="w-3 h-3 text-primary" />
+              <button onClick={handleSave} className="p-1.5 rounded hover:bg-primary/10 transition-colors">
+                <Check className="w-3.5 h-3.5 text-primary" />
               </button>
             ) : (
-              <button onClick={() => { setEditLabel(data.label); setEditing(true); }} className="p-1 rounded hover:bg-foreground/10 transition-colors">
-                <Pencil className="w-3 h-3 text-muted-foreground" />
+              <button onClick={() => { setEditLabel(data.label); setEditing(true); }} className="p-1.5 rounded hover:bg-foreground/10 transition-colors">
+                <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
               </button>
             )}
             {/* Color picker */}
-            <div className="flex items-center gap-0.5 mx-1">
+            <div className="flex items-center gap-1 mx-1">
               {colors.map((c) => (
                 <button
                   key={c.id}
                   onClick={() => data.onUpdate?.(id, { color: c.id })}
-                  className={`w-3 h-3 rounded-full border transition-all ${
+                  className={`w-3.5 h-3.5 rounded-full border transition-all ${
                     data.color === c.id || (!data.color && c.id === "green")
                       ? "scale-125 ring-1 ring-offset-1 ring-foreground/30"
                       : "hover:scale-110"

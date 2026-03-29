@@ -294,11 +294,31 @@ async def scrape_tiktok_profile(username: str) -> ProfilePreviewResponse:
     return result
 
 async def scrape_instagram_profile(username: str) -> ProfilePreviewResponse:
-    """Get Instagram profile data using Gemini AI (Instagram blocks server-side scraping)"""
+    """Get Instagram profile data using Apify, fallback to AI estimation"""
     result = ProfilePreviewResponse()
     clean = username.strip().lstrip('@').split('/')[0]
     result.displayName = clean
 
+    # Try Apify first for real data
+    if APIFY_API_KEY:
+        try:
+            apify_data = await scrape_instagram_profile_apify(clean)
+            if apify_data and apify_data.get("username"):
+                result.displayName = apify_data.get("display_name", clean)
+                result.avatar = apify_data.get("avatar_url", "")
+                result.followers = str(apify_data.get("followers", ""))
+                result.following = str(apify_data.get("following", ""))
+                result.posts = str(apify_data.get("posts", ""))
+                result.bio = apify_data.get("bio", "")
+                result.verified = apify_data.get("verified", False)
+                logger.info(f"Instagram Apify profile for @{clean}: followers={result.followers}")
+                if not result.avatar:
+                    result.avatar = f"https://ui-avatars.com/api/?name={clean}&background=E1306C&color=fff&size=200&bold=true&format=png"
+                return result
+        except Exception as e:
+            logger.warning(f"Instagram Apify profile preview failed for @{clean}: {e}")
+
+    # Fallback: use Claude AI
     if EMERGENT_LLM_KEY:
         try:
             ai_response = await ask_claude(
@@ -307,8 +327,6 @@ async def scrape_instagram_profile(username: str) -> ProfilePreviewResponse:
 Se non conosci il profilo, stima i dati in modo realistico. Rispondi SOLO con il JSON, nessun altro testo.""",
                 session_id=f"ig-profile-{clean}"
             )
-
-            # Parse JSON from response
             json_match = re.search(r'\{[^{}]+\}', ai_response, re.DOTALL)
             if json_match:
                 data = json_mod.loads(json_match.group())
@@ -318,13 +336,11 @@ Se non conosci il profilo, stima i dati in modo realistico. Rispondi SOLO con il
                 result.posts = str(data.get("posts", ""))
                 result.bio = data.get("bio", "")
                 result.verified = data.get("verified", False)
-                logger.info(f"Instagram AI profile for @{clean}: followers={result.followers}")
         except Exception as e:
             logger.warning(f"Instagram AI profile failed for @{clean}: {e}")
 
     if not result.avatar:
         result.avatar = f"https://ui-avatars.com/api/?name={clean}&background=E1306C&color=fff&size=200&bold=true&format=png"
-
     return result
 
 async def scrape_youtube_profile(username: str) -> ProfilePreviewResponse:
@@ -970,7 +986,8 @@ async def scrape_instagram_reels_apify(username: str, max_posts: int = 30) -> li
         logger.info(f"Apify IG: raw items count = {len(items)} for @{clean}")
 
         thirty_days_ago = datetime.now(timezone.utc).timestamp() - (30 * 86400)
-        posts = []
+        recent_posts = []
+        all_posts = []
         for item in items:
             ts_str = item.get("timestamp", "")
             ts = 0
@@ -980,9 +997,6 @@ async def scrape_instagram_reels_apify(username: str, max_posts: int = 30) -> li
                     ts = dateparser.parse(str(ts_str)).timestamp()
                 except Exception:
                     ts = 0
-            # For IG, use 30-day window (more forgiving than TikTok)
-            if ts and ts < thirty_days_ago:
-                continue
 
             post_id = str(item.get("id", ""))
             shortcode = item.get("shortCode", "")
@@ -1000,7 +1014,7 @@ async def scrape_instagram_reels_apify(username: str, max_posts: int = 30) -> li
 
             post_url = item.get("url", "") or (f"https://www.instagram.com/reel/{shortcode}/" if shortcode else "")
 
-            posts.append({
+            post = {
                 "id": post_id or shortcode,
                 "description": desc[:300],
                 "plays": views,
@@ -1014,10 +1028,16 @@ async def scrape_instagram_reels_apify(username: str, max_posts: int = 30) -> li
                 "hashtags": hashtags[:10],
                 "estimated": False,
                 "duration": int(item.get("videoDuration", 0) or 0),
-            })
+            }
 
+            all_posts.append(post)
+            if not ts or ts >= thirty_days_ago:
+                recent_posts.append(post)
+
+        # Use recent posts if available, otherwise use all posts (so we always return something)
+        posts = recent_posts if len(recent_posts) >= 3 else all_posts
         posts.sort(key=lambda x: x["engagement"], reverse=True)
-        logger.info(f"Apify IG: scraped {len(posts)} reels (last 30 days) for @{clean}")
+        logger.info(f"Apify IG: scraped {len(posts)} reels ({len(recent_posts)} recent) for @{clean}")
         return posts
 
     except Exception as e:
@@ -1958,10 +1978,66 @@ async def proxy_supabase_function(function_name: str, request: Request):
 
     elif function_name == "link-preview":
         url = body.get("url", "")
-        return {"title": url, "description": "", "image": ""}
+        if not url:
+            return {"title": "", "description": "", "image": "", "siteName": "", "favicon": ""}
+        try:
+            import httpx
+            from html.parser import HTMLParser
 
-    elif function_name == "profile-preview":
-        return {"data": {}}
+            class OGParser(HTMLParser):
+                def __init__(self):
+                    super().__init__()
+                    self.og = {}
+                    self.title_tag = ""
+                    self._in_title = False
+                def handle_starttag(self, tag, attrs):
+                    a = dict(attrs)
+                    if tag == "meta":
+                        prop = a.get("property", "") or a.get("name", "")
+                        content = a.get("content", "")
+                        if prop.startswith("og:") and content:
+                            self.og[prop[3:]] = content
+                        elif prop == "description" and content:
+                            self.og.setdefault("description", content)
+                    elif tag == "title":
+                        self._in_title = True
+                    elif tag == "link" and a.get("rel") in ("icon", "shortcut icon"):
+                        self.og.setdefault("favicon", a.get("href", ""))
+                def handle_data(self, data):
+                    if self._in_title:
+                        self.title_tag += data
+                def handle_endtag(self, tag):
+                    if tag == "title":
+                        self._in_title = False
+
+            async with httpx.AsyncClient(timeout=8, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0 (compatible; SocialBase/1.0)"}) as client:
+                resp = await client.get(url)
+                html_text = resp.text[:30000]
+
+            parser = OGParser()
+            parser.feed(html_text)
+            og = parser.og
+
+            # Resolve relative favicon
+            favicon = og.get("favicon", "")
+            if favicon and not favicon.startswith("http"):
+                from urllib.parse import urljoin
+                favicon = urljoin(url, favicon)
+            if not favicon:
+                from urllib.parse import urlparse
+                base = f"{urlparse(url).scheme}://{urlparse(url).netloc}"
+                favicon = f"{base}/favicon.ico"
+
+            return {
+                "title": og.get("title", parser.title_tag.strip() or url),
+                "description": og.get("description", "")[:200],
+                "image": og.get("image", ""),
+                "siteName": og.get("site_name", ""),
+                "favicon": favicon,
+            }
+        except Exception as e:
+            logger.warning(f"Link preview failed for {url}: {e}")
+            return {"title": url, "description": "", "image": "", "siteName": "", "favicon": ""}
 
     else:
         return {"data": None, "message": f"Funzione {function_name} non disponibile"}

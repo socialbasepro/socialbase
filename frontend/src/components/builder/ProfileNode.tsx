@@ -1,9 +1,23 @@
 import { Handle, Position, NodeResizer } from "@xyflow/react";
-import { UserCircle, ExternalLink, Pencil, Check, Loader2, BadgeCheck } from "lucide-react";
+import { ExternalLink, Pencil, Check, Loader2, BadgeCheck, Instagram, Youtube, UserCircle } from "lucide-react";
 import { memo, useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeSupabaseFunction, callBackendApi } from "@/lib/supabaseProxy";
 import { NodeDeleteButton } from "./NodeDeleteButton";
+
+function TikTokIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.69a8.24 8.24 0 0 0 4.76 1.51v-3.5a4.85 4.85 0 0 1-1-.01z" />
+    </svg>
+  );
+}
+
+const platformIcons: Record<string, React.FC<{ className?: string }>> = {
+  instagram: Instagram,
+  youtube: Youtube,
+  tiktok: TikTokIcon,
+};
 
 type ProfilePreview = {
   avatar: string | null;
@@ -124,10 +138,10 @@ function ProfileNode({ id, data, selected }: { id: string; selected?: boolean; d
       {!data.isGrouped && <Handle type="source" position={Position.Right} className="!w-3 !h-3 !bg-primary !border-2 !border-card" />}
 
       {/* Gradient header */}
-      <div className={`h-16 bg-gradient-to-r ${colors.gradient} relative`}>
+      <div className={`h-14 bg-gradient-to-r ${colors.gradient} relative`}>
         {/* Avatar */}
-        <div className="absolute -bottom-8 left-1/2 -translate-x-1/2">
-          <div className="w-16 h-16 rounded-full border-[3px] border-card overflow-hidden bg-muted">
+        <div className="absolute -bottom-6 left-3">
+          <div className="w-12 h-12 rounded-full border-[3px] border-card overflow-hidden bg-muted">
             {preview?.avatar ? (
               <img src={preview.avatar} alt={data.username} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
             ) : loading ? (
@@ -144,10 +158,15 @@ function ProfileNode({ id, data, selected }: { id: string; selected?: boolean; d
       </div>
 
       {/* Actions row */}
-      <div className="flex items-center justify-between px-3 pt-1">
-        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium ${colors.bg} ${colors.text}`}>
-          <UserCircle className="w-2.5 h-2.5" />
-          {data.platform.charAt(0).toUpperCase() + data.platform.slice(1)}
+      <div className="flex items-center justify-between px-3 pt-2 pb-0">
+        <div className="pl-14">
+          <div className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium ${colors.bg} ${colors.text}`}>
+            {(() => {
+              const PIcon = platformIcons[data.platform];
+              return PIcon ? <PIcon className="w-3 h-3" /> : <UserCircle className="w-2.5 h-2.5" />;
+            })()}
+            {data.platform.charAt(0).toUpperCase() + data.platform.slice(1)}
+          </div>
         </div>
         <div className="flex items-center gap-0.5">
           {!editing && (
@@ -172,7 +191,7 @@ function ProfileNode({ id, data, selected }: { id: string; selected?: boolean; d
       </div>
 
       {/* Profile info */}
-      <div className="px-3 pt-6 pb-3">
+      <div className="px-3 pt-3 pb-3">
         {editing ? (
           <div className="space-y-1.5">
             <div className="flex gap-1">
