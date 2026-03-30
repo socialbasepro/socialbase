@@ -418,7 +418,7 @@ function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
   );
 
   return (
-    <AccordionItem value={analysis.id || ""} className="border border-border/40 rounded-xl mb-3 overflow-hidden bg-card/60" data-testid={`saved-analysis-${analysis.id}`}>
+    <AccordionItem value={analysis.id || ""} className="rounded-xl mb-3 overflow-hidden bg-card/60 border-0" data-testid={`saved-analysis-${analysis.id}`}>
       <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-muted/30 transition-colors">
         <div className="flex items-center gap-3 flex-1 min-w-0 text-left">
           <div className="w-10 h-14 rounded-lg overflow-hidden bg-muted/30 shrink-0 relative">
