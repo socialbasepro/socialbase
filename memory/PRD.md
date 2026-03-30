@@ -15,24 +15,24 @@ Full-stack social media management platform (SocialBase) with AI-powered content
 - **Support**: Ticket system via email to socialbasehq@gmail.com
 
 ## Completed Features
-1. Auth (JWT + Google OAuth) — login redirects to /accounts, session persists across refresh (fixed JWT_SECRET)
+1. Auth (JWT + Google OAuth) — session persists across refresh (fixed JWT_SECRET)
 2. **TopBar**: Brand selector con logo arrotondato. Icona profilo rimossa.
 3. **Sidebar**: Profilo utente con immagine arrotondata. "Assistenza" come NavLink.
-4. **Assistenza**: Pagina ticket (/assistenza) — Categoria, Oggetto, Messaggio -> email a socialbasehq@gmail.com via Resend
-5. **Brand Logos**: Upload + rimozione logo. "Token non valido" risolto con JWT_SECRET persistente.
+4. **Assistenza**: Pagina ticket (/assistenza) via Resend
+5. **Brand Logos**: Upload + rimozione logo.
 6. Builder: AI Chat (Claude), delete confirmation
-7. **PED (Piano Editoriale)**: 
+7. **PED (Piano Editoriale)**:
    - 3 tab: **PED** (bozze/non approvati), **Programmati** (approvati), **Cestino** (eliminati)
+   - Video preview funzionante nelle card (fix: usa sempre `<video>` per reel e file .mp4)
    - Esportazione PDF per condivisione esterna
    - "Integra nel PED" da Analisi Video con copy, hashtags, media e copertina
    - Fix: hashtags.map crash risolto (parsing stringa -> array)
-   - Fix: nuovi post non vanno più nel Cestino (deleted_at: null esplicito)
-   - Fix: QueryBuilder .not() ora gestisce operatore "is"
+   - Fix: nuovi post non vanno piu nel Cestino (deleted_at: null + QueryBuilder .not() fix)
 8. **Analizza** (3 tab: TikTok | Instagram | Analisi Video):
    - Competitor monitoring, top 3 content, refresh, notifications
    - Analisi Video: Whisper+Claude, two-column layout, music detection, CRUD
-   - Bottone "Integra nel PED" visibile nell'header dell'accordion (sempre visibile)
-9. **Credits/Pricing**: 60% margin SRL italiana (video_analysis=45, competitor_refresh=20, etc.)
+   - Bottone "Integra nel PED" visibile nell'header dell'accordion
+9. **Credits/Pricing**: 60% margin SRL italiana
 10. Stripe Payments, Workspace/Brand management, Workflow, Collaborators, Dashboard, BrandID
 11. Data persistence (localStorage) for BrandID forms
 12. Email notifications for workflow tasks
@@ -43,6 +43,7 @@ Full-stack social media management platform (SocialBase) with AI-powered content
 - `/api/ai/*` — Builder, BrandID, PED
 - `/api/competitors/*` — Profiles, ranking, refresh
 - `/api/stripe/*` — Checkout, webhook, config
+- `/api/storage/file/{bucket}/{path}` — File serving (video, images)
 
 ## P0 - In Progress
 - Media Upload + Google Drive integration in PED (user needs massive storage: ~900 posts/month)

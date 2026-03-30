@@ -554,23 +554,23 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
                           <div
                             className="w-20 sm:w-28 shrink-0 bg-muted cursor-pointer relative overflow-hidden"
                             onClick={() => {
-                              const url = item.cover_url || item.media_urls![0];
-                              const isVideo = url.match(/\.(mp4|mov|webm|avi)/i) !== null || item.post_type === "reel" || item.post_type === "story";
+                              const url = item.media_urls![0];
+                              const isVideo = url.match(/\.(mp4|mov|webm|avi)/i) !== null || item.post_type === "reel" || item.post_type === "reel_prova";
                               setMediaPreview({ url, isVideo });
                             }}
                           >
                             {(() => {
                               const url = item.cover_url || item.media_urls![0];
-                              const isVideo = url.match(/\.(mp4|mov|webm|avi)/i) !== null;
-                              if (isVideo && !item.cover_url) {
+                              const isVideo = url.match(/\.(mp4|mov|webm|avi)/i) !== null || item.post_type === "reel" || item.post_type === "reel_prova";
+                              if (isVideo) {
                                 return (
                                   <video
-                                    src={url}
+                                    src={item.media_urls![0] || url}
                                     muted
-                                    autoPlay
-                                    loop
                                     playsInline
+                                    preload="metadata"
                                     className="w-full h-full object-cover"
+                                    onLoadedMetadata={(e) => { (e.target as HTMLVideoElement).currentTime = 1; }}
                                   />
                                 );
                               }
@@ -773,9 +773,9 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
                           >
                             {(() => {
                               const url = item.cover_url || item.media_urls![0];
-                              const isVideo = url.match(/\.(mp4|mov|webm|avi)/i) !== null;
-                              if (isVideo && !item.cover_url) {
-                                return <video src={url} muted autoPlay loop playsInline className="w-full h-full object-cover" />;
+                              const isVideo = url.match(/\.(mp4|mov|webm|avi)/i) !== null || item.post_type === "reel" || item.post_type === "reel_prova";
+                              if (isVideo) {
+                                return <video src={item.media_urls![0] || url} muted playsInline preload="metadata" className="w-full h-full object-cover" onLoadedMetadata={(e) => { (e.target as HTMLVideoElement).currentTime = 1; }} />;
                               }
                               return <img src={url} alt="" className="w-full h-full object-cover" />;
                             })()}
