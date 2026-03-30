@@ -548,11 +548,11 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
                     data-testid={`post-card-${item.id}`}
                   >
                     <Card className="overflow-hidden transition-all hover:shadow-md border-border/50">
-                      <div className="flex items-stretch">
+                      <div className="flex">
                         {/* Media thumbnail */}
                         {hasMedia ? (
                           <div
-                            className="w-20 sm:w-28 shrink-0 bg-muted cursor-pointer relative overflow-hidden"
+                            className="w-20 sm:w-24 h-20 shrink-0 bg-muted cursor-pointer relative overflow-hidden rounded-l-xl"
                             onClick={() => {
                               const url = item.media_urls![0];
                               const isVideo = url.match(/\.(mp4|mov|webm|avi)/i) !== null || item.post_type === "reel" || item.post_type === "reel_prova";
@@ -589,17 +589,17 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
                             )}
                           </div>
                         ) : (
-                          <div className="w-20 sm:w-28 shrink-0 bg-muted/30 flex items-center justify-center">
+                          <div className="w-20 sm:w-24 h-20 shrink-0 bg-muted/30 flex items-center justify-center rounded-l-xl">
                             <TypeIcon className="w-6 h-6 text-muted-foreground/30" />
                           </div>
                         )}
 
                         {/* Content */}
-                        <div className="flex-1 min-w-0 p-3 sm:p-4">
+                        <div className="flex-1 min-w-0 p-2 sm:p-3">
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium line-clamp-2 leading-snug">{item.copy || "Nessun testo"}</p>
-                              <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-muted-foreground">
+                              <p className="text-sm font-medium line-clamp-1 leading-snug">{item.copy || "Nessun testo"}</p>
+                              <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-muted-foreground">
                                 {item.scheduled_date && (
                                   <span className="flex items-center gap-1">
                                     <Clock className="w-3 h-3" />
@@ -611,85 +611,49 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
                                   <TypeIcon className="w-3 h-3" />
                                   {typeLabel}
                                 </span>
-                                {item.audio && (
-                                  <span className="flex items-center gap-1">
-                                    <Music className="w-3 h-3" /> {item.audio}
-                                  </span>
+                                {item.hashtags && item.hashtags.length > 0 && (
+                                  <span className="text-primary/70">{item.hashtags.slice(0, 3).map(h => "#" + h).join(" ")}</span>
                                 )}
                               </div>
-                              {/* Hashtags preview */}
-                              {item.hashtags && item.hashtags.length > 0 && (
-                                <div className="flex flex-wrap gap-1 mt-2">
-                                  {item.hashtags.slice(0, 5).map(h => (
-                                    <span key={h} className="text-[10px] text-primary/70">#{h}</span>
-                                  ))}
-                                  {item.hashtags.length > 5 && (
-                                    <span className="text-[10px] text-muted-foreground">+{item.hashtags.length - 5}</span>
-                                  )}
-                                </div>
-                              )}
                             </div>
 
                             {/* Status + actions */}
-                            <div className="flex items-center gap-1 shrink-0">
+                            <div className="flex items-center gap-0.5 shrink-0">
                               <Badge className={cn(approval.className, "border-0 text-[10px] gap-1 px-2")}>
                                 <ApprovalIcon className="w-3 h-3" />
                                 <span className="hidden sm:inline">{approval.label}</span>
                               </Badge>
+                              <Button variant="ghost" size="icon" className="h-6 w-6 text-emerald-500/70 hover:text-emerald-500"
+                                onClick={() => updateApproval(item.id, "approved")} data-testid={`approve-${item.id}`}
+                                title="Approva" disabled={item.approval_status === "approved"}>
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive/50 hover:text-destructive"
+                                onClick={() => updateApproval(item.id, "rejected")} data-testid={`reject-${item.id}`}
+                                title="Rifiuta" disabled={item.approval_status === "rejected"}>
+                                <XCircle className="w-3.5 h-3.5" />
+                              </Button>
                               {!isCollaborator && (
                                 <>
-                                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary"
-                                    onClick={() => duplicatePost(item)} data-testid={`duplicate-post-${item.id}`}
-                                    title="Duplica post">
-                                    <Copy className="w-3.5 h-3.5" />
+                                  <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-primary"
+                                    onClick={() => duplicatePost(item)} data-testid={`duplicate-post-${item.id}`} title="Duplica">
+                                    <Copy className="w-3 h-3" />
                                   </Button>
-                                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                                    onClick={() => startEdit(item)} data-testid={`edit-post-${item.id}`}
-                                    title="Modifica post">
-                                    <Pencil className="w-3.5 h-3.5" />
+                                  <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground"
+                                    onClick={() => startEdit(item)} data-testid={`edit-post-${item.id}`} title="Modifica">
+                                    <Pencil className="w-3 h-3" />
                                   </Button>
-                                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                                    onClick={() => setTrashConfirmId(item.id)} data-testid={`trash-post-${item.id}`}
-                                    title="Sposta nel cestino">
-                                    <Trash2 className="w-3.5 h-3.5" />
+                                  <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                                    onClick={() => setTrashConfirmId(item.id)} data-testid={`trash-post-${item.id}`} title="Cestino">
+                                    <Trash2 className="w-3 h-3" />
                                   </Button>
                                 </>
                               )}
+                              <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground"
+                                onClick={() => setExpandedPost(isExpanded ? null : item.id)}>
+                                <MessageCircle className="w-3 h-3" />
+                              </Button>
                             </div>
-                          </div>
-
-                          {/* Quick approval buttons */}
-                          <div className="flex gap-2 mt-3">
-                            <Button
-                              size="sm"
-                              variant={item.approval_status === "approved" ? "default" : "outline"}
-                              className="gap-1.5 text-xs flex-1 h-7 rounded-full"
-                              disabled={item.approval_status === "approved"}
-                              onClick={() => updateApproval(item.id, "approved")}
-                              data-testid={`approve-${item.id}`}
-                            >
-                              <CheckCircle2 className="w-3 h-3" />
-                              {item.approval_status === "approved" ? "Approvato" : "Approva"}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant={item.approval_status === "rejected" ? "destructive" : "outline"}
-                              className="gap-1.5 text-xs flex-1 h-7 rounded-full"
-                              disabled={item.approval_status === "rejected"}
-                              onClick={() => updateApproval(item.id, "rejected")}
-                              data-testid={`reject-${item.id}`}
-                            >
-                              <XCircle className="w-3 h-3" />
-                              {item.approval_status === "rejected" ? "Rifiutato" : "Rifiuta"}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="gap-1 text-xs h-7 px-2"
-                              onClick={() => setExpandedPost(isExpanded ? null : item.id)}
-                            >
-                              <MessageCircle className="w-3 h-3" />
-                            </Button>
                           </div>
                         </div>
                       </div>
@@ -760,11 +724,11 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
                     data-testid={`programmed-card-${item.id}`}
                   >
                     <Card className="overflow-hidden transition-all hover:shadow-md border-emerald-500/20 bg-emerald-500/[0.02]">
-                      <div className="flex items-stretch">
+                      <div className="flex">
                         {/* Media thumbnail */}
                         {hasMedia ? (
                           <div
-                            className="w-20 sm:w-28 shrink-0 bg-muted cursor-pointer relative overflow-hidden"
+                            className="w-20 sm:w-24 h-20 shrink-0 bg-muted cursor-pointer relative overflow-hidden rounded-l-xl"
                             onClick={() => {
                               const url = item.cover_url || item.media_urls![0];
                               const isVideo = url.match(/\.(mp4|mov|webm|avi)/i) !== null || item.post_type === "reel";
@@ -781,17 +745,17 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
                             })()}
                           </div>
                         ) : (
-                          <div className="w-20 sm:w-28 shrink-0 bg-emerald-500/5 flex items-center justify-center">
+                          <div className="w-20 sm:w-24 h-20 shrink-0 bg-emerald-500/5 flex items-center justify-center rounded-l-xl">
                             <TypeIcon className="w-6 h-6 text-emerald-500/30" />
                           </div>
                         )}
 
                         {/* Content */}
-                        <div className="flex-1 min-w-0 p-3 sm:p-4">
+                        <div className="flex-1 min-w-0 p-2 sm:p-3">
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium line-clamp-2 leading-snug">{item.copy || "Nessun testo"}</p>
-                              <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-muted-foreground">
+                              <p className="text-sm font-medium line-clamp-1 leading-snug">{item.copy || "Nessun testo"}</p>
+                              <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-muted-foreground">
                                 {item.scheduled_date && (
                                   <span className="flex items-center gap-1 text-emerald-500 font-medium">
                                     <CalendarCheck className="w-3 h-3" />
@@ -803,57 +767,37 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
                                   <TypeIcon className="w-3 h-3" />
                                   {typeLabel}
                                 </span>
-                                {item.audio && (
-                                  <span className="flex items-center gap-1">
-                                    <Music className="w-3 h-3" /> {item.audio}
-                                  </span>
+                                {item.hashtags && item.hashtags.length > 0 && (
+                                  <span className="text-primary/70">{item.hashtags.slice(0, 3).map(h => "#" + h).join(" ")}</span>
                                 )}
                               </div>
-                              {item.hashtags && item.hashtags.length > 0 && (
-                                <div className="flex flex-wrap gap-1 mt-2">
-                                  {item.hashtags.slice(0, 5).map(h => (
-                                    <span key={h} className="text-[10px] text-primary/70">#{h}</span>
-                                  ))}
-                                  {item.hashtags.length > 5 && (
-                                    <span className="text-[10px] text-muted-foreground">+{item.hashtags.length - 5}</span>
-                                  )}
-                                </div>
-                              )}
                             </div>
 
                             {/* Actions */}
-                            <div className="flex items-center gap-1 shrink-0">
+                            <div className="flex items-center gap-0.5 shrink-0">
                               <Badge className="bg-emerald-500/15 text-emerald-500 border-0 text-[10px] gap-1 px-2">
                                 <CheckCircle2 className="w-3 h-3" />
                                 <span className="hidden sm:inline">Programmato</span>
                               </Badge>
                               {!isCollaborator && (
                                 <>
-                                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                                  <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground"
                                     onClick={() => startEdit(item)} data-testid={`edit-programmed-${item.id}`}
                                     title="Modifica">
-                                    <Pencil className="w-3.5 h-3.5" />
+                                    <Pencil className="w-3 h-3" />
                                   </Button>
-                                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                                  <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive"
                                     onClick={() => setTrashConfirmId(item.id)} data-testid={`trash-programmed-${item.id}`}
                                     title="Cestina">
-                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <Trash2 className="w-3 h-3" />
                                   </Button>
                                 </>
                               )}
+                              <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground"
+                                onClick={() => setExpandedPost(isExpanded ? null : item.id)}>
+                                <MessageCircle className="w-3 h-3" />
+                              </Button>
                             </div>
-                          </div>
-
-                          {/* Comment toggle */}
-                          <div className="flex justify-end mt-2">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="gap-1 text-xs h-7 px-2"
-                              onClick={() => setExpandedPost(isExpanded ? null : item.id)}
-                            >
-                              <MessageCircle className="w-3 h-3" /> Note
-                            </Button>
                           </div>
                         </div>
                       </div>
