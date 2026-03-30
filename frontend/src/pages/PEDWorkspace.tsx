@@ -62,7 +62,7 @@ export default function PEDWorkspace() {
   const [contents, setContents] = useState<UserContent[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showPicker, setShowPicker] = useState(false);
-  const [expandedAnalysis, setExpandedAnalysis] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(5);
 
   // Load analyses
   useEffect(() => {
@@ -87,6 +87,16 @@ export default function PEDWorkspace() {
   }, [contents, selectedClient?.id]);
 
   const getAnalysis = (id: string | null) => analyses.find(a => a.id === id);
+
+  const removeAnalysis = async (id: string) => {
+    try {
+      await callBackendApi(`/api/video/analyses/${id}`, {}, "DELETE");
+      setAnalyses(prev => prev.filter(a => a.id !== id));
+      toast({ title: "Video rimosso" });
+    } catch {
+      toast({ title: "Errore nella rimozione", variant: "destructive" });
+    }
+  };
 
   const createContent = (analysisId: string | null) => {
     if (contents.length >= maxPedContents) {
@@ -155,7 +165,7 @@ ${analysis ? `<div class="inspo">Ispirato da: @${analysis.username} · ${analysi
 
   if (!selectedClient) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 max-w-7xl mx-auto">
         <h1 className="text-2xl font-bold mb-2">PED</h1>
         <p className="text-muted-foreground text-sm">Seleziona un brand dal menu in alto per iniziare.</p>
       </div>
@@ -163,7 +173,7 @@ ${analysis ? `<div class="inspo">Ispirato da: @${analysis.username} · ${analysi
   }
 
   return (
-    <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-8">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-8">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold" data-testid="ped-workspace-title">PED</h1>
@@ -186,79 +196,58 @@ ${analysis ? `<div class="inspo">Ispirato da: @${analysis.username} · ${analysi
             <p className="text-xs text-muted-foreground/60 mt-1">Vai su <strong>Analizza &gt; Analisi Video</strong> e clicca <strong>PED</strong> per importare.</p>
           </Card>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {analyses.map(a => (
-              <Card
-                key={a.id}
-                className="overflow-hidden cursor-pointer hover:shadow-md transition-shadow group"
-                onClick={() => setExpandedAnalysis(expandedAnalysis === a.id ? null : a.id)}
-                data-testid={`import-card-${a.id}`}
-              >
-                <div className="aspect-[9/16] max-h-[160px] bg-black relative overflow-hidden">
-                  {a.thumbnail_url ? (
-                    <img src={a.thumbnail_url} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center"><Play className="w-6 h-6 text-white/30" /></div>
-                  )}
-                  <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-2">
-                    <p className="text-[10px] text-white font-medium truncate">@{a.username}</p>
-                    <p className="text-[9px] text-white/60">{Math.floor(a.duration / 60)}:{String(a.duration % 60).padStart(2, "0")}</p>
-                  </div>
-                </div>
-                <div className="p-2">
-                  <p className="text-[11px] text-muted-foreground line-clamp-2 leading-snug">{a.hook?.slice(0, 80) || a.title?.slice(0, 80)}</p>
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
-
-        {/* Expanded analysis detail */}
-        <AnimatePresence>
-          {expandedAnalysis && (() => {
-            const a = getAnalysis(expandedAnalysis);
-            if (!a) return null;
-            const contentBlocks = a.content_and_cuts?.filter(c => c.type === "content") || [];
-            return (
-              <motion.div
-                key={a.id}
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="overflow-hidden"
-              >
-                <Card className="mt-3 p-4 border-primary/20 bg-primary/[0.02]" data-testid={`analysis-detail-${a.id}`}>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-[10px] gap-1"><Play className="w-2.5 h-2.5" /> @{a.username}</Badge>
-                      {a.music && <Badge variant="secondary" className="text-[10px] gap-1"><Music className="w-2.5 h-2.5" /> {a.music.slice(0, 30)}</Badge>}
-                    </div>
-                    <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => setExpandedAnalysis(null)}>
-                      <X className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {a.direct_video_url && (
-                      <div className="rounded-lg overflow-hidden bg-black aspect-[9/16] max-h-[220px] mx-auto w-full sm:w-auto">
-                        <video src={a.direct_video_url} controls preload="metadata" playsInline poster={a.thumbnail_url} className="w-full h-full object-contain" />
-                      </div>
-                    )}
-                    <div className="space-y-3 text-sm">
-                      <div><span className="text-[10px] uppercase font-semibold text-muted-foreground block mb-0.5">Hook</span><p className="bg-muted/40 rounded-md p-2 text-xs leading-relaxed">{a.hook || "—"}</p></div>
-                      {contentBlocks.map((c, i) => (
-                        <div key={i}><span className="text-[10px] uppercase font-semibold text-muted-foreground block mb-0.5">Contenuto {i + 1}</span><p className="bg-muted/40 rounded-md p-2 text-xs leading-relaxed">{c.text}</p></div>
-                      ))}
-                      <div><span className="text-[10px] uppercase font-semibold text-muted-foreground block mb-0.5">CTA</span><p className="bg-muted/40 rounded-md p-2 text-xs leading-relaxed">{a.cta || "—"}</p></div>
-                      {a.hashtags?.length > 0 && (
-                        <div className="flex flex-wrap gap-1">{a.hashtags.map(h => <Badge key={h} variant="secondary" className="text-[10px]">#{h}</Badge>)}</div>
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+              {analyses.slice(0, visibleCount).map(a => (
+                <div key={a.id} className="relative group" data-testid={`import-card-${a.id}`}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute top-1 right-1 z-10 h-6 w-6 rounded-full bg-black/60 hover:bg-destructive text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={() => removeAnalysis(a.id)}
+                    data-testid={`remove-video-${a.id}`}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </Button>
+                  <Card className="overflow-hidden hover:shadow-md transition-shadow">
+                    <div className="aspect-[9/16] bg-black relative overflow-hidden">
+                      {a.direct_video_url ? (
+                        <video
+                          src={a.direct_video_url}
+                          controls
+                          preload="metadata"
+                          playsInline
+                          poster={a.thumbnail_url}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : a.thumbnail_url ? (
+                        <img src={a.thumbnail_url} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center"><Play className="w-6 h-6 text-white/30" /></div>
                       )}
                     </div>
-                  </div>
-                </Card>
-              </motion.div>
-            );
-          })()}
-        </AnimatePresence>
+                    <div className="p-2 text-center">
+                      <p className="text-[11px] font-medium truncate">@{a.username}</p>
+                    </div>
+                  </Card>
+                </div>
+              ))}
+            </div>
+            {analyses.length > visibleCount && (
+              <div className="flex justify-center mt-4">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 rounded-full px-6"
+                  onClick={() => setVisibleCount(prev => prev + 5)}
+                  data-testid="load-more-videos-btn"
+                >
+                  <ChevronDown className="w-3.5 h-3.5" /> CARICA ALTRI
+                </Button>
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       {/* ─── SECTION 2: I miei contenuti ─── */}
