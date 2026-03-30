@@ -9,45 +9,38 @@ Full-stack social media management platform (SocialBase) with AI-powered content
 - **AI**: Claude Opus 4.6 via emergentintegrations
 - **Audio Transcription**: Whisper via emergentintegrations
 - **Scraping**: Apify (TikTok + Instagram)
-- **Auth/DB**: Custom Supabase mock (client.ts → auth_db.py → MongoDB)
+- **Auth/DB**: Custom Supabase mock (client.ts → auth_db.py → MongoDB), JWT_SECRET persistent in .env
 - **Payments**: Stripe
-- **Email**: Resend
-- **Chat**: Tawk.to
+- **Email**: Resend (ticket + workflow notifications)
+- **Support**: Ticket system via email to socialbasehq@gmail.com
 
 ## Completed Features
-1. Auth (JWT + Google OAuth) — login redirects to /accounts
-2. **TopBar**: Brand selector shows logo arrotondato (logo_url or initial fallback). Icona profilo rimossa (già in sidebar).
-3. **Sidebar**: Profilo utente con immagine arrotondata e bordo primary. Voce "Analizza" (ex "Competitors") senza voce separata "Analisi Video".
-4. Builder: Real link/profile previews with yt-dlp, OG tags, platform SVG logos
-5. Builder AI Chat with canvas context (Claude)
-6. PED with media rules (POST=photos, others=video), MessageCircle comment icon
-7. **Analizza page** (3 tab: TikTok | Instagram | Analisi Video):
-   - TikTok/Instagram: profili competitor, top 3 contenuti, refresh, notifiche
-   - Instagram: "Copia link" (non "Apri") per evitare ERR_BLOCKED_BY_RESPONSE
-   - Analisi Video: URL input + accordion analisi salvate (layout 2 colonne: analisi SX, video DX)
-   - Music-only detection: Trend, Musica, Copy, Concept Visivo
-   - Spoken video: Hook, Contenuto & Tagli (allineati a sinistra), CTA
-   - CRUD analisi: salva, lista, rinomina, elimina
-8. **Credits/Pricing** ricalcolati per 60% margine netto SRL italiana (75% carico fiscale):
-   - Servizi: video_analysis=45, competitor_refresh=20, builder_ai=12, brand_id=25, mockup=20, ped_post=8, copy=8
-   - Pack: 100=€4.99, 250=€10.99, 500=€19.99, 1000=€34.99, 5000=€149.99
-   - Abbonamenti: Starter €49/500cr, Pro €99/2000cr, Business €199/6000cr
-9. Stripe Payments: Credit packs + subscription tiers
-10. Workspace/Brand management, Workflow, Collaborators, Dashboard, BrandID
+1. Auth (JWT + Google OAuth) — login redirects to /accounts, **session persists across refresh** (fixed JWT_SECRET)
+2. **TopBar**: Brand selector con logo arrotondato (logo_url o iniziale). Icona profilo rimossa.
+3. **Sidebar**: Profilo utente con immagine arrotondata e bordo primary/30. "Assistenza" come NavLink.
+4. **Assistenza**: Pagina ticket (/assistenza) — Categoria, Oggetto, Messaggio → email a socialbasehq@gmail.com via Resend
+5. **Brand Logos**: Upload + **rimozione** logo dal profilo. "Token non valido" risolto con JWT_SECRET persistente.
+6. Builder: Real link/profile previews, AI Chat (Claude), delete confirmation
+7. PED: Media rules (POST=photos, others=video), MessageCircle, AI suggestions
+8. **Analizza** (3 tab: TikTok | Instagram | Analisi Video):
+   - Competitor monitoring, top 3 content, refresh, notifications
+   - Instagram: "Copia link" (non "Apri")
+   - Analisi Video: Whisper+Claude, two-column layout, music detection, CRUD
+9. **Credits/Pricing**: 60% margin SRL italiana (video_analysis=45, competitor_refresh=20, etc.)
+10. Stripe Payments, Workspace/Brand management, Workflow, Collaborators, Dashboard, BrandID
 11. Data persistence (localStorage) for BrandID forms
 12. Email notifications for workflow tasks
 
 ## Key API Endpoints
-- `/api/video/analyze` (POST) — Whisper + Claude analysis, saves to DB
-- `/api/video/analyses/{client_id}` (GET) — List saved analyses
-- `/api/video/analyses/{analysis_id}` (PUT/DELETE) — Rename/delete
-- `/api/ai/builder-chat`, `/api/ai/brand-id`, `/api/ai/ped-*` (POST)
-- `/api/competitors/*` — Profiles, ranking, refresh, settings
-- `/api/stripe/*` — Checkout, webhook, packages
+- `/api/support/ticket` (POST) — Send ticket email to socialbasehq@gmail.com
+- `/api/video/analyze` (POST), `/api/video/analyses/*` (CRUD)
+- `/api/ai/*` — Builder, BrandID, PED
+- `/api/competitors/*` — Profiles, ranking, refresh
+- `/api/stripe/*` — Checkout, webhook, config
 
 ## P1 - Upcoming
 - Media Upload + Google Drive integration in PED
-- Video playback on hover in Competitors page
+- Video playback on hover in competitor cards
 
 ## P2 - Backlog
 - Refactor server.py into modular FastAPI routers
