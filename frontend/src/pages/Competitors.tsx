@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useSearchParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,17 +9,25 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
   Plus, Trash2, Loader2, RefreshCw, Trophy, ExternalLink,
   Heart, MessageCircle, Play, Zap, Users,
   Bell, Clock, Mail, Settings2, Instagram, Scissors,
+  Pencil, Check, X, Music, Eye, TrendingUp, Share2,
+  Hash, FileText, MessageSquare, ChevronRight, Copy,
 } from "lucide-react";
 import { callBackendApi } from "@/lib/supabaseProxy";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
+/* ── Types ── */
 type CompetitorProfile = {
   id: string; client_id: string; username: string; platform: string;
   display_name: string; avatar_url: string | null;
@@ -43,6 +52,19 @@ type CompSettings = {
   inapp_enabled: boolean;
 };
 
+type ContentAndCut = { text: string; type: "content" | "cut" };
+type AnalysisResult = {
+  id?: string; hook: string; content_and_cuts: ContentAndCut[];
+  cta: string; description: string; hashtags: string[];
+  transcription: string; thumbnail_url: string; username: string;
+  duration: number; video_url: string; platform: string;
+  is_music_only: boolean; trend_name: string; music: string;
+  copy: string; visual_concept: string;
+  stats: { views: number; likes: number; comments: number; shares: number };
+  title?: string; client_id?: string; created_at?: string;
+};
+
+/* ── Helpers ── */
 function getVideoUrl(item: ContentItem): string {
   if (item.url && (item.url.includes("/video/") || item.url.includes("/reel/"))) return item.url;
   if (item.platform === "tiktok" && item.id && /^\d+$/.test(item.id))
@@ -53,9 +75,16 @@ function getVideoUrl(item: ContentItem): string {
 }
 
 function formatK(n: number): string {
+  if (!n) return "0";
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
   return n.toLocaleString("it-IT");
+}
+
+function formatDuration(s: number) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec.toString().padStart(2, "0")}`;
 }
 
 function TikTokIcon({ className }: { className?: string }) {
@@ -78,31 +107,53 @@ function ProfileAvatar({ src, username, size = "md" }: { src: string | null; use
   return <img src={f || !src ? fb : src} alt={username} className={cn(s[size], "rounded-full object-cover")} onError={() => setF(true)} />;
 }
 
-/* ---- MINI CONTENT CARD ---- */
-function MiniContentCard({ item }: { item: ContentItem }) {
+/* ── Mini Content Card ── */
+function MiniContentCard({ item, onAnalyze, analyzing }: {
+  item: ContentItem;
+  onAnalyze?: (url: string) => void;
+  analyzing?: boolean;
+}) {
   const [imgFailed, setImgFailed] = useState(false);
-  const navigate = useNavigate();
+  const { toast } = useToast();
   const videoUrl = getVideoUrl(item);
+  const isInstagram = item.platform === "instagram";
+
+  const handleCopyUrl = () => {
+    navigator.clipboard.writeText(videoUrl);
+    toast({ title: "Link copiato!" });
+  };
+
   return (
     <div className="block group/mini" data-testid={`mini-card-${item.id}`}>
       <div className="relative aspect-[9/16] rounded-lg overflow-hidden bg-muted/30">
         {item.cover_url && !imgFailed ? (
           <img src={item.cover_url} alt="" className="w-full h-full object-cover group-hover/mini:scale-105 transition-transform" onError={() => setImgFailed(true)} loading="lazy" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center"><Play className="w-5 h-5 text-muted-foreground/30" /></div>
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-b from-muted/20 to-muted/40">
+            <Play className="w-5 h-5 text-muted-foreground/30" />
+          </div>
         )}
-        {/* Hover overlay with two actions */}
+        {/* Hover overlay */}
         <div className="absolute inset-0 bg-black/0 group-hover/mini:bg-black/40 transition-colors flex flex-col items-center justify-center gap-1.5 opacity-0 group-hover/mini:opacity-100">
-          <a href={videoUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 rounded-full bg-white/20 backdrop-blur-sm text-white text-[10px] font-medium hover:bg-white/30 transition-colors">
-            <Play className="w-3 h-3 fill-white" /> Apri
-          </a>
-          <button
-            onClick={() => navigate(`/video-analysis?url=${encodeURIComponent(videoUrl)}`)}
-            className="flex items-center gap-1 px-2 py-1 rounded-full bg-primary/80 backdrop-blur-sm text-primary-foreground text-[10px] font-medium hover:bg-primary transition-colors"
-            data-testid={`analyze-mini-${item.id}`}
-          >
-            <Scissors className="w-3 h-3" /> Analizza
-          </button>
+          {isInstagram ? (
+            <button onClick={handleCopyUrl} className="flex items-center gap-1 px-2 py-1 rounded-full bg-white/20 backdrop-blur-sm text-white text-[10px] font-medium hover:bg-white/30 transition-colors">
+              <Copy className="w-3 h-3" /> Copia link
+            </button>
+          ) : (
+            <a href={videoUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 rounded-full bg-white/20 backdrop-blur-sm text-white text-[10px] font-medium hover:bg-white/30 transition-colors">
+              <Play className="w-3 h-3 fill-white" /> Apri
+            </a>
+          )}
+          {onAnalyze && (
+            <button
+              onClick={() => onAnalyze(videoUrl)}
+              className="flex items-center gap-1 px-2 py-1 rounded-full bg-primary/80 backdrop-blur-sm text-primary-foreground text-[10px] font-medium hover:bg-primary transition-colors"
+              disabled={analyzing}
+              data-testid={`analyze-mini-${item.id}`}
+            >
+              {analyzing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Scissors className="w-3 h-3" />} Analizza
+            </button>
+          )}
         </div>
         {item.plays > 0 && (
           <div className="absolute bottom-1 left-1 flex items-center gap-0.5 px-1 py-0.5 rounded bg-black/60 backdrop-blur-sm">
@@ -118,30 +169,15 @@ function MiniContentCard({ item }: { item: ContentItem }) {
   );
 }
 
-/* ---- PROFILE CARD ---- */
-function EnhancedProfileCard({ profile, topContent, onDelete, onRefreshProfile, refreshingProfile }: {
+/* ── Profile Card ── */
+function EnhancedProfileCard({ profile, topContent, onDelete, onRefreshProfile, refreshingProfile, onAnalyzeVideo, analyzingVideo }: {
   profile: CompetitorProfile; topContent: ContentItem[]; onDelete: (id: string) => void;
   onRefreshProfile: (profileId: string) => void; refreshingProfile: string | null;
+  onAnalyzeVideo?: (url: string) => void; analyzingVideo?: boolean;
 }) {
-  const navigate = useNavigate();
   const { toast } = useToast();
   const isRefreshing = refreshingProfile === profile.id;
-
-  const handleImplementBuilder = () => {
-    if (topContent.length === 0) return;
-    const insights = topContent.slice(0, 3).map(item => ({
-      url: getVideoUrl(item),
-      description: item.description,
-      username: item.username,
-      platform: item.platform,
-      engagement: item.engagement,
-      likes: item.likes,
-      plays: item.plays,
-      cover_url: item.cover_url,
-    }));
-    sessionStorage.setItem("competitor_insights", JSON.stringify(insights));
-    navigate("/builder");
-  };
+  const isInstagram = profile.platform === "instagram";
 
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} layout>
@@ -170,9 +206,17 @@ function EnhancedProfileCard({ profile, topContent, onDelete, onRefreshProfile, 
               {isRefreshing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
             </Button>
             <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
-              onClick={() => window.open(profile.profile_link || `https://www.${profile.platform === 'instagram' ? 'instagram' : 'tiktok'}.com/@${profile.username}`, "_blank")}
-              data-testid={`visit-profile-${profile.id}`}>
-              <ExternalLink className="w-3.5 h-3.5" />
+              onClick={() => {
+                if (isInstagram) {
+                  navigator.clipboard.writeText(profile.profile_link || `https://www.instagram.com/${profile.username}`);
+                  toast({ title: "Link profilo copiato!" });
+                } else {
+                  window.open(profile.profile_link || `https://www.tiktok.com/@${profile.username}`, "_blank");
+                }
+              }}
+              data-testid={`visit-profile-${profile.id}`}
+              title={isInstagram ? "Copia link profilo" : "Apri profilo"}>
+              {isInstagram ? <Copy className="w-3.5 h-3.5" /> : <ExternalLink className="w-3.5 h-3.5" />}
             </Button>
             <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
               onClick={() => onDelete(profile.id)} data-testid={`delete-profile-${profile.id}`}>
@@ -184,19 +228,11 @@ function EnhancedProfileCard({ profile, topContent, onDelete, onRefreshProfile, 
         {/* Top 3 Content */}
         {topContent.length > 0 ? (
           <div className="mt-3 pt-3 border-t border-border/50">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Top 3 della settimana</p>
-              <Button
-                size="sm"
-                className="h-8 text-xs gap-1.5 rounded-full font-bold shadow-md"
-                onClick={handleImplementBuilder}
-                data-testid={`implement-builder-${profile.id}`}
-              >
-                <Zap className="w-3.5 h-3.5" /> IMPLEMENTA NEL BUILDER
-              </Button>
-            </div>
+            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mb-2">Top 3 della settimana</p>
             <div className="grid grid-cols-3 gap-2">
-              {topContent.slice(0, 3).map((item) => <MiniContentCard key={item.id} item={item} />)}
+              {topContent.slice(0, 3).map((item) => (
+                <MiniContentCard key={item.id} item={item} onAnalyze={onAnalyzeVideo} analyzing={analyzingVideo} />
+              ))}
             </div>
           </div>
         ) : (
@@ -212,15 +248,222 @@ function EnhancedProfileCard({ profile, topContent, onDelete, onRefreshProfile, 
   );
 }
 
+/* ── Analysis Accordion Item (Two-Column Layout) ── */
+function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
+  analysis: AnalysisResult;
+  onDelete: (id: string) => void;
+  onRename: (id: string, title: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState(analysis.title || "");
+
+  const handleSaveTitle = () => {
+    if (editTitle.trim() && analysis.id) {
+      onRename(analysis.id, editTitle.trim());
+    }
+    setEditing(false);
+  };
+
+  /* Analysis content (left side) */
+  const AnalysisContent = () => (
+    <div className="space-y-3 flex-1 min-w-0">
+      {analysis.is_music_only ? (
+        <>
+          {analysis.trend_name && (
+            <Card className="p-3 border-purple-500/30 bg-purple-500/5">
+              <div className="flex items-center gap-2 mb-1"><TrendingUp className="w-3.5 h-3.5 text-purple-500" /><span className="text-[10px] font-bold text-purple-500 uppercase tracking-wider">Trend</span></div>
+              <p className="text-sm font-medium">{analysis.trend_name}</p>
+            </Card>
+          )}
+          {analysis.music && (
+            <Card className="p-3 border-pink-500/30 bg-pink-500/5">
+              <div className="flex items-center gap-2 mb-1"><Music className="w-3.5 h-3.5 text-pink-500" /><span className="text-[10px] font-bold text-pink-500 uppercase tracking-wider">Musica</span></div>
+              <p className="text-sm">{analysis.music}</p>
+            </Card>
+          )}
+          {(analysis.copy || analysis.description) && (
+            <Card className="p-3">
+              <div className="flex items-center gap-2 mb-1"><FileText className="w-3.5 h-3.5 text-muted-foreground" /><span className="text-[10px] font-bold uppercase tracking-wider">Copy</span></div>
+              <p className="text-xs text-muted-foreground leading-relaxed">{analysis.copy || analysis.description}</p>
+            </Card>
+          )}
+          {analysis.visual_concept && (
+            <Card className="p-3 border-amber-500/30 bg-amber-500/5">
+              <div className="flex items-center gap-2 mb-1"><Zap className="w-3.5 h-3.5 text-amber-500" /><span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">Concept Visivo</span></div>
+              <p className="text-xs leading-relaxed">{analysis.visual_concept}</p>
+            </Card>
+          )}
+          {analysis.hook && (
+            <Card className="p-3 border-amber-500/30 bg-amber-500/5">
+              <div className="flex items-center gap-2 mb-1"><Zap className="w-3.5 h-3.5 text-amber-500" /><span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">Hook</span></div>
+              <p className="text-xs leading-relaxed">{analysis.hook}</p>
+            </Card>
+          )}
+          {analysis.cta && (
+            <Card className="p-3 border-green-500/30 bg-green-500/5">
+              <div className="flex items-center gap-2 mb-1"><MessageSquare className="w-3.5 h-3.5 text-green-500" /><span className="text-[10px] font-bold text-green-500 uppercase tracking-wider">CTA</span></div>
+              <p className="text-xs leading-relaxed">{analysis.cta}</p>
+            </Card>
+          )}
+        </>
+      ) : (
+        <>
+          <Card className="p-3 border-amber-500/30 bg-amber-500/5">
+            <div className="flex items-center gap-2 mb-1"><Zap className="w-3.5 h-3.5 text-amber-500" /><span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">Hook</span></div>
+            <p className="text-xs leading-relaxed">{analysis.hook || "—"}</p>
+          </Card>
+          {analysis.content_and_cuts.length > 0 && (
+            <Card className="p-3 border-blue-500/30 bg-blue-500/5">
+              <div className="flex items-center gap-2 mb-2"><Scissors className="w-3.5 h-3.5 text-blue-500" /><span className="text-[10px] font-bold text-blue-500 uppercase tracking-wider">Contenuto e Tagli</span></div>
+              <div className="space-y-1">
+                {analysis.content_and_cuts.map((item, i) => (
+                  item.type === "cut" ? (
+                    <div key={i} className="flex items-center gap-2 py-0.5">
+                      <div className="flex-1 h-px bg-border" /><span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest px-1">Taglio</span><div className="flex-1 h-px bg-border" />
+                    </div>
+                  ) : (
+                    <p key={i} className="text-[11px] leading-relaxed pl-2 border-l-2 border-blue-500/30">{item.text}</p>
+                  )
+                ))}
+              </div>
+            </Card>
+          )}
+          <Card className="p-3 border-green-500/30 bg-green-500/5">
+            <div className="flex items-center gap-2 mb-1"><MessageSquare className="w-3.5 h-3.5 text-green-500" /><span className="text-[10px] font-bold text-green-500 uppercase tracking-wider">CTA</span></div>
+            <p className="text-xs leading-relaxed">{analysis.cta || "—"}</p>
+          </Card>
+          {analysis.music && (
+            <Card className="p-3 border-pink-500/30 bg-pink-500/5">
+              <div className="flex items-center gap-2 mb-1"><Music className="w-3.5 h-3.5 text-pink-500" /><span className="text-[10px] font-bold text-pink-500 uppercase tracking-wider">Musica</span></div>
+              <p className="text-xs">{analysis.music}</p>
+            </Card>
+          )}
+          {analysis.description && (
+            <Card className="p-3">
+              <div className="flex items-center gap-2 mb-1"><FileText className="w-3.5 h-3.5 text-muted-foreground" /><span className="text-[10px] font-bold uppercase tracking-wider">Descrizione</span></div>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">{analysis.description}</p>
+            </Card>
+          )}
+        </>
+      )}
+
+      {/* Hashtags */}
+      {analysis.hashtags.length > 0 && (
+        <div>
+          <div className="flex items-center gap-2 mb-1"><Hash className="w-3 h-3 text-muted-foreground" /><span className="text-[10px] font-bold uppercase tracking-wider">Hashtag</span></div>
+          <div className="flex flex-wrap gap-1">{analysis.hashtags.map((h, i) => <span key={i} className="px-1.5 py-0.5 rounded-full bg-muted text-[9px] font-medium">#{h}</span>)}</div>
+        </div>
+      )}
+
+      {/* Transcription */}
+      {analysis.transcription && !analysis.is_music_only && (
+        <details className="group">
+          <summary className="cursor-pointer text-[10px] font-medium text-muted-foreground hover:text-foreground flex items-center gap-1 py-1">
+            <ChevronRight className="w-3 h-3 group-open:rotate-90 transition-transform" /> Trascrizione completa
+          </summary>
+          <Card className="p-2 mt-1"><p className="text-[10px] text-muted-foreground leading-relaxed whitespace-pre-wrap">{analysis.transcription}</p></Card>
+        </details>
+      )}
+    </div>
+  );
+
+  /* Video preview (right side) */
+  const VideoPreview = () => (
+    <div className="w-[220px] shrink-0 space-y-3">
+      <div className="relative aspect-[9/16] rounded-xl overflow-hidden bg-muted">
+        {analysis.thumbnail_url ? (
+          <img src={analysis.thumbnail_url} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center"><Play className="w-8 h-8 text-muted-foreground/30" /></div>
+        )}
+        <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
+          <span className="px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-white text-[10px] font-medium">@{analysis.username}</span>
+          {analysis.duration > 0 && (
+            <span className="px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-white text-[10px] flex items-center gap-0.5">
+              <Clock className="w-2.5 h-2.5" />{formatDuration(analysis.duration)}
+            </span>
+          )}
+        </div>
+        <a href={analysis.video_url} target="_blank" rel="noopener noreferrer" className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center hover:bg-black/70 transition-colors">
+          <ExternalLink className="w-3 h-3 text-white" />
+        </a>
+      </div>
+
+      {/* Stats */}
+      {analysis.stats && (analysis.stats.views > 0 || analysis.stats.likes > 0) && (
+        <div className="space-y-1.5 px-1">
+          {analysis.stats.views > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Eye className="w-3 h-3 text-blue-400" /><span className="font-semibold">{formatK(analysis.stats.views)}</span><span className="text-muted-foreground">views</span></div>}
+          {analysis.stats.likes > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Heart className="w-3 h-3 text-rose-400" /><span className="font-semibold">{formatK(analysis.stats.likes)}</span><span className="text-muted-foreground">likes</span></div>}
+          {analysis.stats.comments > 0 && <div className="flex items-center gap-1.5 text-[10px]"><MessageCircle className="w-3 h-3 text-amber-400" /><span className="font-semibold">{formatK(analysis.stats.comments)}</span><span className="text-muted-foreground">commenti</span></div>}
+          {analysis.stats.shares > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Share2 className="w-3 h-3 text-green-400" /><span className="font-semibold">{formatK(analysis.stats.shares)}</span><span className="text-muted-foreground">condivisioni</span></div>}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <AccordionItem value={analysis.id || ""} className="border border-border/40 rounded-xl mb-3 overflow-hidden bg-card/60" data-testid={`saved-analysis-${analysis.id}`}>
+      <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-muted/30 transition-colors">
+        <div className="flex items-center gap-3 flex-1 min-w-0 text-left">
+          <div className="w-10 h-14 rounded-lg overflow-hidden bg-muted/30 shrink-0 relative">
+            {analysis.thumbnail_url ? (
+              <img src={analysis.thumbnail_url} alt="" className="w-full h-full object-cover" />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center"><Play className="w-3.5 h-3.5 text-muted-foreground/30" /></div>
+            )}
+            <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-0.5 py-px">
+              <PlatformIcon platform={analysis.platform} className="w-2.5 h-2.5 mx-auto" />
+            </div>
+          </div>
+          <div className="flex-1 min-w-0">
+            {editing ? (
+              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="h-7 text-xs"
+                  onKeyDown={(e) => { if (e.key === "Enter") handleSaveTitle(); if (e.key === "Escape") setEditing(false); }} autoFocus />
+                <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={handleSaveTitle}><Check className="w-3 h-3 text-green-500" /></Button>
+                <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => setEditing(false)}><X className="w-3 h-3" /></Button>
+              </div>
+            ) : (
+              <p className="text-sm font-medium truncate">{analysis.title || `@${analysis.username}`}</p>
+            )}
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="text-[10px] text-muted-foreground">@{analysis.username}</span>
+              {analysis.duration > 0 && <span className="text-[10px] text-muted-foreground">{formatDuration(analysis.duration)}</span>}
+              {analysis.is_music_only && <Music className="w-3 h-3 text-purple-400" />}
+              {analysis.created_at && <span className="text-[10px] text-muted-foreground">{new Date(analysis.created_at).toLocaleDateString("it-IT")}</span>}
+            </div>
+          </div>
+          <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditTitle(analysis.title || ""); setEditing(true); }} data-testid={`rename-analysis-${analysis.id}`}>
+              <Pencil className="w-3 h-3 text-muted-foreground" />
+            </Button>
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => analysis.id && onDelete(analysis.id)} data-testid={`delete-analysis-${analysis.id}`}>
+              <Trash2 className="w-3 h-3 text-muted-foreground hover:text-destructive" />
+            </Button>
+          </div>
+        </div>
+      </AccordionTrigger>
+      <AccordionContent className="px-4 pb-4">
+        {/* Two-column: analysis LEFT, video RIGHT */}
+        <div className="flex gap-4">
+          <AnalysisContent />
+          <VideoPreview />
+        </div>
+      </AccordionContent>
+    </AccordionItem>
+  );
+}
+
 /* ===== MAIN PAGE ===== */
 export default function Competitors() {
   const { user } = useAuth();
   const { selectedClient } = useWorkspace();
   const { toast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Internal platform toggle
-  const [currentPlatform, setCurrentPlatform] = useState<"tiktok" | "instagram">("tiktok");
-  const isTikTok = currentPlatform === "tiktok";
+  // Main tab: tiktok | instagram | analysis
+  const initialTab = searchParams.get("tab") === "analysis" ? "analysis" : "tiktok";
+  const [currentTab, setCurrentTab] = useState<"tiktok" | "instagram" | "analysis">(initialTab as any);
 
   const [profiles, setProfiles] = useState<CompetitorProfile[]>([]);
   const [content, setContent] = useState<ContentItem[]>([]);
@@ -237,7 +480,30 @@ export default function Competitors() {
   const [showSettings, setShowSettings] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
 
+  // Video Analysis state
+  const [analyses, setAnalyses] = useState<AnalysisResult[]>([]);
+  const [loadingAnalyses, setLoadingAnalyses] = useState(false);
+  const [analyzingVideo, setAnalyzingVideo] = useState(false);
+  const [videoUrlInput, setVideoUrlInput] = useState("");
+
   const clientId = selectedClient?.id;
+  const autoAnalyzeRef = useRef(false);
+
+  // Handle ?tab= and ?url= params
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    if (tab === "analysis") {
+      setCurrentTab("analysis");
+    }
+    const urlParam = searchParams.get("url");
+    if (urlParam && clientId && !autoAnalyzeRef.current) {
+      autoAnalyzeRef.current = true;
+      setCurrentTab("analysis");
+      setVideoUrlInput(urlParam);
+      setSearchParams({}, { replace: true });
+      handleAnalyzeVideo(urlParam);
+    }
+  }, [searchParams, clientId]);
 
   const loadData = useCallback(async () => {
     if (!clientId) { setProfiles([]); setContent([]); setLoading(false); return; }
@@ -264,13 +530,24 @@ export default function Competitors() {
     setLoading(false);
   }, [clientId]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  const loadAnalyses = useCallback(async () => {
+    if (!clientId) return;
+    setLoadingAnalyses(true);
+    try {
+      const data = await callBackendApi<{ analyses: AnalysisResult[] }>(`/api/video/analyses/${clientId}`, {}, "GET");
+      setAnalyses(data?.analyses || []);
+    } catch { /* ignore */ }
+    setLoadingAnalyses(false);
+  }, [clientId]);
+
+  useEffect(() => { loadData(); loadAnalyses(); }, [loadData, loadAnalyses]);
 
   const handleAddProfile = async () => {
     if (!clientId || !linkInput.trim()) return;
-    const expectedDomain = isTikTok ? "tiktok.com" : "instagram.com";
+    const isIgTab = currentTab === "instagram";
+    const expectedDomain = isIgTab ? "instagram.com" : "tiktok.com";
     if (!linkInput.includes(expectedDomain)) {
-      toast({ title: "Link non valido", description: `Inserisci un link di un profilo ${isTikTok ? "TikTok" : "Instagram"}`, variant: "destructive" });
+      toast({ title: "Link non valido", description: `Inserisci un link di un profilo ${isIgTab ? "Instagram" : "TikTok"}`, variant: "destructive" });
       return;
     }
     setAddingProfile(true);
@@ -342,18 +619,54 @@ export default function Competitors() {
     setSavingSettings(false);
   };
 
-  // Filter profiles for current platform
-  const filteredProfiles = profiles.filter(p => p.platform === currentPlatform);
+  // Video analysis handlers
+  const handleAnalyzeVideo = async (url: string) => {
+    if (!url.trim() || !clientId) return;
+    setAnalyzingVideo(true);
+    setCurrentTab("analysis");
+    try {
+      const platform = url.includes("instagram") ? "instagram" : url.includes("youtube") ? "youtube" : "tiktok";
+      await callBackendApi<AnalysisResult>("/api/video/analyze", {
+        video_url: url.trim(), platform, client_id: clientId,
+      });
+      toast({ title: "Analisi completata e salvata!" });
+      setVideoUrlInput("");
+      await loadAnalyses();
+    } catch (e: any) {
+      toast({ title: "Errore analisi", description: e.message, variant: "destructive" });
+    }
+    setAnalyzingVideo(false);
+  };
+
+  const handleDeleteAnalysis = async (id: string) => {
+    try {
+      await callBackendApi(`/api/video/analyses/${id}`, {}, "DELETE");
+      setAnalyses(prev => prev.filter(a => a.id !== id));
+      toast({ title: "Analisi eliminata" });
+    } catch (e: any) { toast({ title: "Errore", description: e.message, variant: "destructive" }); }
+  };
+
+  const handleRenameAnalysis = async (id: string, title: string) => {
+    try {
+      await callBackendApi(`/api/video/analyses/${id}`, { title }, "PUT");
+      setAnalyses(prev => prev.map(a => a.id === id ? { ...a, title } : a));
+      toast({ title: "Titolo aggiornato" });
+    } catch (e: any) { toast({ title: "Errore", description: e.message, variant: "destructive" }); }
+  };
+
+  // Filtered data
+  const isPlatformTab = currentTab === "tiktok" || currentTab === "instagram";
+  const filteredProfiles = isPlatformTab ? profiles.filter(p => p.platform === currentTab) : [];
   const tiktokCount = profiles.filter(p => p.platform === "tiktok").length;
   const igCount = profiles.filter(p => p.platform === "instagram").length;
-  const platformLabel = isTikTok ? "TikTok" : "Instagram";
+  const platformLabel = currentTab === "tiktok" ? "TikTok" : currentTab === "instagram" ? "Instagram" : "";
 
   if (!selectedClient) {
     return (
       <div className="max-w-4xl mx-auto flex items-center justify-center py-20">
         <Card className="p-8 text-center space-y-3 border-dashed">
           <Trophy className="w-10 h-10 text-muted-foreground/40 mx-auto" />
-          <p className="text-muted-foreground">Seleziona un brand per analizzare i competitor</p>
+          <p className="text-muted-foreground">Seleziona un brand per iniziare</p>
         </Card>
       </div>
     );
@@ -368,106 +681,165 @@ export default function Competitors() {
             <Trophy className="w-5 h-5 text-primary" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-heading font-bold" data-testid="competitors-title">Competitors</h1>
-            <p className="text-muted-foreground text-sm">Monitora i migliori contenuti dei tuoi competitor.</p>
+            <h1 className="text-xl sm:text-2xl font-heading font-bold" data-testid="competitors-title">Analizza</h1>
+            <p className="text-muted-foreground text-sm">Monitora competitor e analizza i video.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="gap-2" onClick={() => setShowSettings(true)} data-testid="settings-btn">
-            <Settings2 className="w-3.5 h-3.5" /> Notifiche
-          </Button>
-          {filteredProfiles.length > 0 && (
-            <Button onClick={handleRefreshAll} disabled={refreshing} size="sm" className="gap-2 rounded-full" data-testid="refresh-all-btn">
-              {refreshing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-              {refreshing ? "Analisi..." : "Aggiorna tutti"}
-            </Button>
+          {isPlatformTab && (
+            <>
+              <Button variant="outline" size="sm" className="gap-2" onClick={() => setShowSettings(true)} data-testid="settings-btn">
+                <Settings2 className="w-3.5 h-3.5" /> Notifiche
+              </Button>
+              {filteredProfiles.length > 0 && (
+                <Button onClick={handleRefreshAll} disabled={refreshing} size="sm" className="gap-2 rounded-full" data-testid="refresh-all-btn">
+                  {refreshing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                  {refreshing ? "Analisi..." : "Aggiorna tutti"}
+                </Button>
+              )}
+            </>
           )}
         </div>
       </div>
 
-      {/* Platform Toggle */}
+      {/* Tab Toggle: TikTok | Instagram | Analisi Video */}
       <div className="flex items-center gap-1 p-1 rounded-xl bg-muted/50 w-fit" data-testid="platform-toggle">
         <button
-          onClick={() => setCurrentPlatform("tiktok")}
-          className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
-            isTikTok ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-          )}
+          onClick={() => setCurrentTab("tiktok")}
+          className={cn("flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
+            currentTab === "tiktok" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
           data-testid="toggle-tiktok"
         >
-          <TikTokIcon className="w-4 h-4" />
-          TikTok
-          {tiktokCount > 0 && <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", isTikTok ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>{tiktokCount}</span>}
+          <TikTokIcon className="w-4 h-4" /> TikTok
+          {tiktokCount > 0 && <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", currentTab === "tiktok" ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>{tiktokCount}</span>}
         </button>
         <button
-          onClick={() => setCurrentPlatform("instagram")}
-          className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
-            !isTikTok ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-          )}
+          onClick={() => setCurrentTab("instagram")}
+          className={cn("flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
+            currentTab === "instagram" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
           data-testid="toggle-instagram"
         >
-          <Instagram className="w-4 h-4 text-pink-400" />
-          Instagram
-          {igCount > 0 && <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", !isTikTok ? "bg-pink-500/15 text-pink-400" : "bg-muted text-muted-foreground")}>{igCount}</span>}
+          <Instagram className="w-4 h-4 text-pink-400" /> Instagram
+          {igCount > 0 && <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", currentTab === "instagram" ? "bg-pink-500/15 text-pink-400" : "bg-muted text-muted-foreground")}>{igCount}</span>}
+        </button>
+        <button
+          onClick={() => setCurrentTab("analysis")}
+          className={cn("flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
+            currentTab === "analysis" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+          data-testid="toggle-analysis"
+        >
+          <Scissors className="w-4 h-4" /> Analisi Video
+          {analyses.length > 0 && <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", currentTab === "analysis" ? "bg-amber-500/15 text-amber-500" : "bg-muted text-muted-foreground")}>{analyses.length}</span>}
         </button>
       </div>
 
-      {/* Add Profile */}
-      <Card className={cn("p-4 bg-card/80", isTikTok ? "border-cyan-500/20" : "border-pink-500/20")}>
-        <div className="flex items-center gap-2 mb-2">
-          <PlatformIcon platform={currentPlatform} className="w-4 h-4" />
-          <span className="text-sm font-medium">Aggiungi un profilo {platformLabel} competitor</span>
-        </div>
-        <div className="flex gap-2">
-          <Input value={linkInput} onChange={(e) => setLinkInput(e.target.value)}
-            placeholder={`Incolla il link del profilo ${platformLabel} (es: https://www.${isTikTok ? "tiktok" : "instagram"}.com/@username)`}
-            className="flex-1" data-testid="link-input"
-            onKeyDown={(e) => e.key === "Enter" && handleAddProfile()} />
-          <Button onClick={handleAddProfile} disabled={addingProfile || !linkInput.trim()} className="gap-2 shrink-0" data-testid="connect-btn">
-            {addingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-            Connetti
-          </Button>
-        </div>
-      </Card>
+      {/* TAB CONTENT */}
+      <AnimatePresence mode="wait">
+        {isPlatformTab ? (
+          <motion.div key={currentTab} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+            {/* Add Profile */}
+            <Card className={cn("p-4 bg-card/80 mb-4", currentTab === "tiktok" ? "border-cyan-500/20" : "border-pink-500/20")}>
+              <div className="flex items-center gap-2 mb-2">
+                <PlatformIcon platform={currentTab} className="w-4 h-4" />
+                <span className="text-sm font-medium">Aggiungi un profilo {platformLabel} competitor</span>
+              </div>
+              <div className="flex gap-2">
+                <Input value={linkInput} onChange={(e) => setLinkInput(e.target.value)}
+                  placeholder={`Incolla il link del profilo ${platformLabel} (es: https://www.${currentTab === "tiktok" ? "tiktok" : "instagram"}.com/@username)`}
+                  className="flex-1" data-testid="link-input"
+                  onKeyDown={(e) => e.key === "Enter" && handleAddProfile()} />
+                <Button onClick={handleAddProfile} disabled={addingProfile || !linkInput.trim()} className="gap-2 shrink-0" data-testid="connect-btn">
+                  {addingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                  Connetti
+                </Button>
+              </div>
+            </Card>
 
-      {/* Auto-update badge */}
-      {settings.auto_update_enabled && (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/5 border border-primary/20">
-          <Bell className="w-4 h-4 text-primary" />
-          <span className="text-xs text-primary font-medium">Aggiornamento automatico attivo</span>
-          {settings.email_enabled && <span className="text-xs text-muted-foreground ml-2">Email alle {settings.email_time}</span>}
-        </div>
-      )}
+            {/* Auto-update badge */}
+            {settings.auto_update_enabled && (
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/5 border border-primary/20 mb-4">
+                <Bell className="w-4 h-4 text-primary" />
+                <span className="text-xs text-primary font-medium">Aggiornamento automatico attivo</span>
+                {settings.email_enabled && <span className="text-xs text-muted-foreground ml-2">Email alle {settings.email_time}</span>}
+              </div>
+            )}
 
-      {refreshedAt && (
-        <p className="text-xs text-muted-foreground">Ultimo aggiornamento: {new Date(refreshedAt).toLocaleString("it-IT")}</p>
-      )}
+            {refreshedAt && <p className="text-xs text-muted-foreground mb-4">Ultimo aggiornamento: {new Date(refreshedAt).toLocaleString("it-IT")}</p>}
 
-      {/* Profiles */}
-      {loading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">{[1,2,3,4].map(i => <Skeleton key={i} className="h-56 rounded-xl" />)}</div>
-      ) : filteredProfiles.length === 0 ? (
-        <Card className="p-10 text-center space-y-3 border-dashed">
-          <Users className="w-10 h-10 text-muted-foreground/30 mx-auto" />
-          <p className="text-muted-foreground text-sm">Nessun competitor {platformLabel} aggiunto. Incolla un link qui sopra per iniziare.</p>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" data-testid="profiles-grid">
-          <AnimatePresence>
-            {filteredProfiles.map(p => (
-              <EnhancedProfileCard
-                key={p.id}
-                profile={p}
-                topContent={profileTopContent[p.id] || []}
-                onDelete={handleDelete}
-                onRefreshProfile={handleRefreshProfile}
-                refreshingProfile={refreshingProfile}
-              />
-            ))}
-          </AnimatePresence>
-        </div>
-      )}
+            {/* Profiles */}
+            {loading ? (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">{[1,2,3,4].map(i => <Skeleton key={i} className="h-56 rounded-xl" />)}</div>
+            ) : filteredProfiles.length === 0 ? (
+              <Card className="p-10 text-center space-y-3 border-dashed">
+                <Users className="w-10 h-10 text-muted-foreground/30 mx-auto" />
+                <p className="text-muted-foreground text-sm">Nessun competitor {platformLabel} aggiunto. Incolla un link qui sopra per iniziare.</p>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" data-testid="profiles-grid">
+                <AnimatePresence>
+                  {filteredProfiles.map(p => (
+                    <EnhancedProfileCard
+                      key={p.id}
+                      profile={p}
+                      topContent={profileTopContent[p.id] || []}
+                      onDelete={handleDelete}
+                      onRefreshProfile={handleRefreshProfile}
+                      refreshingProfile={refreshingProfile}
+                      onAnalyzeVideo={handleAnalyzeVideo}
+                      analyzingVideo={analyzingVideo}
+                    />
+                  ))}
+                </AnimatePresence>
+              </div>
+            )}
+          </motion.div>
+        ) : (
+          /* ANALISI VIDEO TAB */
+          <motion.div key="analysis" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+            {/* URL input */}
+            <div className="flex gap-2 mb-4">
+              <Input value={videoUrlInput} onChange={(e) => setVideoUrlInput(e.target.value)}
+                placeholder="Incolla link video TikTok, Instagram o YouTube..."
+                className="flex-1" data-testid="video-url-input"
+                onKeyDown={(e) => e.key === "Enter" && handleAnalyzeVideo(videoUrlInput)} />
+              <Button onClick={() => handleAnalyzeVideo(videoUrlInput)} disabled={analyzingVideo || !videoUrlInput.trim()} className="gap-2 shrink-0" data-testid="analyze-btn">
+                {analyzingVideo ? <Loader2 className="w-4 h-4 animate-spin" /> : <Scissors className="w-4 h-4" />}
+                Analizza
+              </Button>
+            </div>
+
+            {/* Analyzing overlay */}
+            {analyzingVideo && (
+              <Card className="p-6 text-center space-y-3 border-primary/20 mb-4">
+                <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto" />
+                <p className="font-heading font-semibold">Analisi in corso...</p>
+                <div className="text-xs text-muted-foreground space-y-0.5">
+                  <p>1. Download video</p><p>2. Estrazione audio</p>
+                  <p>3. Trascrizione Whisper AI</p><p>4. Analisi struttura con Claude</p>
+                </div>
+                <p className="text-[10px] text-muted-foreground/60">Potrebbe richiedere 30-90 secondi</p>
+              </Card>
+            )}
+
+            {/* Saved Analyses */}
+            {loadingAnalyses ? (
+              <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>
+            ) : analyses.length === 0 && !analyzingVideo ? (
+              <Card className="p-8 text-center border-dashed space-y-2">
+                <Scissors className="w-8 h-8 text-muted-foreground/30 mx-auto" />
+                <p className="text-muted-foreground text-sm">Nessuna analisi effettuata.</p>
+                <p className="text-muted-foreground text-xs">Incolla un link sopra o seleziona un video dai competitor (tab TikTok/Instagram).</p>
+              </Card>
+            ) : (
+              <Accordion type="single" collapsible data-testid="analyses-accordion">
+                {analyses.map(analysis => (
+                  <AnalysisAccordionItem key={analysis.id} analysis={analysis} onDelete={handleDeleteAnalysis} onRename={handleRenameAnalysis} />
+                ))}
+              </Accordion>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Settings Dialog */}
       <Dialog open={showSettings} onOpenChange={setShowSettings}>

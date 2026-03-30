@@ -95,7 +95,7 @@ const App = () => (
                   <Route path="/affiliates" element={<Affiliates />} />
                   <Route path="/workflow" element={<Workflow />} />
                   <Route path="/competitors" element={<Competitors />} />
-                  <Route path="/video-analysis" element={<VideoAnalysis />} />
+                  <Route path="/video-analysis" element={<Navigate to="/competitors?tab=analysis" replace />} />
                   
                 </Route>
                 <Route path="*" element={<NotFound />} />

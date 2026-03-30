@@ -58,7 +58,7 @@ export const translations = {
   "nav.dashboard": { it: "Dashboard", en: "Dashboard" },
   "nav.collaborators": { it: "Collaboratori", en: "Collaborators" },
   "nav.workflow": { it: "Workflow", en: "Workflow" },
-  "nav.competitors": { it: "Competitors", en: "Competitors" },
+  "nav.competitors": { it: "Analizza", en: "Analyze" },
   "nav.video_analysis": { it: "Analisi Video", en: "Video Analysis" },
   "nav.credits": { it: "Credits", en: "Credits" },
   "nav.logout": { it: "Esci", en: "Sign out" },
