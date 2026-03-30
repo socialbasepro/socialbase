@@ -13,7 +13,7 @@ import { callBackendApi } from "@/lib/supabaseProxy";
 import {
   Download, Trash2, Play, Music, Hash, Plus,
   Loader2, Video, MessageSquare, Target, Pencil,
-  Sparkles, ChevronDown, ChevronUp, Check, X,
+  Sparkles, ChevronDown, ChevronUp, Check, X, ExternalLink,
 } from "lucide-react";
 
 interface Analysis {
@@ -226,8 +226,21 @@ ${analysis ? `<div class="inspo">Ispirato da: @${analysis.username} · ${analysi
                         <div className="w-full h-full flex items-center justify-center"><Play className="w-6 h-6 text-white/30" /></div>
                       )}
                     </div>
-                    <div className="p-2 text-center">
-                      <p className="text-[11px] font-medium truncate">@{a.username}</p>
+                    <div className="p-2 flex items-center justify-between">
+                      <p className="text-[11px] font-medium truncate flex-1">@{a.username}</p>
+                      {a.video_url && (
+                        <a
+                          href={a.video_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="shrink-0 ml-1 text-muted-foreground hover:text-primary transition-colors"
+                          onClick={e => e.stopPropagation()}
+                          title="Apri su TikTok"
+                          data-testid={`open-tiktok-${a.id}`}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      )}
                     </div>
                   </Card>
                 </div>

@@ -13,13 +13,12 @@ Full-stack social media management platform (SocialBase) with AI-powered content
 ## Completed Features
 1. Auth (JWT + Google OAuth), session + selectedClient persistent via localStorage
 2. TopBar + Sidebar: brand logos con `resolveStorageUrl()` robusto, `onError` fallback
-3. **PED Workspace** (`/ped`): Griglia 5 colonne video importati (solo video+username, no testo), paginazione "CARICA ALTRI" (5 per volta), tasto X per rimuovere, sezione "I Miei Contenuti" con crea da ispirazione o da zero
-4. **Pubblicazioni** (`/pubblicazioni`): 3 tab (Editoriale/Programmati/Cestino), card 100px, video preview, PDF export
+3. **PED Workspace** (`/ped`): Griglia 5 colonne video importati (video+username+link TikTok), paginazione "CARICA ALTRI" (5 per volta), tasto X per rimuovere, sezione "I Miei Contenuti"
+4. **Pubblicazioni** (`/pubblicazioni`): 3 tab (Editoriale/Programmati/Cestino), card 100px, video preview, PDF export. "AI Suggerisci" RIMOSSO dal form
 5. **Analizza** (`/competitors`): Solo TikTok + Analisi Video (Instagram RIMOSSO)
 6. Builder, BrandID, Dashboard, Workflow, Collaboratori, Credits, Assistenza
-7. **Stripe Payments**: Checkout per sottoscrizioni (Starter/Pro/Business) e pacchetti crediti (pack_100...pack_5000), webhook, status check
+7. **Stripe Payments**: Checkout per sottoscrizioni + pacchetti crediti
 8. Data persistence (localStorage) per BrandID form e selectedClient
-9. Email notifications per workflow task assignment
 
 ## Navigation & Routes
 | Sidebar | Route | Component |
@@ -31,8 +30,9 @@ Full-stack social media management platform (SocialBase) with AI-powered content
 
 ## Key Decisions
 - **Instagram rimosso**: CDN blocca hotlinking (403 Forbidden)
-- **PED Video Grid**: 5 colonne, 5 video visibili, "CARICA ALTRI" per paginare, X per rimuovere
-- **Stripe pack_id**: Frontend usa pack_100...pack_5000 allineato con backend CREDIT_PACK_PRICES
+- **PED Video Grid**: 5 colonne, 5 video visibili, "CARICA ALTRI", X per rimuovere, link TikTok
+- **AI Suggerisci rimosso**: Funzione rimossa dal form Pubblicazioni per volontà utente
+- **Stripe pack_id**: Frontend usa pack_100...pack_5000 allineato con backend
 
 ## P0 - Upcoming
 - Media Upload + Google Drive integration

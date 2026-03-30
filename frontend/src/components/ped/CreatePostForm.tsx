@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
-  Plus, Sparkles, Loader2, Hash, AtSign, X, Upload,
+  Plus, Loader2, Hash, AtSign, X, Upload,
   CalendarDays, Clock, Music, MapPin, ChevronDown,
   Image as ImageIcon, Film, Camera, HardDrive,
 } from "lucide-react";
@@ -71,7 +71,6 @@ export default function CreatePostForm({
   const [mediaUrls, setMediaUrls] = useState<string[]>(initialData?.mediaUrls || []);
   const [coverUrl, setCoverUrl] = useState<string | null>(initialData?.coverUrl || null);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [suggesting, setSuggesting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { openPicker, ready: driveReady, connection: driveConnection, downloadDriveFile } = useGoogleDrivePicker();
@@ -187,27 +186,6 @@ export default function CreatePostForm({
     e.preventDefault();
     if (e.dataTransfer.files.length > 0) handleFileUpload(e.dataTransfer.files);
   }, []);
-
-  // AI suggestions
-  const askAI = async () => {
-    setSuggesting(true);
-    try {
-      const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "";
-      const resp = await fetch(`${BACKEND_URL}/api/ai/ped-suggest`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          existingCaption: copy,
-          niche: `Platform: ${platform}, Post type: ${postType}`,
-          contentType: postType,
-        }),
-      });
-      if (!resp.ok) throw new Error("AI error");
-      const data = await resp.json();
-      if (data?.suggestion && !copy) setCopy(data.suggestion);
-    } catch { /* ignore */ }
-    setSuggesting(false);
-  };
 
   const handleSubmit = () => {
     onSave({
@@ -481,18 +459,7 @@ export default function CreatePostForm({
         </AnimatePresence>
 
         {/* Actions */}
-        <div className="flex items-center justify-between pt-2 border-t border-border/30">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={askAI}
-            disabled={suggesting || !copy.trim()}
-            className="gap-2 text-xs text-primary hover:text-primary"
-            data-testid="ai-suggest-btn"
-          >
-            {suggesting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-            AI Suggerisci
-          </Button>
+        <div className="flex items-center justify-end pt-2 border-t border-border/30">
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" onClick={onCancel} className="text-xs">
               Annulla
