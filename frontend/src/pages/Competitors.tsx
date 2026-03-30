@@ -57,7 +57,7 @@ type AnalysisResult = {
   id?: string; hook: string; content_and_cuts: ContentAndCut[];
   cta: string; description: string; hashtags: string[];
   transcription: string; thumbnail_url: string; username: string;
-  duration: number; video_url: string; platform: string;
+  duration: number; video_url: string; direct_video_url?: string; platform: string;
   is_music_only: boolean; trend_name: string; music: string;
   copy: string; visual_concept: string;
   stats: { views: number; likes: number; comments: number; shares: number };
@@ -318,8 +318,9 @@ function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
               <div className="space-y-1">
                 {analysis.content_and_cuts.map((item, i) => (
                   item.type === "cut" ? (
-                    <div key={i} className="flex items-center gap-2 py-0.5">
-                      <div className="flex-1 h-px bg-border" /><span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest px-1">Taglio</span><div className="flex-1 h-px bg-border" />
+                    <div key={i} className="flex items-center gap-2 py-1">
+                      <Scissors className="w-3 h-3 text-muted-foreground/60 shrink-0" />
+                      <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">Taglio</span>
                     </div>
                   ) : (
                     <p key={i} className="text-[11px] leading-relaxed pl-2 border-l-2 border-blue-500/30">{item.text}</p>
@@ -368,38 +369,48 @@ function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
   );
 
   /* Video preview (right side) */
-  const VideoPreview = () => (
-    <div className="w-[220px] shrink-0 space-y-3">
-      <div className="relative aspect-[9/16] rounded-xl overflow-hidden bg-muted">
-        {analysis.thumbnail_url ? (
-          <img src={analysis.thumbnail_url} alt="" className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center"><Play className="w-8 h-8 text-muted-foreground/30" /></div>
-        )}
-        <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
-          <span className="px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-white text-[10px] font-medium">@{analysis.username}</span>
-          {analysis.duration > 0 && (
-            <span className="px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-white text-[10px] flex items-center gap-0.5">
-              <Clock className="w-2.5 h-2.5" />{formatDuration(analysis.duration)}
-            </span>
+  const VideoPreview = () => {
+    const videoRef = useRef<HTMLVideoElement>(null);
+    return (
+      <div className="w-[280px] shrink-0 space-y-3">
+        <div className="relative aspect-[9/16] rounded-xl overflow-hidden bg-muted">
+          <video
+            ref={videoRef}
+            src={analysis.direct_video_url || analysis.video_url}
+            poster={analysis.thumbnail_url || undefined}
+            autoPlay muted loop playsInline
+            className="w-full h-full object-cover"
+            onError={(e) => { (e.target as HTMLVideoElement).style.display = "none"; }}
+          />
+          {/* Fallback thumbnail if video doesn't load */}
+          {analysis.thumbnail_url && (
+            <img src={analysis.thumbnail_url} alt="" className="absolute inset-0 w-full h-full object-cover -z-10" />
           )}
+          <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
+            <span className="px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-white text-[10px] font-medium">@{analysis.username}</span>
+            {analysis.duration > 0 && (
+              <span className="px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-white text-[10px] flex items-center gap-0.5">
+                <Clock className="w-2.5 h-2.5" />{formatDuration(analysis.duration)}
+              </span>
+            )}
+          </div>
+          <a href={analysis.video_url} target="_blank" rel="noopener noreferrer" className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center hover:bg-black/70 transition-colors">
+            <ExternalLink className="w-3 h-3 text-white" />
+          </a>
         </div>
-        <a href={analysis.video_url} target="_blank" rel="noopener noreferrer" className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center hover:bg-black/70 transition-colors">
-          <ExternalLink className="w-3 h-3 text-white" />
-        </a>
-      </div>
 
-      {/* Stats */}
-      {analysis.stats && (analysis.stats.views > 0 || analysis.stats.likes > 0) && (
-        <div className="space-y-1.5 px-1">
-          {analysis.stats.views > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Eye className="w-3 h-3 text-blue-400" /><span className="font-semibold">{formatK(analysis.stats.views)}</span><span className="text-muted-foreground">views</span></div>}
-          {analysis.stats.likes > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Heart className="w-3 h-3 text-rose-400" /><span className="font-semibold">{formatK(analysis.stats.likes)}</span><span className="text-muted-foreground">likes</span></div>}
-          {analysis.stats.comments > 0 && <div className="flex items-center gap-1.5 text-[10px]"><MessageCircle className="w-3 h-3 text-amber-400" /><span className="font-semibold">{formatK(analysis.stats.comments)}</span><span className="text-muted-foreground">commenti</span></div>}
-          {analysis.stats.shares > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Share2 className="w-3 h-3 text-green-400" /><span className="font-semibold">{formatK(analysis.stats.shares)}</span><span className="text-muted-foreground">condivisioni</span></div>}
-        </div>
-      )}
-    </div>
-  );
+        {/* Stats */}
+        {analysis.stats && (analysis.stats.views > 0 || analysis.stats.likes > 0) && (
+          <div className="space-y-1.5 px-1">
+            {analysis.stats.views > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Eye className="w-3 h-3 text-blue-400" /><span className="font-semibold">{formatK(analysis.stats.views)}</span><span className="text-muted-foreground">views</span></div>}
+            {analysis.stats.likes > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Heart className="w-3 h-3 text-rose-400" /><span className="font-semibold">{formatK(analysis.stats.likes)}</span><span className="text-muted-foreground">likes</span></div>}
+            {analysis.stats.comments > 0 && <div className="flex items-center gap-1.5 text-[10px]"><MessageCircle className="w-3 h-3 text-amber-400" /><span className="font-semibold">{formatK(analysis.stats.comments)}</span><span className="text-muted-foreground">commenti</span></div>}
+            {analysis.stats.shares > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Share2 className="w-3 h-3 text-green-400" /><span className="font-semibold">{formatK(analysis.stats.shares)}</span><span className="text-muted-foreground">condivisioni</span></div>}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <AccordionItem value={analysis.id || ""} className="border border-border/40 rounded-xl mb-3 overflow-hidden bg-card/60" data-testid={`saved-analysis-${analysis.id}`}>

@@ -685,6 +685,7 @@ async def analyze_video(req: VideoAnalysisRequest):
         description = info.get("description", "") or ""
         thumbnail = info.get("thumbnail", "") or ""
         duration = info.get("duration", 0) or 0
+        direct_video_url = info.get("url", "") or ""
         hashtags_raw = info.get("tags", []) or []
         if not hashtags_raw and description:
             hashtags_raw = re.findall(r'#(\w+)', description)
@@ -854,6 +855,7 @@ REGOLE:
             "username": username,
             "duration": duration,
             "video_url": video_url,
+            "direct_video_url": direct_video_url,
             "platform": req.platform,
             "is_music_only": parsed_music_only,
             "trend_name": trend_name,
