@@ -787,6 +787,15 @@ export const translations = {
   "tier.feat.500_credits": { it: "500 crediti AI", en: "500 AI credits" },
   "tier.feat.2000_credits": { it: "2.000 crediti AI", en: "2,000 AI credits" },
   "tier.feat.6000_credits": { it: "6.000 crediti AI", en: "6,000 AI credits" },
+  "tier.feat.3_brands": { it: "3 brand", en: "3 brands" },
+  "tier.feat.10_brands": { it: "10 brand", en: "10 brands" },
+  "tier.feat.10_contents": { it: "10 contenuti/brand", en: "10 contents/brand" },
+  "tier.feat.30_contents": { it: "30 contenuti/brand", en: "30 contents/brand" },
+  "tier.feat.5_social_brand": { it: "5 account social/brand", en: "5 social accounts/brand" },
+  "tier.feat.3_ped_30": { it: "3 PED mensili (30 cont./brand)", en: "3 monthly PEDs (30 contents/brand)" },
+  "tier.feat.10_ped_30": { it: "10 PED mensili (30 cont./brand)", en: "10 monthly PEDs (30 contents/brand)" },
+  "tier.feat.15_ped_30": { it: "15 PED mensili (30 cont./brand)", en: "15 monthly PEDs (30 contents/brand)" },
+  "tier.feat.extra_brand_credits": { it: "Brand extra acquistabili con crediti", en: "Extra brands purchasable with credits" },
 
   // PED additional
   "ped.max_media": { it: "Massimo 20 media per post", en: "Maximum 20 media per post" },

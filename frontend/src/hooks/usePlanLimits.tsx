@@ -17,10 +17,10 @@ type PlanLimits = {
 };
 
 const PLAN_CONFIG: Record<PlanType, PlanLimits> = {
-  free: { maxBrands: 1, maxAccountsPerBrand: 1, maxCollaboratorsPerBrand: 0, maxPedMonthly: 1, maxPedContents: 6, maxBrandIdentities: 1, maxCredits: 200, planLabel: "Free", price: "€0" },
-  starter: { maxBrands: 2, maxAccountsPerBrand: 2, maxCollaboratorsPerBrand: 1, maxPedMonthly: 2, maxPedContents: 15, maxBrandIdentities: 2, maxCredits: 200, planLabel: "Starter", price: "€39/mese" },
-  pro: { maxBrands: 15, maxAccountsPerBrand: 10, maxCollaboratorsPerBrand: 3, maxPedMonthly: 15, maxPedContents: 30, maxBrandIdentities: 15, maxCredits: 1500, planLabel: "Pro", price: "€89/mese" },
-  business: { maxBrands: 30, maxAccountsPerBrand: 20, maxCollaboratorsPerBrand: 5, maxPedMonthly: 30, maxPedContents: 50, maxBrandIdentities: 30, maxCredits: 5000, planLabel: "Business", price: "€189/mese" },
+  free:     { maxBrands: 1,  maxAccountsPerBrand: 1,  maxCollaboratorsPerBrand: 0, maxPedMonthly: 1,  maxPedContents: 10, maxBrandIdentities: 1,  maxCredits: 100,  planLabel: "Free",     price: "€0" },
+  starter:  { maxBrands: 3,  maxAccountsPerBrand: 2,  maxCollaboratorsPerBrand: 1, maxPedMonthly: 3,  maxPedContents: 30, maxBrandIdentities: 3,  maxCredits: 500,  planLabel: "Starter",  price: "€49/mese" },
+  pro:      { maxBrands: 10, maxAccountsPerBrand: 5,  maxCollaboratorsPerBrand: 3, maxPedMonthly: 10, maxPedContents: 30, maxBrandIdentities: 10, maxCredits: 2000, planLabel: "Pro",      price: "€99/mese" },
+  business: { maxBrands: 15, maxAccountsPerBrand: 10, maxCollaboratorsPerBrand: 5, maxPedMonthly: 15, maxPedContents: 30, maxBrandIdentities: 15, maxCredits: 6000, planLabel: "Business", price: "€199/mese" },
 };
 
 export function usePlanLimits() {

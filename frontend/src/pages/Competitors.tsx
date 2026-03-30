@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +19,7 @@ import {
   Heart, MessageCircle, Play, Zap, Users,
   Bell, Clock, Mail, Settings2, Instagram, Scissors,
   Pencil, Check, X, Music, Eye, TrendingUp, Share2,
-  Hash, FileText, MessageSquare, ChevronRight, Copy,
+  Hash, FileText, MessageSquare, ChevronRight, Copy, CalendarCheck,
 } from "lucide-react";
 import { callBackendApi } from "@/lib/supabaseProxy";
 import { useWorkspace } from "@/hooks/useWorkspace";
@@ -368,49 +368,39 @@ function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
     </div>
   );
 
-  /* Video preview (right side) */
-  const VideoPreview = () => {
-    const videoRef = useRef<HTMLVideoElement>(null);
-    return (
-      <div className="w-[280px] shrink-0 space-y-3">
-        <div className="relative aspect-[9/16] rounded-xl overflow-hidden bg-muted">
-          <video
-            ref={videoRef}
-            src={analysis.direct_video_url || analysis.video_url}
-            poster={analysis.thumbnail_url || undefined}
-            autoPlay muted loop playsInline
-            className="w-full h-full object-cover"
-            onError={(e) => { (e.target as HTMLVideoElement).style.display = "none"; }}
-          />
-          {/* Fallback thumbnail if video doesn't load */}
-          {analysis.thumbnail_url && (
-            <img src={analysis.thumbnail_url} alt="" className="absolute inset-0 w-full h-full object-cover -z-10" />
-          )}
-          <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
-            <span className="px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-white text-[10px] font-medium">@{analysis.username}</span>
-            {analysis.duration > 0 && (
-              <span className="px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-white text-[10px] flex items-center gap-0.5">
-                <Clock className="w-2.5 h-2.5" />{formatDuration(analysis.duration)}
-              </span>
-            )}
-          </div>
-          <a href={analysis.video_url} target="_blank" rel="noopener noreferrer" className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center hover:bg-black/70 transition-colors">
-            <ExternalLink className="w-3 h-3 text-white" />
-          </a>
-        </div>
-
-        {/* Stats */}
-        {analysis.stats && (analysis.stats.views > 0 || analysis.stats.likes > 0) && (
-          <div className="space-y-1.5 px-1">
-            {analysis.stats.views > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Eye className="w-3 h-3 text-blue-400" /><span className="font-semibold">{formatK(analysis.stats.views)}</span><span className="text-muted-foreground">views</span></div>}
-            {analysis.stats.likes > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Heart className="w-3 h-3 text-rose-400" /><span className="font-semibold">{formatK(analysis.stats.likes)}</span><span className="text-muted-foreground">likes</span></div>}
-            {analysis.stats.comments > 0 && <div className="flex items-center gap-1.5 text-[10px]"><MessageCircle className="w-3 h-3 text-amber-400" /><span className="font-semibold">{formatK(analysis.stats.comments)}</span><span className="text-muted-foreground">commenti</span></div>}
-            {analysis.stats.shares > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Share2 className="w-3 h-3 text-green-400" /><span className="font-semibold">{formatK(analysis.stats.shares)}</span><span className="text-muted-foreground">condivisioni</span></div>}
-          </div>
+  /* Video preview (right side) — thumbnail only, no autoplay */
+  const VideoPreview = () => (
+    <div className="w-[280px] shrink-0 space-y-3">
+      <div className="relative aspect-[9/16] rounded-xl overflow-hidden bg-muted">
+        {analysis.thumbnail_url ? (
+          <img src={analysis.thumbnail_url} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center"><Play className="w-8 h-8 text-muted-foreground/30" /></div>
         )}
+        <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
+          <span className="px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-white text-[10px] font-medium">@{analysis.username}</span>
+          {analysis.duration > 0 && (
+            <span className="px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-white text-[10px] flex items-center gap-0.5">
+              <Clock className="w-2.5 h-2.5" />{formatDuration(analysis.duration)}
+            </span>
+          )}
+        </div>
+        <a href={analysis.video_url} target="_blank" rel="noopener noreferrer" className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center hover:bg-black/70 transition-colors">
+          <ExternalLink className="w-3 h-3 text-white" />
+        </a>
       </div>
-    );
-  };
+
+      {/* Stats */}
+      {analysis.stats && (analysis.stats.views > 0 || analysis.stats.likes > 0) && (
+        <div className="space-y-1.5 px-1">
+          {analysis.stats.views > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Eye className="w-3 h-3 text-blue-400" /><span className="font-semibold">{formatK(analysis.stats.views)}</span><span className="text-muted-foreground">views</span></div>}
+          {analysis.stats.likes > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Heart className="w-3 h-3 text-rose-400" /><span className="font-semibold">{formatK(analysis.stats.likes)}</span><span className="text-muted-foreground">likes</span></div>}
+          {analysis.stats.comments > 0 && <div className="flex items-center gap-1.5 text-[10px]"><MessageCircle className="w-3 h-3 text-amber-400" /><span className="font-semibold">{formatK(analysis.stats.comments)}</span><span className="text-muted-foreground">commenti</span></div>}
+          {analysis.stats.shares > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Share2 className="w-3 h-3 text-green-400" /><span className="font-semibold">{formatK(analysis.stats.shares)}</span><span className="text-muted-foreground">condivisioni</span></div>}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <AccordionItem value={analysis.id || ""} className="border border-border/40 rounded-xl mb-3 overflow-hidden bg-card/60" data-testid={`saved-analysis-${analysis.id}`}>
@@ -459,6 +449,33 @@ function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
         <div className="flex gap-4">
           <AnalysisContent />
           <VideoPreview />
+        </div>
+        {/* Integra nel PED */}
+        <div className="mt-4 pt-3 border-t border-border/30 flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-2 text-xs"
+            onClick={() => {
+              const pedData = {
+                copy: analysis.is_music_only
+                  ? [analysis.copy || analysis.description, analysis.hook, analysis.cta].filter(Boolean).join("\n\n")
+                  : [analysis.hook, ...(analysis.content_and_cuts || []).filter(c => c.type === "content").map(c => c.text), analysis.cta].filter(Boolean).join("\n\n"),
+                hashtags: (analysis.hashtags || []).map(h => `#${h}`).join(" "),
+                description: analysis.description || "",
+                music: analysis.music || "",
+                platform: analysis.platform,
+                source_url: analysis.video_url,
+              };
+              sessionStorage.setItem("ped_prefill", JSON.stringify(pedData));
+              window.location.href = "/ped?action=new";
+            }}
+            data-testid={`integrate-ped-${analysis.id}`}
+          >
+            <CalendarCheck className="w-3.5 h-3.5" />
+            Integra nel PED
+          </Button>
+          <span className="text-[10px] text-muted-foreground">Usa questa analisi come base per un nuovo post</span>
         </div>
       </AccordionContent>
     </AccordionItem>

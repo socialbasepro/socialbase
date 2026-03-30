@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,33 @@ export default function PED() {
   const [sendingApproval, setSendingApproval] = useState(false);
   const [expandedPost, setExpandedPost] = useState<string | null>(null);
   const [mediaPreview, setMediaPreview] = useState<{ url: string; isVideo: boolean } | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Auto-open form from analysis integration
+  useEffect(() => {
+    if (searchParams.get("action") === "new" && selectedClient) {
+      const raw = sessionStorage.getItem("ped_prefill");
+      if (raw) {
+        try {
+          const prefill = JSON.parse(raw);
+          sessionStorage.removeItem("ped_prefill");
+          setEditingData({
+            copy: prefill.copy || "",
+            hashtags: prefill.hashtags || "",
+            audio: prefill.music || "",
+            content_url: prefill.source_url || "",
+            platform: prefill.platform === "instagram" ? "instagram" : "tiktok",
+            post_type: "reel",
+          });
+          setEditingId(null);
+          setShowForm(true);
+        } catch { /* ignore */ }
+      } else {
+        setShowForm(true);
+      }
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, selectedClient]);
 
   // Check collaborator status
   useEffect(() => {
@@ -448,18 +476,36 @@ export default function PED() {
                         {/* Media thumbnail */}
                         {hasMedia ? (
                           <div
-                            className="w-20 sm:w-28 shrink-0 bg-muted cursor-pointer relative"
+                            className="w-20 sm:w-28 shrink-0 bg-muted cursor-pointer relative overflow-hidden"
                             onClick={() => {
                               const url = item.cover_url || item.media_urls![0];
-                              const isVideo = url.match(/\.(mp4|mov|webm)/i) !== null;
+                              const isVideo = url.match(/\.(mp4|mov|webm|avi)/i) !== null || item.post_type === "reel" || item.post_type === "story";
                               setMediaPreview({ url, isVideo });
                             }}
                           >
-                            <img
-                              src={item.cover_url || item.media_urls![0]}
-                              alt=""
-                              className="w-full h-full object-cover"
-                            />
+                            {(() => {
+                              const url = item.cover_url || item.media_urls![0];
+                              const isVideo = url.match(/\.(mp4|mov|webm|avi)/i) !== null;
+                              if (isVideo && !item.cover_url) {
+                                return (
+                                  <video
+                                    src={url}
+                                    muted
+                                    autoPlay
+                                    loop
+                                    playsInline
+                                    className="w-full h-full object-cover"
+                                  />
+                                );
+                              }
+                              return (
+                                <img
+                                  src={url}
+                                  alt=""
+                                  className="w-full h-full object-cover"
+                                />
+                              );
+                            })()}
                             {item.media_urls!.length > 1 && (
                               <span className="absolute bottom-1 right-1 text-[10px] bg-black/70 text-white px-1.5 py-0.5 rounded-full">
                                 +{item.media_urls!.length - 1}
