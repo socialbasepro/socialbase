@@ -271,80 +271,94 @@ function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
       {analysis.is_music_only ? (
         <>
           {analysis.trend_name && (
-            <Card className="p-3 border-purple-500/30 bg-purple-500/5">
+            <div className="p-3 rounded-lg bg-purple-500/5">
               <div className="flex items-center gap-2 mb-1"><TrendingUp className="w-3.5 h-3.5 text-purple-500" /><span className="text-[10px] font-bold text-purple-500 uppercase tracking-wider">Trend</span></div>
               <p className="text-sm font-medium">{analysis.trend_name}</p>
-            </Card>
+            </div>
           )}
           {analysis.music && (
-            <Card className="p-3 border-pink-500/30 bg-pink-500/5">
+            <div className="p-3 rounded-lg bg-pink-500/5">
               <div className="flex items-center gap-2 mb-1"><Music className="w-3.5 h-3.5 text-pink-500" /><span className="text-[10px] font-bold text-pink-500 uppercase tracking-wider">Musica</span></div>
               <p className="text-sm">{analysis.music}</p>
-            </Card>
+            </div>
           )}
           {(analysis.copy || analysis.description) && (
-            <Card className="p-3">
+            <div className="p-3 rounded-lg bg-muted/30">
               <div className="flex items-center gap-2 mb-1"><FileText className="w-3.5 h-3.5 text-muted-foreground" /><span className="text-[10px] font-bold uppercase tracking-wider">Copy</span></div>
               <p className="text-xs text-muted-foreground leading-relaxed">{analysis.copy || analysis.description}</p>
-            </Card>
+            </div>
           )}
           {analysis.visual_concept && (
-            <Card className="p-3 border-amber-500/30 bg-amber-500/5">
+            <div className="p-3 rounded-lg bg-amber-500/5">
               <div className="flex items-center gap-2 mb-1"><Zap className="w-3.5 h-3.5 text-amber-500" /><span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">Concept Visivo</span></div>
               <p className="text-xs leading-relaxed">{analysis.visual_concept}</p>
-            </Card>
+            </div>
           )}
           {analysis.hook && (
-            <Card className="p-3 border-amber-500/30 bg-amber-500/5">
+            <div className="p-3 rounded-lg bg-amber-500/5">
               <div className="flex items-center gap-2 mb-1"><Zap className="w-3.5 h-3.5 text-amber-500" /><span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">Hook</span></div>
               <p className="text-xs leading-relaxed">{analysis.hook}</p>
-            </Card>
+            </div>
           )}
           {analysis.cta && (
-            <Card className="p-3 border-green-500/30 bg-green-500/5">
+            <div className="p-3 rounded-lg bg-green-500/5">
               <div className="flex items-center gap-2 mb-1"><MessageSquare className="w-3.5 h-3.5 text-green-500" /><span className="text-[10px] font-bold text-green-500 uppercase tracking-wider">CTA</span></div>
               <p className="text-xs leading-relaxed">{analysis.cta}</p>
-            </Card>
+            </div>
           )}
         </>
       ) : (
         <>
-          <Card className="p-3 border-amber-500/30 bg-amber-500/5">
-            <div className="flex items-center gap-2 mb-1"><Zap className="w-3.5 h-3.5 text-amber-500" /><span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">Hook</span></div>
-            <p className="text-xs leading-relaxed">{analysis.hook || "—"}</p>
-          </Card>
-          {analysis.content_and_cuts.length > 0 && (
-            <Card className="p-3 border-blue-500/30 bg-blue-500/5">
-              <div className="flex items-center gap-2 mb-2"><Scissors className="w-3.5 h-3.5 text-blue-500" /><span className="text-[10px] font-bold text-blue-500 uppercase tracking-wider">Contenuto e Tagli</span></div>
-              <div className="space-y-1">
-                {analysis.content_and_cuts.map((item, i) => (
-                  item.type === "cut" ? (
-                    <div key={i} className="flex items-center gap-2 py-1">
-                      <Scissors className="w-3 h-3 text-muted-foreground/60 shrink-0" />
-                      <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">Taglio</span>
-                    </div>
-                  ) : (
-                    <p key={i} className="text-[11px] leading-relaxed pl-2 border-l-2 border-blue-500/30">{item.text}</p>
-                  )
-                ))}
-              </div>
-            </Card>
-          )}
-          <Card className="p-3 border-green-500/30 bg-green-500/5">
-            <div className="flex items-center gap-2 mb-1"><MessageSquare className="w-3.5 h-3.5 text-green-500" /><span className="text-[10px] font-bold text-green-500 uppercase tracking-wider">CTA</span></div>
-            <p className="text-xs leading-relaxed">{analysis.cta || "—"}</p>
-          </Card>
+          <Accordion type="multiple" defaultValue={["hook","cuts","cta"]} className="space-y-2">
+            <AccordionItem value="hook" className="border-0">
+              <AccordionTrigger className="py-2 px-3 rounded-lg bg-amber-500/5 hover:no-underline hover:bg-amber-500/10">
+                <div className="flex items-center gap-2"><Zap className="w-3.5 h-3.5 text-amber-500" /><span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">Hook</span></div>
+              </AccordionTrigger>
+              <AccordionContent className="px-3 pt-2 pb-3">
+                <p className="text-xs leading-relaxed">{analysis.hook || "—"}</p>
+              </AccordionContent>
+            </AccordionItem>
+            {analysis.content_and_cuts.length > 0 && (
+              <AccordionItem value="cuts" className="border-0">
+                <AccordionTrigger className="py-2 px-3 rounded-lg bg-blue-500/5 hover:no-underline hover:bg-blue-500/10">
+                  <div className="flex items-center gap-2"><Scissors className="w-3.5 h-3.5 text-blue-500" /><span className="text-[10px] font-bold text-blue-500 uppercase tracking-wider">Contenuto e Tagli</span></div>
+                </AccordionTrigger>
+                <AccordionContent className="px-3 pt-2 pb-3">
+                  <div className="space-y-1">
+                    {analysis.content_and_cuts.map((item, i) => (
+                      item.type === "cut" ? (
+                        <div key={i} className="flex items-center gap-2 py-1">
+                          <Scissors className="w-3 h-3 text-muted-foreground/60 shrink-0" />
+                          <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">Taglio</span>
+                        </div>
+                      ) : (
+                        <p key={i} className="text-[11px] leading-relaxed pl-2 border-l-2 border-blue-500/30">{item.text}</p>
+                      )
+                    ))}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            )}
+            <AccordionItem value="cta" className="border-0">
+              <AccordionTrigger className="py-2 px-3 rounded-lg bg-green-500/5 hover:no-underline hover:bg-green-500/10">
+                <div className="flex items-center gap-2"><MessageSquare className="w-3.5 h-3.5 text-green-500" /><span className="text-[10px] font-bold text-green-500 uppercase tracking-wider">CTA</span></div>
+              </AccordionTrigger>
+              <AccordionContent className="px-3 pt-2 pb-3">
+                <p className="text-xs leading-relaxed">{analysis.cta || "—"}</p>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
           {analysis.music && (
-            <Card className="p-3 border-pink-500/30 bg-pink-500/5">
+            <div className="p-3 rounded-lg bg-pink-500/5">
               <div className="flex items-center gap-2 mb-1"><Music className="w-3.5 h-3.5 text-pink-500" /><span className="text-[10px] font-bold text-pink-500 uppercase tracking-wider">Musica</span></div>
               <p className="text-xs">{analysis.music}</p>
-            </Card>
+            </div>
           )}
           {analysis.description && (
-            <Card className="p-3">
+            <div className="p-3 rounded-lg bg-muted/30">
               <div className="flex items-center gap-2 mb-1"><FileText className="w-3.5 h-3.5 text-muted-foreground" /><span className="text-[10px] font-bold uppercase tracking-wider">Descrizione</span></div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">{analysis.description}</p>
-            </Card>
+            </div>
           )}
         </>
       )}
@@ -439,6 +453,13 @@ function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
             <button
               className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-primary/10 text-primary text-[10px] font-medium hover:bg-primary/20 transition-colors"
               onClick={() => {
+                const clientId = analysis.client_id || "";
+                const key = `ped-imports-${clientId}`;
+                const existing = JSON.parse(localStorage.getItem(key) || "[]");
+                if (!existing.find((a: any) => a.id === analysis.id)) {
+                  existing.push(analysis);
+                  localStorage.setItem(key, JSON.stringify(existing));
+                }
                 navigate("/ped");
               }}
               data-testid={`integrate-ped-header-${analysis.id}`}
@@ -468,6 +489,13 @@ function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
             size="sm"
             className="gap-2 text-xs"
             onClick={() => {
+              const clientId = analysis.client_id || "";
+              const key = `ped-imports-${clientId}`;
+              const existing = JSON.parse(localStorage.getItem(key) || "[]");
+              if (!existing.find((a: any) => a.id === analysis.id)) {
+                existing.push(analysis);
+                localStorage.setItem(key, JSON.stringify(existing));
+              }
               navigate("/ped");
             }}
             data-testid={`integrate-ped-${analysis.id}`}

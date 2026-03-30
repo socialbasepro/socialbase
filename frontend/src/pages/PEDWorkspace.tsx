@@ -50,6 +50,7 @@ interface UserContent {
 }
 
 const STORAGE_KEY = (clientId: string) => `ped-contents-${clientId}`;
+const IMPORTS_KEY = (clientId: string) => `ped-imports-${clientId}`;
 
 export default function PEDWorkspace() {
   const { selectedClient } = useWorkspace();
@@ -63,15 +64,55 @@ export default function PEDWorkspace() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showPicker, setShowPicker] = useState(false);
   const [visibleCount, setVisibleCount] = useState(5);
+  const [expandedCard, setExpandedCard] = useState<string | null>(null);
+  const [cardNotes, setCardNotes] = useState<Record<string, string>>({});
 
-  // Load analyses
+  // Load card notes from localStorage
   useEffect(() => {
     if (!selectedClient?.id) return;
-    setLoading(true);
-    callBackendApi<{ analyses: Analysis[] }>(`/api/video/analyses/${selectedClient.id}`, {}, "GET")
-      .then(data => setAnalyses(data?.analyses || []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    const saved = localStorage.getItem(`ped-card-notes-${selectedClient.id}`);
+    if (saved) try { setCardNotes(JSON.parse(saved)); } catch {}
+  }, [selectedClient?.id]);
+
+  const updateCardNote = (id: string, text: string) => {
+    setCardNotes(prev => {
+      const updated = { ...prev, [id]: text };
+      if (selectedClient?.id) localStorage.setItem(`ped-card-notes-${selectedClient.id}`, JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  // Load imported analyses from localStorage (independent from Analisi Video DB)
+  useEffect(() => {
+    if (!selectedClient?.id) return;
+    const loadImports = () => {
+      const saved = localStorage.getItem(IMPORTS_KEY(selectedClient.id));
+      if (saved) {
+        try { setAnalyses(JSON.parse(saved)); } catch {}
+      }
+    };
+    
+    const saved = localStorage.getItem(IMPORTS_KEY(selectedClient.id));
+    if (saved) {
+      try { setAnalyses(JSON.parse(saved)); } catch {}
+      setLoading(false);
+    } else {
+      // First time: migrate from API to localStorage, then they're independent
+      setLoading(true);
+      callBackendApi<{ analyses: Analysis[] }>(`/api/video/analyses/${selectedClient.id}`, {}, "GET")
+        .then(data => {
+          const imported = data?.analyses || [];
+          setAnalyses(imported);
+          localStorage.setItem(IMPORTS_KEY(selectedClient.id), JSON.stringify(imported));
+        })
+        .catch(() => {})
+        .finally(() => setLoading(false));
+    }
+
+    // Reload on tab focus (when returning from Competitors after import)
+    const onFocus = () => loadImports();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
   }, [selectedClient?.id]);
 
   // Load/save user contents from localStorage
@@ -88,14 +129,13 @@ export default function PEDWorkspace() {
 
   const getAnalysis = (id: string | null) => analyses.find(a => a.id === id);
 
-  const removeAnalysis = async (id: string) => {
-    try {
-      await callBackendApi(`/api/video/analyses/${id}`, {}, "DELETE");
-      setAnalyses(prev => prev.filter(a => a.id !== id));
-      toast({ title: "Video rimosso" });
-    } catch {
-      toast({ title: "Errore nella rimozione", variant: "destructive" });
-    }
+  const removeAnalysis = (id: string) => {
+    setAnalyses(prev => {
+      const updated = prev.filter(a => a.id !== id);
+      if (selectedClient?.id) localStorage.setItem(IMPORTS_KEY(selectedClient.id), JSON.stringify(updated));
+      return updated;
+    });
+    toast({ title: "Video rimosso dal PED" });
   };
 
   const createContent = (analysisId: string | null) => {
@@ -228,20 +268,41 @@ ${analysis ? `<div class="inspo">Ispirato da: @${analysis.username} · ${analysi
                     </div>
                     <div className="p-2 flex items-center justify-between">
                       <p className="text-[11px] font-medium truncate flex-1">@{a.username}</p>
-                      {a.video_url && (
-                        <a
-                          href={a.video_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="shrink-0 ml-1 text-muted-foreground hover:text-primary transition-colors"
-                          onClick={e => e.stopPropagation()}
-                          title="Apri su TikTok"
-                          data-testid={`open-tiktok-${a.id}`}
+                      <div className="flex items-center gap-1 shrink-0">
+                        {a.video_url && (
+                          <a
+                            href={a.video_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-muted-foreground hover:text-primary transition-colors"
+                            onClick={e => e.stopPropagation()}
+                            title="Apri su TikTok"
+                            data-testid={`open-tiktok-${a.id}`}
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                        <button
+                          className="text-muted-foreground hover:text-primary transition-colors"
+                          onClick={() => setExpandedCard(expandedCard === a.id ? null : a.id)}
+                          title="Aggiungi note"
+                          data-testid={`expand-card-${a.id}`}
                         >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      )}
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
+                    {expandedCard === a.id && (
+                      <div className="px-2 pb-2" data-testid={`card-notes-${a.id}`}>
+                        <textarea
+                          className="w-full text-xs rounded-md border border-border/50 bg-muted/30 p-2 resize-y min-h-[60px] focus:outline-none focus:ring-1 focus:ring-primary/50"
+                          placeholder="Scrivi le tue note qui..."
+                          value={cardNotes[a.id] || ""}
+                          onChange={e => updateCardNote(a.id, e.target.value)}
+                          rows={3}
+                        />
+                      </div>
+                    )}
                   </Card>
                 </div>
               ))}

@@ -194,7 +194,14 @@ export default function CreatePostForm({
     });
   };
 
-  const isValid = copy.trim().length > 0 && scheduledDate && publicationTime;
+  const isPastDateTime = () => {
+    if (!scheduledDate || !publicationTime) return false;
+    const now = new Date();
+    const selected = new Date(`${scheduledDate}T${publicationTime}`);
+    return selected < now;
+  };
+
+  const isValid = copy.trim().length > 0 && scheduledDate && publicationTime && !isPastDateTime();
 
   return (
     <motion.div
@@ -391,6 +398,7 @@ export default function CreatePostForm({
               type="date"
               value={scheduledDate}
               onChange={e => setScheduledDate(e.target.value)}
+              min={new Date().toISOString().split("T")[0]}
               className="h-8 w-[150px] text-xs bg-muted/30 border-border/40"
               data-testid="schedule-date-input"
             />
@@ -415,6 +423,11 @@ export default function CreatePostForm({
             />
           </div>
         </div>
+        {isPastDateTime() && (
+          <p className="text-[11px] text-destructive mt-1 flex items-center gap-1" data-testid="past-date-warning">
+            Non puoi programmare un post in una data/ora passata
+          </p>
+        )}
 
         {/* Advanced Options */}
         <button

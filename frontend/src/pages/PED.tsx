@@ -615,24 +615,29 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
                                   <span className="text-primary/70">{item.hashtags.slice(0, 3).map(h => "#" + h).join(" ")}</span>
                                 )}
                               </div>
+                              {/* Approve / Reject buttons - visible below time & type */}
+                              <div className="flex items-center gap-2 mt-2">
+                                <Badge className={cn(approval.className, "border-0 text-[10px] gap-1 px-2")}>
+                                  <ApprovalIcon className="w-3 h-3" />
+                                  {approval.label}
+                                </Badge>
+                                <Button variant="outline" size="sm"
+                                  className="h-6 px-2 text-[10px] gap-1 border-emerald-500/40 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
+                                  onClick={() => updateApproval(item.id, "approved")} data-testid={`approve-${item.id}`}
+                                  disabled={item.approval_status === "approved"}>
+                                  <CheckCircle2 className="w-3 h-3" /> Approva
+                                </Button>
+                                <Button variant="outline" size="sm"
+                                  className="h-6 px-2 text-[10px] gap-1 border-red-500/40 text-red-600 hover:bg-red-50 hover:text-red-700"
+                                  onClick={() => updateApproval(item.id, "rejected")} data-testid={`reject-${item.id}`}
+                                  disabled={item.approval_status === "rejected"}>
+                                  <XCircle className="w-3 h-3" /> Rifiuta
+                                </Button>
+                              </div>
                             </div>
 
-                            {/* Status + actions */}
+                            {/* Actions (duplicate, edit, trash, comments) */}
                             <div className="flex items-center gap-0.5 shrink-0">
-                              <Badge className={cn(approval.className, "border-0 text-[10px] gap-1 px-2")}>
-                                <ApprovalIcon className="w-3 h-3" />
-                                <span className="hidden sm:inline">{approval.label}</span>
-                              </Badge>
-                              <Button variant="ghost" size="icon" className="h-6 w-6 text-emerald-500/70 hover:text-emerald-500"
-                                onClick={() => updateApproval(item.id, "approved")} data-testid={`approve-${item.id}`}
-                                title="Approva" disabled={item.approval_status === "approved"}>
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                              </Button>
-                              <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive/50 hover:text-destructive"
-                                onClick={() => updateApproval(item.id, "rejected")} data-testid={`reject-${item.id}`}
-                                title="Rifiuta" disabled={item.approval_status === "rejected"}>
-                                <XCircle className="w-3.5 h-3.5" />
-                              </Button>
                               {!isCollaborator && (
                                 <>
                                   <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-primary"
