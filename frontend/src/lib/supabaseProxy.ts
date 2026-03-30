@@ -67,13 +67,17 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
  */
 export async function callBackendApi<T = any>(
   path: string,
-  body: Record<string, any>
+  body: Record<string, any>,
+  method: "POST" | "GET" | "PUT" | "DELETE" = "POST"
 ): Promise<T> {
-  const resp = await fetch(`${BACKEND_URL}${path}`, {
-    method: "POST",
+  const opts: RequestInit = {
+    method,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  };
+  if (method === "POST" || method === "PUT") {
+    opts.body = JSON.stringify(body);
+  }
+  const resp = await fetch(`${BACKEND_URL}${path}`, opts);
 
   if (!resp.ok) {
     const errBody = await resp.text().catch(() => "");

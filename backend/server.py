@@ -643,21 +643,12 @@ async def api_send_affiliate_referral(request: AffiliateNewReferralRequest):
 class VideoAnalysisRequest(BaseModel):
     video_url: str
     platform: str = "tiktok"
-
-class VideoAnalysisResponse(BaseModel):
-    hook: str = ""
-    content_and_cuts: list = []
-    cta: str = ""
-    description: str = ""
-    hashtags: list = []
-    transcription: str = ""
-    thumbnail_url: str = ""
-    username: str = ""
-    duration: float = 0
+    client_id: str = ""
+    title: str = ""
 
 @api_router.post("/video/analyze")
 async def analyze_video(req: VideoAnalysisRequest):
-    """Download video, extract audio, transcribe with Whisper, analyze with Claude"""
+    """Download video, extract audio, transcribe with Whisper, analyze with Claude. Save to DB."""
     import tempfile
     import subprocess
 
@@ -678,10 +669,10 @@ async def analyze_video(req: VideoAnalysisRequest):
             import yt_dlp
             ydl_opts = {
                 "outtmpl": video_path,
-                "format": "worst[ext=mp4]/worst",  # smallest file
+                "format": "worst[ext=mp4]/worst",
                 "quiet": True,
                 "no_warnings": True,
-                "max_filesize": 50_000_000,  # 50MB max
+                "max_filesize": 50_000_000,
             }
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(video_url, download=True)
@@ -698,6 +689,14 @@ async def analyze_video(req: VideoAnalysisRequest):
         if not hashtags_raw and description:
             hashtags_raw = re.findall(r'#(\w+)', description)
 
+        # Extract music/track info from yt-dlp metadata
+        track_name = info.get("track", "") or ""
+        artist_name = info.get("artist", "") or info.get("creator", "") or ""
+        view_count = info.get("view_count", 0) or 0
+        like_count = info.get("like_count", 0) or 0
+        comment_count = info.get("comment_count", 0) or 0
+        share_count = info.get("repost_count", 0) or info.get("share_count", 0) or 0
+
         # Step 2: Extract audio
         logger.info("Video analysis: extracting audio")
         def extract_audio():
@@ -711,10 +710,8 @@ async def analyze_video(req: VideoAnalysisRequest):
         if not audio_ok:
             raise HTTPException(status_code=500, detail="Errore estrazione audio")
 
-        # Check audio file size (Whisper limit 25MB)
         audio_size = os.path.getsize(audio_path)
         if audio_size > 25_000_000:
-            # Re-extract with lower quality
             def re_extract():
                 subprocess.run(
                     ["ffmpeg", "-i", video_path, "-vn", "-acodec", "libmp3lame", "-q:a", "9", "-ar", "16000", "-y", audio_path],
@@ -746,9 +743,39 @@ async def analyze_video(req: VideoAnalysisRequest):
 
         logger.info(f"Video analysis: transcription done ({len(transcription)} chars, {len(segments)} segments)")
 
+        # Detect if music-only video (no real speech)
+        is_music_only = len(transcription.strip()) < 15 or (len(segments) <= 1 and len(transcription.strip()) < 30)
+
         # Step 4: Analyze with Claude
         logger.info("Video analysis: analyzing with Claude")
-        analysis_prompt = f"""Analizza la seguente trascrizione di un video {req.platform} e suddividila in queste sezioni PRECISE:
+
+        if is_music_only:
+            # Music-only video: ask Claude to identify trend and structure
+            analysis_prompt = f"""Questo video {req.platform} NON ha parlato, è un video con solo musica/trend.
+
+METADATI DEL VIDEO:
+- Username: {username}
+- Descrizione/Caption: {description[:500]}
+- Traccia audio: {track_name}
+- Artista: {artist_name}
+- Hashtag: {', '.join(str(h) for h in hashtags_raw[:15])}
+- Durata: {duration}s
+- Views: {view_count}, Likes: {like_count}, Commenti: {comment_count}
+
+Trascrizione Whisper (potrebbe essere rumore o testo sovrapposto): {transcription[:200]}
+
+Rispondi SOLO con un JSON valido:
+{{
+  "is_music_only": true,
+  "trend_name": "Nome del trend o challenge (basati su hashtag e descrizione)",
+  "music": "{track_name or 'Sconosciuta'}" + " - " + "{artist_name or 'Artista sconosciuto'}",
+  "copy": "La caption/copy usata nel video",
+  "visual_concept": "Descrizione del concept visivo basandoti sulla descrizione e il trend",
+  "hook": "Come cattura l'attenzione nei primi secondi (testo sovrapposto, effetto visivo, ecc.)",
+  "cta": "Call to action se presente"
+}}"""
+        else:
+            analysis_prompt = f"""Analizza la seguente trascrizione di un video {req.platform} e suddividila in queste sezioni PRECISE:
 
 TRASCRIZIONE:
 {transcription}
@@ -756,8 +783,13 @@ TRASCRIZIONE:
 SEGMENTI CON TIMESTAMP:
 {json_mod.dumps(segments[:50], ensure_ascii=False)}
 
+METADATI:
+- Traccia audio: {track_name}
+- Artista: {artist_name}
+
 Rispondi SOLO con un JSON valido con questi campi:
 {{
+  "is_music_only": false,
   "hook": "La prima frase/le prime frasi che catturano l'attenzione (i primi 3-5 secondi)",
   "content_and_cuts": [
     {{"text": "frase del contenuto", "type": "content"}},
@@ -780,30 +812,76 @@ REGOLE:
         hook = ""
         content_and_cuts = []
         cta = ""
+        trend_name = ""
+        music = ""
+        copy_text = ""
+        visual_concept = ""
+        parsed_music_only = is_music_only
         try:
             json_match = re.search(r'\{.*\}', ai_response, re.DOTALL)
             if json_match:
                 parsed = json_mod.loads(json_match.group())
+                parsed_music_only = parsed.get("is_music_only", is_music_only)
                 hook = parsed.get("hook", "")
                 content_and_cuts = parsed.get("content_and_cuts", [])
                 cta = parsed.get("cta", "")
+                trend_name = parsed.get("trend_name", "")
+                music = parsed.get("music", "")
+                copy_text = parsed.get("copy", "")
+                visual_concept = parsed.get("visual_concept", "")
         except Exception as e:
             logger.warning(f"Video analysis: JSON parse error: {e}")
-            # Fallback: use transcription directly
             hook = transcription[:100] if transcription else ""
             cta = transcription[-100:] if transcription else ""
 
-        return {
+        # Build music info string if available from yt-dlp
+        if not music and (track_name or artist_name):
+            parts = []
+            if track_name:
+                parts.append(track_name)
+            if artist_name:
+                parts.append(artist_name)
+            music = " - ".join(parts)
+
+        result_data = {
             "hook": hook,
             "content_and_cuts": content_and_cuts,
             "cta": cta,
             "description": description[:500],
-            "hashtags": hashtags_raw[:20],
+            "hashtags": [str(h) for h in hashtags_raw[:20]],
             "transcription": transcription,
             "thumbnail_url": thumbnail,
             "username": username,
             "duration": duration,
+            "video_url": video_url,
+            "platform": req.platform,
+            "is_music_only": parsed_music_only,
+            "trend_name": trend_name,
+            "music": music,
+            "copy": copy_text,
+            "visual_concept": visual_concept,
+            "stats": {
+                "views": view_count,
+                "likes": like_count,
+                "comments": comment_count,
+                "shares": share_count,
+            },
         }
+
+        # Save to database if client_id is provided
+        if req.client_id:
+            doc = {
+                **result_data,
+                "id": str(uuid.uuid4()),
+                "client_id": req.client_id,
+                "title": req.title or f"@{username} - {description[:40]}..." if description else f"@{username}",
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            }
+            await db.video_analyses.insert_one(doc)
+            del doc["_id"]
+            return doc
+
+        return result_data
 
     except HTTPException:
         raise
@@ -811,9 +889,45 @@ REGOLE:
         logger.error(f"Video analysis failed: {e}")
         raise HTTPException(status_code=500, detail=f"Errore analisi video: {str(e)}")
     finally:
-        # Cleanup temp files
         import shutil
         shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+# ─── VIDEO ANALYSES CRUD ───
+
+@api_router.get("/video/analyses/{client_id}")
+async def list_video_analyses(client_id: str):
+    """List all saved video analyses for a client"""
+    docs = await db.video_analyses.find(
+        {"client_id": client_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    return {"analyses": docs}
+
+
+@api_router.put("/video/analyses/{analysis_id}")
+async def update_video_analysis(analysis_id: str, request: Request):
+    """Rename/update title of an analysis"""
+    body = await request.json()
+    title = body.get("title", "")
+    if not title:
+        raise HTTPException(status_code=400, detail="Titolo mancante")
+    result = await db.video_analyses.update_one(
+        {"id": analysis_id},
+        {"$set": {"title": title}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Analisi non trovata")
+    return {"success": True}
+
+
+@api_router.delete("/video/analyses/{analysis_id}")
+async def delete_video_analysis(analysis_id: str):
+    """Delete a video analysis"""
+    result = await db.video_analyses.delete_one({"id": analysis_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Analisi non trovata")
+    return {"success": True}
 
 
 # ─── COMPETITORS SYSTEM ───

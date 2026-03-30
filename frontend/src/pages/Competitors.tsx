@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Plus, Trash2, Loader2, RefreshCw, Trophy, ExternalLink,
   Heart, MessageCircle, Play, Zap, Users,
-  Bell, Clock, Mail, Settings2, Instagram,
+  Bell, Clock, Mail, Settings2, Instagram, Scissors,
 } from "lucide-react";
 import { callBackendApi } from "@/lib/supabaseProxy";
 import { useWorkspace } from "@/hooks/useWorkspace";
@@ -81,17 +81,28 @@ function ProfileAvatar({ src, username, size = "md" }: { src: string | null; use
 /* ---- MINI CONTENT CARD ---- */
 function MiniContentCard({ item }: { item: ContentItem }) {
   const [imgFailed, setImgFailed] = useState(false);
+  const navigate = useNavigate();
   const videoUrl = getVideoUrl(item);
   return (
-    <a href={videoUrl} target="_blank" rel="noopener noreferrer" className="block group/mini" data-testid={`mini-card-${item.id}`}>
+    <div className="block group/mini" data-testid={`mini-card-${item.id}`}>
       <div className="relative aspect-[9/16] rounded-lg overflow-hidden bg-muted/30">
         {item.cover_url && !imgFailed ? (
           <img src={item.cover_url} alt="" className="w-full h-full object-cover group-hover/mini:scale-105 transition-transform" onError={() => setImgFailed(true)} loading="lazy" />
         ) : (
           <div className="w-full h-full flex items-center justify-center"><Play className="w-5 h-5 text-muted-foreground/30" /></div>
         )}
-        <div className="absolute inset-0 bg-black/0 group-hover/mini:bg-black/30 transition-colors flex items-center justify-center opacity-0 group-hover/mini:opacity-100">
-          <Play className="w-5 h-5 text-white fill-white" />
+        {/* Hover overlay with two actions */}
+        <div className="absolute inset-0 bg-black/0 group-hover/mini:bg-black/40 transition-colors flex flex-col items-center justify-center gap-1.5 opacity-0 group-hover/mini:opacity-100">
+          <a href={videoUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 rounded-full bg-white/20 backdrop-blur-sm text-white text-[10px] font-medium hover:bg-white/30 transition-colors">
+            <Play className="w-3 h-3 fill-white" /> Apri
+          </a>
+          <button
+            onClick={() => navigate(`/video-analysis?url=${encodeURIComponent(videoUrl)}`)}
+            className="flex items-center gap-1 px-2 py-1 rounded-full bg-primary/80 backdrop-blur-sm text-primary-foreground text-[10px] font-medium hover:bg-primary transition-colors"
+            data-testid={`analyze-mini-${item.id}`}
+          >
+            <Scissors className="w-3 h-3" /> Analizza
+          </button>
         </div>
         {item.plays > 0 && (
           <div className="absolute bottom-1 left-1 flex items-center gap-0.5 px-1 py-0.5 rounded bg-black/60 backdrop-blur-sm">
@@ -103,7 +114,7 @@ function MiniContentCard({ item }: { item: ContentItem }) {
         <Heart className="w-2.5 h-2.5 text-rose-400" />{formatK(item.likes)}
         <MessageCircle className="w-2.5 h-2.5 text-amber-400 ml-1" />{formatK(item.comments)}
       </div>
-    </a>
+    </div>
   );
 }
 
