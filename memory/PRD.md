@@ -9,48 +9,48 @@ Full-stack social media management platform (SocialBase) with AI-powered content
 - **AI**: Claude Opus 4.6 via emergentintegrations
 - **Audio Transcription**: Whisper via emergentintegrations
 - **Scraping**: Apify (TikTok + Instagram)
-- **Auth/DB**: Custom Supabase mock (client.ts -> auth_db.py -> MongoDB), JWT_SECRET persistent in .env
+- **Auth/DB**: Custom Supabase mock (client.ts -> auth_db.py -> MongoDB)
 - **Payments**: Stripe
-- **Email**: Resend (ticket + workflow notifications)
-- **Support**: Ticket system via email to socialbasehq@gmail.com
+- **Email**: Resend
 
 ## Completed Features
-1. Auth (JWT + Google OAuth) — session persists across refresh (fixed JWT_SECRET)
-2. **TopBar**: Brand selector con logo arrotondato. Icona profilo rimossa.
-3. **Sidebar**: Profilo utente con immagine arrotondata. "Assistenza" come NavLink.
-4. **Assistenza**: Pagina ticket (/assistenza) via Resend
-5. **Brand Logos**: Upload + rimozione logo.
-6. Builder: AI Chat (Claude), delete confirmation
-7. **PED (Piano Editoriale)**:
-   - 3 tab: **PED** (bozze/non approvati), **Programmati** (approvati), **Cestino** (eliminati)
-   - Video preview funzionante nelle card (fix: usa sempre `<video>` per reel e file .mp4)
-   - Esportazione PDF per condivisione esterna
-   - "Integra nel PED" da Analisi Video con copy, hashtags, media e copertina
-   - Fix: hashtags.map crash risolto (parsing stringa -> array)
-   - Fix: nuovi post non vanno piu nel Cestino (deleted_at: null + QueryBuilder .not() fix)
+1. Auth (JWT + Google OAuth), session persistence
+2. TopBar, Sidebar, Brand selector
+3. Assistenza: Ticket page via Resend
+4. Brand Logos: Upload + rimozione
+5. Builder: AI Chat (Claude)
+6. **PED Workspace** (`/ped`):
+   - Due colonne: Ispirazione (analisi da Analizza) + Il Mio Contenuto (campi editabili)
+   - Persistenza localStorage per i contenuti dell'utente
+   - Esportazione PDF
+   - Accordion espandibile per ogni analisi
+7. **Pubblicazioni** (`/pubblicazioni`, ex-PED):
+   - 3 tab: PED (bozze) + Programmati (approvati) + Cestino
+   - Card a 100px con video preview funzionante
+   - Esportazione PDF
+   - Fix: hashtags.map crash, new posts non vanno in Cestino
 8. **Analizza** (3 tab: TikTok | Instagram | Analisi Video):
-   - Competitor monitoring, top 3 content, refresh, notifications
-   - Analisi Video: Whisper+Claude, two-column layout, music detection, CRUD
-   - Bottone "Integra nel PED" visibile nell'header dell'accordion
-9. **Credits/Pricing**: 60% margin SRL italiana
-10. Stripe Payments, Workspace/Brand management, Workflow, Collaborators, Dashboard, BrandID
-11. Data persistence (localStorage) for BrandID forms
-12. Email notifications for workflow tasks
+   - Competitor monitoring, Analisi Video con Whisper+Claude
+   - Bottone "PED" nell'header accordion per integrare in PED workspace
+9. Credits/Pricing: 60% margin SRL
+10. Stripe Payments, Workspace, Workflow, Collaboratori, Dashboard, BrandID
+11. Data persistence, Email notifications
 
-## Key API Endpoints
-- `/api/support/ticket` (POST)
-- `/api/video/analyze` (POST), `/api/video/analyses/*` (CRUD)
-- `/api/ai/*` — Builder, BrandID, PED
-- `/api/competitors/*` — Profiles, ranking, refresh
-- `/api/stripe/*` — Checkout, webhook, config
-- `/api/storage/file/{bucket}/{path}` — File serving (video, images)
+## Key Pages & Routes
+- `/ped` → PEDWorkspace.tsx (two-column creative workspace)
+- `/pubblicazioni` → PED.tsx (post management, scheduling)
+- `/competitors` → Competitors.tsx (3 tabs: TikTok, Instagram, Analisi Video)
+- `/assistenza` → Assistenza.tsx (ticket system)
+
+## Sidebar Navigation Order
+Account, Dashboard, Builder, Analizza, PED, Pubblicazioni, Workflow, Collaboratori
 
 ## P0 - In Progress
-- Media Upload + Google Drive integration in PED (user needs massive storage: ~900 posts/month)
+- Media Upload + Google Drive integration (massive storage: ~900 posts/month)
 
 ## P1 - Upcoming
-- Builder-Competitors Integration (use competitor content as starting point)
+- Builder-Competitors Integration
 
 ## P2 - Backlog
-- Refactor server.py into modular FastAPI routers (~2600 lines)
+- Refactor server.py (~2600 lines) into modular routers
 - Production deployment fix (socialbase.pro) - blocked on platform
