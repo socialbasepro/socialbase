@@ -491,7 +491,7 @@ export default function Competitors() {
 
   // Main tab: tiktok | instagram | analysis
   const initialTab = searchParams.get("tab") === "analysis" ? "analysis" : "tiktok";
-  const [currentTab, setCurrentTab] = useState<"tiktok" | "instagram" | "analysis">(initialTab as any);
+  const [currentTab, setCurrentTab] = useState<"tiktok" | "analysis">(initialTab as any);
 
   const [profiles, setProfiles] = useState<CompetitorProfile[]>([]);
   const [content, setContent] = useState<ContentItem[]>([]);
@@ -572,10 +572,9 @@ export default function Competitors() {
 
   const handleAddProfile = async () => {
     if (!clientId || !linkInput.trim()) return;
-    const isIgTab = currentTab === "instagram";
-    const expectedDomain = isIgTab ? "instagram.com" : "tiktok.com";
+    const expectedDomain = "tiktok.com";
     if (!linkInput.includes(expectedDomain)) {
-      toast({ title: "Link non valido", description: `Inserisci un link di un profilo ${isIgTab ? "Instagram" : "TikTok"}`, variant: "destructive" });
+      toast({ title: "Link non valido", description: "Inserisci un link di un profilo TikTok", variant: "destructive" });
       return;
     }
     setAddingProfile(true);
@@ -683,11 +682,10 @@ export default function Competitors() {
   };
 
   // Filtered data
-  const isPlatformTab = currentTab === "tiktok" || currentTab === "instagram";
-  const filteredProfiles = isPlatformTab ? profiles.filter(p => p.platform === currentTab) : [];
+  const isPlatformTab = currentTab === "tiktok";
+  const filteredProfiles = isPlatformTab ? profiles.filter(p => p.platform === "tiktok") : [];
   const tiktokCount = profiles.filter(p => p.platform === "tiktok").length;
-  const igCount = profiles.filter(p => p.platform === "instagram").length;
-  const platformLabel = currentTab === "tiktok" ? "TikTok" : currentTab === "instagram" ? "Instagram" : "";
+  const platformLabel = "TikTok";
 
   if (!selectedClient) {
     return (
@@ -730,7 +728,7 @@ export default function Competitors() {
         </div>
       </div>
 
-      {/* Tab Toggle: TikTok | Instagram | Analisi Video */}
+      {/* Tab Toggle: TikTok | Analisi Video */}
       <div className="flex items-center gap-1 p-1 rounded-xl bg-muted/50 w-fit" data-testid="platform-toggle">
         <button
           onClick={() => setCurrentTab("tiktok")}
@@ -740,15 +738,6 @@ export default function Competitors() {
         >
           <TikTokIcon className="w-4 h-4" /> TikTok
           {tiktokCount > 0 && <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", currentTab === "tiktok" ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>{tiktokCount}</span>}
-        </button>
-        <button
-          onClick={() => setCurrentTab("instagram")}
-          className={cn("flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
-            currentTab === "instagram" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
-          data-testid="toggle-instagram"
-        >
-          <Instagram className="w-4 h-4 text-pink-400" /> Instagram
-          {igCount > 0 && <span className={cn("text-[10px] px-1.5 py-0.5 rounded-full", currentTab === "instagram" ? "bg-pink-500/15 text-pink-400" : "bg-muted text-muted-foreground")}>{igCount}</span>}
         </button>
         <button
           onClick={() => setCurrentTab("analysis")}
@@ -773,7 +762,7 @@ export default function Competitors() {
               </div>
               <div className="flex gap-2">
                 <Input value={linkInput} onChange={(e) => setLinkInput(e.target.value)}
-                  placeholder={`Incolla il link del profilo ${platformLabel} (es: https://www.${currentTab === "tiktok" ? "tiktok" : "instagram"}.com/@username)`}
+                  placeholder={`Incolla il link del profilo TikTok (es: https://www.tiktok.com/@username)`}
                   className="flex-1" data-testid="link-input"
                   onKeyDown={(e) => e.key === "Enter" && handleAddProfile()} />
                 <Button onClick={handleAddProfile} disabled={addingProfile || !linkInput.trim()} className="gap-2 shrink-0" data-testid="connect-btn">
