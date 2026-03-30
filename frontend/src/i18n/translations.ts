@@ -54,6 +54,7 @@ export const translations = {
   "nav.brand_id": { it: "Brand ID", en: "Brand ID" },
   "nav.brand_project": { it: "Projects", en: "Projects" },
   "nav.ped": { it: "PED", en: "PED" },
+  "nav.pubblicazioni": { it: "Pubblicazioni", en: "Publications" },
   "nav.schedule": { it: "Schedule", en: "Schedule" },
   "nav.dashboard": { it: "Dashboard", en: "Dashboard" },
   "nav.collaborators": { it: "Collaboratori", en: "Collaborators" },
@@ -287,7 +288,7 @@ export const translations = {
   "brandid.logo_colors_extracted": { it: "Logo generato e colori estratti!", en: "Logo generated and colors extracted!" },
 
   // PED page
-  "ped.title": { it: "Piano Editoriale", en: "Editorial Plan" },
+  "ped.title": { it: "Pubblicazioni", en: "Publications" },
   "ped.subtitle": { it: "Crea, organizza e fai approvare i tuoi contenuti", en: "Create, organize and get your content approved" },
   "ped.new_post": { it: "Nuovo Post", en: "New Post" },
   "ped.new_content": { it: "Nuovo contenuto", en: "New content" },

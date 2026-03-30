@@ -1,0 +1,128 @@
+{
+  "summary": "Iteration 36: Verified app restructuring - PED renamed to Pubblicazioni, new PED workspace at /ped with two-column layout, sidebar order correct, PDF export on both pages, card height 100px, localStorage persistence working",
+
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "Competitors > Analisi Video",
+        "issues": ["Console warning: validateDOMNesting - button cannot appear as descendant of button (in accordion header). This is a minor accessibility issue but doesn't affect functionality."]
+      }
+    ]
+  },
+
+  "passed_tests": [
+    "Sidebar shows 'PED' and 'Pubblicazioni' in correct order (PED before Pubblicazioni)",
+    "Sidebar navigation order: Account, Dashboard, Builder, Analizza, PED, Pubblicazioni, Workflow, Collaboratori",
+    "Route /ped loads PEDWorkspace component with title 'PED'",
+    "Route /pubblicazioni loads old PED component with title 'Pubblicazioni'",
+    "PED workspace shows 1 analysis from API (expandable accordion)",
+    "Expanded analysis shows left column (Ispirazione) with video, hook, content blocks, CTA, hashtags",
+    "Expanded analysis shows right column (Il Mio Contenuto) with editable fields",
+    "Right column fields persist to localStorage (verified with test text)",
+    "PDF export button visible on PED workspace items (data-testid='pdf-*')",
+    "PDF export button visible on Pubblicazioni page (data-testid='export-pdf-btn')",
+    "Pubblicazioni page title says 'Pubblicazioni' (via i18n translation ped.title)",
+    "Pubblicazioni card height is 100px (h-[100px] class present)",
+    "Pubblicazioni tabs: PED (0), Programmati (1), Cestino (0)",
+    "Video preview works in PED workspace (video element in Ispirazione column)",
+    "'Integra nel PED' button in Competitors accordion header navigates to /ped"
+  ],
+
+  "test_report_links": [
+    "/app/test_reports/iteration_36.json"
+  ],
+
+  "action_items": [],
+
+  "critical_code_review_comments": [
+    "App.tsx: Routes correctly configured - /ped=PEDWorkspace, /pubblicazioni=PED",
+    "AppSidebar.tsx: Navigation order correct with PED (FileText icon) before Pubblicazioni (CalendarCheck icon)",
+    "PEDWorkspace.tsx: Two-column layout with Ispirazione (left) and Il Mio Contenuto (right), localStorage persistence via useEffect",
+    "PED.tsx: Title uses t('ped.title') which translates to 'Pubblicazioni', card height h-[100px] applied",
+    "Competitors.tsx: 'Integra nel PED' button uses window.location.href = '/ped' for navigation",
+    "translations.ts: ped.title = 'Pubblicazioni', nav.ped = 'PED', nav.pubblicazioni = 'Pubblicazioni'"
+  ],
+
+  "updated_files": [],
+
+  "success_rate": {
+    "backend": "N/A (frontend-only testing)",
+    "frontend": "100% (15/15 features verified)"
+  },
+
+  "test_credentials": {
+    "owner_email": "matteocelestebusiness@gmail.com",
+    "owner_password": "Socialbase2026!"
+  },
+
+  "seed_data_creation": "None - used existing test data (1 analysis, 1 programmed post)",
+
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+
+  "context_for_next_testing_agent": "Iteration 36 verified the app restructuring: 1) Old PED page renamed to Pubblicazioni at /pubblicazioni with title 'Pubblicazioni'. 2) New PED workspace at /ped shows analyses from Analizza with two-column layout (Ispirazione left, Il Mio Contenuto right). 3) Sidebar order: Account, Dashboard, Builder, Analizza, PED, Pubblicazioni, Workflow, Collaboratori. 4) PDF export available on both pages. 5) Card height 100px on Pubblicazioni. 6) localStorage persistence working for user content in PED workspace. 7) 'Integra nel PED' button in Competitors navigates to /ped. Minor console warning about nested buttons in accordion header (accessibility issue, not functional).",
+
+  "mocked_api_note": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": [],
+    "real_integrations": ["MongoDB via custom Supabase-compatible client", "JWT auth", "Video analysis API"]
+  },
+
+  "features_verified": {
+    "sidebar_navigation_order": {
+      "status": "WORKING",
+      "details": "PED appears before Pubblicazioni in sidebar. Full order: Account, Dashboard, Builder, Analizza, PED, Pubblicazioni, Workflow, Collaboratori"
+    },
+    "ped_workspace_route": {
+      "status": "WORKING",
+      "details": "/ped loads PEDWorkspace component with title 'PED' and subtitle about creative workspace"
+    },
+    "pubblicazioni_route": {
+      "status": "WORKING",
+      "details": "/pubblicazioni loads old PED component with title 'Pubblicazioni' (via i18n)"
+    },
+    "ped_workspace_two_column_layout": {
+      "status": "WORKING",
+      "details": "Expanded analysis shows Ispirazione (left) with video/hook/content/CTA/hashtags and Il Mio Contenuto (right) with editable fields"
+    },
+    "localstorage_persistence": {
+      "status": "WORKING",
+      "details": "User content in right column persists to localStorage under key 'ped-workspace-{client_id}'"
+    },
+    "pdf_export_ped_workspace": {
+      "status": "WORKING",
+      "details": "PDF button visible on each PED workspace item (data-testid='pdf-*')"
+    },
+    "pdf_export_pubblicazioni": {
+      "status": "WORKING",
+      "details": "PDF button visible in Pubblicazioni header (data-testid='export-pdf-btn')"
+    },
+    "pubblicazioni_title": {
+      "status": "WORKING",
+      "details": "Title says 'Pubblicazioni' via t('ped.title') translation"
+    },
+    "pubblicazioni_card_height": {
+      "status": "WORKING",
+      "details": "Card height is 100px (h-[100px] class applied to media container)"
+    },
+    "pubblicazioni_tabs": {
+      "status": "WORKING",
+      "details": "Three tabs: PED (non-approved), Programmati (approved), Cestino (trashed)"
+    },
+    "video_preview_ped_workspace": {
+      "status": "WORKING",
+      "details": "Video element present in Ispirazione column for video analyses"
+    },
+    "integra_nel_ped_navigation": {
+      "status": "WORKING",
+      "details": "'Integra nel PED' button in Competitors accordion header navigates to /ped"
+    }
+  }
+}

@@ -364,7 +364,7 @@ export default function PED() {
   .section-title { font-size: 16px; font-weight: 600; margin: 24px 0 12px; padding-bottom: 6px; border-bottom: 2px solid #e0e0e0; }
   @media print { body { padding: 20px; } .post { break-inside: avoid; } }
 </style></head><body>
-<h1>Piano Editoriale - ${brand}</h1>
+<h1>Pubblicazioni - ${brand}</h1>
 <p class="subtitle">${activeTab === "tiktok" ? "TikTok" : "Instagram"} · Esportato il ${new Date().toLocaleDateString("it-IT")}</p>`;
 
     const renderPosts = (posts: PedItem[], sectionTitle: string) => {
@@ -552,7 +552,7 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
                         {/* Media thumbnail */}
                         {hasMedia ? (
                           <div
-                            className="w-20 sm:w-24 h-20 shrink-0 bg-muted cursor-pointer relative overflow-hidden rounded-l-xl"
+                            className="w-20 sm:w-24 h-[100px] shrink-0 bg-muted cursor-pointer relative overflow-hidden rounded-l-xl"
                             onClick={() => {
                               const url = item.media_urls![0];
                               const isVideo = url.match(/\.(mp4|mov|webm|avi)/i) !== null || item.post_type === "reel" || item.post_type === "reel_prova";
@@ -589,7 +589,7 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
                             )}
                           </div>
                         ) : (
-                          <div className="w-20 sm:w-24 h-20 shrink-0 bg-muted/30 flex items-center justify-center rounded-l-xl">
+                          <div className="w-20 sm:w-24 h-[100px] shrink-0 bg-muted/30 flex items-center justify-center rounded-l-xl">
                             <TypeIcon className="w-6 h-6 text-muted-foreground/30" />
                           </div>
                         )}
@@ -728,7 +728,7 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
                         {/* Media thumbnail */}
                         {hasMedia ? (
                           <div
-                            className="w-20 sm:w-24 h-20 shrink-0 bg-muted cursor-pointer relative overflow-hidden rounded-l-xl"
+                            className="w-20 sm:w-24 h-[100px] shrink-0 bg-muted cursor-pointer relative overflow-hidden rounded-l-xl"
                             onClick={() => {
                               const url = item.cover_url || item.media_urls![0];
                               const isVideo = url.match(/\.(mp4|mov|webm|avi)/i) !== null || item.post_type === "reel";
@@ -745,7 +745,7 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
                             })()}
                           </div>
                         ) : (
-                          <div className="w-20 sm:w-24 h-20 shrink-0 bg-emerald-500/5 flex items-center justify-center rounded-l-xl">
+                          <div className="w-20 sm:w-24 h-[100px] shrink-0 bg-emerald-500/5 flex items-center justify-center rounded-l-xl">
                             <TypeIcon className="w-6 h-6 text-emerald-500/30" />
                           </div>
                         )}

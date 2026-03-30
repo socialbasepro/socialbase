@@ -13,6 +13,7 @@ import Dashboard from "./pages/Dashboard";
 import Builder from "./pages/Builder";
 import Profile from "./pages/Profile";
 import PED from "./pages/PED";
+import PEDWorkspace from "./pages/PEDWorkspace";
 import Credits from "./pages/Credits";
 import Accounts from "./pages/Accounts";
 import Collaborators from "./pages/Collaborators";
@@ -88,7 +89,8 @@ const App = () => (
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/builder" element={<ErrorBoundary><Builder /></ErrorBoundary>} />
-                  <Route path="/ped" element={<PED />} />
+                  <Route path="/ped" element={<PEDWorkspace />} />
+                  <Route path="/pubblicazioni" element={<PED />} />
                   <Route path="/credits" element={<Credits />} />
                   <Route path="/accounts" element={<Accounts />} />
                   <Route path="/collaborators" element={<Collaborators />} />

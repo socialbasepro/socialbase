@@ -438,20 +438,7 @@ function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
             <button
               className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-primary/10 text-primary text-[10px] font-medium hover:bg-primary/20 transition-colors"
               onClick={() => {
-                const pedData = {
-                  copy: analysis.is_music_only
-                    ? [analysis.copy || analysis.description, analysis.hook, analysis.cta].filter(Boolean).join("\n\n")
-                    : [analysis.hook, ...(analysis.content_and_cuts || []).filter(c => c.type === "content").map(c => c.text), analysis.cta].filter(Boolean).join("\n\n"),
-                  hashtags: analysis.hashtags || [],
-                  description: analysis.description || "",
-                  music: analysis.music || "",
-                  platform: analysis.platform,
-                  source_url: analysis.video_url,
-                  media_urls: analysis.direct_video_url ? [analysis.direct_video_url] : [],
-                  cover_url: analysis.thumbnail_url || null,
-                };
-                sessionStorage.setItem("ped_prefill", JSON.stringify(pedData));
-                window.location.href = "/ped?action=new";
+                window.location.href = "/ped";
               }}
               data-testid={`integrate-ped-header-${analysis.id}`}
             >
