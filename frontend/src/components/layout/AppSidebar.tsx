@@ -10,7 +10,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { SocialbaseLogo } from "@/components/SocialbaseLogo";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, resolveStorageUrl } from "@/integrations/supabase/client";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import type { TranslationKey } from "@/i18n/translations";
@@ -104,7 +104,7 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
         >
           <div className="w-9 h-9 rounded-full border-2 border-primary/30 overflow-hidden shrink-0">
             {avatarUrl ? (
-              <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
+              <img src={resolveStorageUrl(avatarUrl)} alt="" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
             ) : (
               <div className="w-full h-full bg-white/[0.06] flex items-center justify-center">
                 <span className="text-xs font-medium text-sidebar-foreground">{initials}</span>

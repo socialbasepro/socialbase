@@ -7,7 +7,7 @@ import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, resolveStorageUrl } from "@/integrations/supabase/client";
 import { deductCredits } from "@/lib/deductCredits";
 import { CREDIT_COSTS } from "@/lib/creditCosts";
 import {
@@ -169,7 +169,7 @@ export function TopBar({ onMenuToggle }: { onMenuToggle?: () => void }) {
               <div className="flex items-center gap-2">
                 <div className="w-6 h-6 rounded-full overflow-hidden bg-primary/15 flex items-center justify-center shrink-0">
                   {selectedClient?.logo_url ? (
-                    <img src={selectedClient.logo_url} alt="" className="w-full h-full object-cover" />
+                    <img src={resolveStorageUrl(selectedClient.logo_url)} alt="" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                   ) : (
                     <span className="text-[9px] font-bold text-primary">
                       {selectedClient?.name?.[0]?.toUpperCase() || "?"}
@@ -238,7 +238,7 @@ export function TopBar({ onMenuToggle }: { onMenuToggle?: () => void }) {
                         >
                           <div className="w-6 h-6 rounded-full overflow-hidden bg-primary/15 flex items-center justify-center shrink-0">
                             {client.logo_url ? (
-                              <img src={client.logo_url} alt="" className="w-full h-full object-cover" />
+                              <img src={resolveStorageUrl(client.logo_url)} alt="" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                             ) : (
                               <span className="text-[9px] font-bold text-primary">{client.name[0]?.toUpperCase()}</span>
                             )}

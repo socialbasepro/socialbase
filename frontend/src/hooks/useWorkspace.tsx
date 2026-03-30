@@ -58,10 +58,21 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [currentWorkspace, setCurrentWorkspace] = useState<Workspace | null>(null);
   const [clients, setClients] = useState<Client[]>([]);
-  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const [selectedClient, setSelectedClientRaw] = useState<Client | null>(null);
   const [socialAccounts, setSocialAccounts] = useState<SocialAccount[]>([]);
   const [selectedAccount, setSelectedAccount] = useState<SocialAccount | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Persist selected client to localStorage
+  const setSelectedClient = useCallback((clientOrFn: Client | null | ((prev: Client | null) => Client | null)) => {
+    setSelectedClientRaw(prev => {
+      const next = typeof clientOrFn === "function" ? clientOrFn(prev) : clientOrFn;
+      if (next?.id) {
+        localStorage.setItem("sb-selected-client", next.id);
+      }
+      return next;
+    });
+  }, []);
 
   const ensureOwnerMembership = useCallback(async (workspaceId: string) => {
     if (!user) return;
@@ -176,6 +187,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setClients(fetchedClients);
       setSelectedClient((prev) => {
         if (prev && fetchedClients.some((c) => c.id === prev.id)) return prev;
+        // Restore from localStorage if available
+        const savedId = localStorage.getItem("sb-selected-client");
+        if (savedId) {
+          const savedClient = fetchedClients.find((c) => c.id === savedId);
+          if (savedClient) return savedClient;
+        }
         return fetchedClients[0] || null;
       });
     };

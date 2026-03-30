@@ -504,7 +504,7 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
       {/* Posts List */}
       <Tabs defaultValue="ped" className="w-full">
         <TabsList className="mb-4" data-testid="post-tabs">
-          <TabsTrigger value="ped" data-testid="tab-ped">PED ({pedItems.length})</TabsTrigger>
+          <TabsTrigger value="ped" data-testid="tab-ped">Editoriale ({pedItems.length})</TabsTrigger>
           <TabsTrigger value="programmed" data-testid="tab-programmed">
             <CalendarCheck className="w-3.5 h-3.5 mr-1.5" />
             Programmati ({programmedItems.length})

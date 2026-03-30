@@ -7,6 +7,21 @@
 const API_BASE = import.meta.env.VITE_BACKEND_URL || "";
 const STORAGE_KEY = "sb-session";
 
+/**
+ * Resolve a storage URL to the current backend.
+ * Handles: absolute URLs from different deployments, relative paths, etc.
+ */
+export function resolveStorageUrl(url: string | null | undefined): string {
+  if (!url) return "";
+  // If it's a relative path, prepend current API_BASE
+  if (url.startsWith("/api/storage/")) return `${API_BASE}${url}`;
+  // If it's an absolute URL with /api/storage/, extract the path and rebuild with current API_BASE
+  const idx = url.indexOf("/api/storage/");
+  if (idx !== -1) return `${API_BASE}${url.substring(idx)}`;
+  // Otherwise return as-is (external URL, data URL, etc.)
+  return url;
+}
+
 // ─── Types (compatible with Supabase) ───
 export interface User {
   id: string;

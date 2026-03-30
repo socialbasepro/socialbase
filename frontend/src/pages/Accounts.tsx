@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, resolveStorageUrl } from "@/integrations/supabase/client";
 import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -207,7 +207,7 @@ export default function Accounts() {
                    <div className="flex items-center gap-3 sm:gap-4">
                     <div className="relative shrink-0">
                       {acc.avatar_url ? (
-                        <img src={acc.avatar_url} className="w-14 h-14 sm:w-12 sm:h-12 rounded-full border-2 border-border object-cover" alt={acc.username} />
+                        <img src={resolveStorageUrl(acc.avatar_url)} className="w-14 h-14 sm:w-12 sm:h-12 rounded-full border-2 border-border object-cover" alt={acc.username} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                       ) : (
                         <div className="w-14 h-14 sm:w-12 sm:h-12 rounded-full bg-muted flex items-center justify-center border-2 border-border">
                           {acc.provider === "instagram" ? <Instagram className="w-6 h-6 sm:w-5 sm:h-5 text-muted-foreground" /> : <TikTokIcon className="w-6 h-6 sm:w-5 sm:h-5 text-muted-foreground" />}
