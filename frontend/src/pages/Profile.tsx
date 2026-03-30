@@ -358,6 +358,19 @@ export default function Profile() {
     setEditingBrandId(null);
   };
 
+  const handleRemoveBrandLogo = async (clientId: string) => {
+    setUploadingBrandLogo(true);
+    try {
+      await supabase.from("clients").update({ logo_url: null }).eq("id", clientId);
+      refetchClients();
+      toast({ title: "Logo rimosso" });
+    } catch {
+      toast({ title: t("error"), description: "Errore rimozione logo", variant: "destructive" });
+    }
+    setUploadingBrandLogo(false);
+    setEditingBrandId(null);
+  };
+
   const initials = fullName
     ? fullName.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
     : user?.email?.slice(0, 2).toUpperCase() ?? "??";
@@ -578,18 +591,33 @@ export default function Profile() {
                       {client.logo_url ? t("profile.logo_set") : t("profile.no_logo")}
                     </p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setEditingBrandId(client.id);
-                      setTimeout(() => brandLogoInputRef.current?.click(), 100);
-                    }}
-                    className="shrink-0 h-8 text-xs"
-                  >
-                    <Upload className="w-3.5 h-3.5 mr-1" />
-                    {t("profile.change_logo")}
-                  </Button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setEditingBrandId(client.id);
+                        setTimeout(() => brandLogoInputRef.current?.click(), 100);
+                      }}
+                      className="h-8 text-xs"
+                      data-testid={`upload-logo-${client.id}`}
+                    >
+                      <Upload className="w-3.5 h-3.5 mr-1" />
+                      {t("profile.change_logo")}
+                    </Button>
+                    {client.logo_url && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRemoveBrandLogo(client.id)}
+                        className="h-8 text-xs text-destructive hover:text-destructive"
+                        disabled={uploadingBrandLogo}
+                        data-testid={`remove-logo-${client.id}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

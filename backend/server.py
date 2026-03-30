@@ -650,6 +650,81 @@ async def api_send_affiliate_referral(request: AffiliateNewReferralRequest):
     return {"status": "success", "message": f"Referral notification sent to {request.recipient_email}"}
 
 
+
+# ─── SUPPORT TICKET ENDPOINT ───
+
+class SupportTicketRequest(BaseModel):
+    email: str
+    name: str = ""
+    subject: str
+    category: str
+    message: str
+
+@api_router.post("/support/ticket")
+async def create_support_ticket(req: SupportTicketRequest):
+    """Send support ticket email to socialbasehq@gmail.com"""
+    import resend
+    resend_key = os.environ.get("RESEND_API_KEY", "")
+    if not resend_key:
+        raise HTTPException(status_code=500, detail="Email service non configurato")
+    resend.api_key = resend_key
+
+    category_labels = {
+        "bug": "Bug / Errore tecnico",
+        "account": "Problema account",
+        "billing": "Pagamenti / Fatturazione",
+        "feature": "Richiesta funzionalità",
+        "other": "Altro",
+    }
+    cat_label = category_labels.get(req.category, req.category)
+
+    html_body = f"""
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #1a1a1a; border-bottom: 2px solid #FFDA33; padding-bottom: 10px;">
+        Nuovo Ticket di Assistenza
+      </h2>
+      <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+        <tr><td style="padding: 8px 0; color: #666; width: 120px;"><strong>Da:</strong></td><td>{req.name} ({req.email})</td></tr>
+        <tr><td style="padding: 8px 0; color: #666;"><strong>Categoria:</strong></td><td>{cat_label}</td></tr>
+        <tr><td style="padding: 8px 0; color: #666;"><strong>Oggetto:</strong></td><td>{req.subject}</td></tr>
+      </table>
+      <div style="background: #f5f5f5; border-radius: 8px; padding: 16px; margin: 20px 0;">
+        <p style="color: #666; font-size: 12px; margin: 0 0 8px;">Messaggio:</p>
+        <p style="color: #1a1a1a; white-space: pre-wrap; margin: 0;">{req.message}</p>
+      </div>
+      <p style="color: #999; font-size: 11px; margin-top: 20px;">
+        Inviato da SocialBase — rispondi direttamente a {req.email}
+      </p>
+    </div>
+    """
+
+    try:
+        params = {
+            "from": os.environ.get("SENDER_EMAIL", "Socialbase <onboarding@resend.dev>"),
+            "to": ["socialbasehq@gmail.com"],
+            "reply_to": req.email,
+            "subject": f"[Ticket] {cat_label}: {req.subject}",
+            "html": html_body,
+        }
+        await asyncio.to_thread(resend.Emails.send, params)
+        # Also save to DB
+        await db.support_tickets.insert_one({
+            "id": str(uuid.uuid4()),
+            "email": req.email,
+            "name": req.name,
+            "subject": req.subject,
+            "category": req.category,
+            "message": req.message,
+            "status": "open",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+        return {"success": True}
+    except Exception as e:
+        logger.error(f"Support ticket email failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Errore invio email: {str(e)}")
+
+
+
 # ─── VIDEO ANALYSIS (ANALISI VIDEO) ───
 
 class VideoAnalysisRequest(BaseModel):

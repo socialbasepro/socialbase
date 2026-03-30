@@ -5,7 +5,7 @@ import {
   Info, KanbanSquare, Trophy
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -35,26 +35,6 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
   const { maxCredits } = usePlanLimits();
   const { selectedClient } = useWorkspace();
   const [visiblePages, setVisiblePages] = useState<string[] | null>(null);
-  const tawkLoaded = useRef(false);
-
-  // Pre-load Tawk.to widget (hidden) on mount
-  useEffect(() => {
-    if (tawkLoaded.current) return;
-    tawkLoaded.current = true;
-    (window as any).Tawk_API = (window as any).Tawk_API || {};
-    (window as any).Tawk_API.onLoad = () => {
-      if ((window as any).Tawk_API?.hideWidget) {
-        (window as any).Tawk_API.hideWidget();
-      }
-    };
-    (window as any).Tawk_LoadStart = new Date();
-    const s = document.createElement("script");
-    s.async = true;
-    s.src = "https://embed.tawk.to/69ab625d44500c1c344695d7/1jj2ngfob";
-    s.charset = "UTF-8";
-    s.setAttribute("crossorigin", "*");
-    document.body.appendChild(s);
-  }, []);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -174,22 +154,21 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
 
       {/* Fixed bottom section */}
       <div className="mt-auto px-3 pt-2 pb-3 space-y-0.5">
-        {/* Assistenza button */}
-        <button
-          onClick={() => {
-            if ((window as any).Tawk_API?.maximize) {
-              (window as any).Tawk_API.showWidget();
-              (window as any).Tawk_API.maximize();
-            }
-          }}
+        {/* Assistenza */}
+        <NavLink
+          to="/assistenza"
+          onClick={isMobile ? onMobileClose : undefined}
           className={cn(
-            "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-sidebar-foreground/70 hover:text-sidebar-accent-foreground hover:bg-white/[0.04]",
+            "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all",
+            location.pathname === "/assistenza"
+              ? "bg-primary/10 text-primary"
+              : "text-sidebar-foreground/70 hover:text-sidebar-accent-foreground hover:bg-white/[0.04]",
             collapsed && !isMobile && "justify-center px-0"
           )}
         >
           <Info className="w-[18px] h-[18px] shrink-0" />
           {(!collapsed || isMobile) && <span>{t("nav.support" as any) || "Assistenza"}</span>}
-        </button>
+        </NavLink>
 
         {/* Credits */}
         <NavLink
