@@ -269,7 +269,7 @@ class QueryBuilder {
   ilike(column: string, pattern: string) { this._filters[column] = { "$regex": pattern.replace(/%/g, ".*"), "$options": "i" }; return this; }
   contains(column: string, value: any) { this._filters[column] = { "$elemMatch": value }; return this; }
   not(column: string, op: string, value: any) {
-    if (op === "eq") this._filters[column] = { "$ne": value };
+    if (op === "eq" || op === "is") this._filters[column] = { "$ne": value };
     else if (op === "in") this._filters[column] = { "$nin": value };
     return this;
   }

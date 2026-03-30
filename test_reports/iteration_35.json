@@ -1,0 +1,113 @@
+{
+  "summary": "Iteration 35: Verified all PED fixes - 1) PED page has 3 tabs (PED/Programmati/Cestino), 2) PDF export button visible, 3) 'Integra nel PED' button visible in Competitors accordion header, 4) hashtags.map error fixed (hashtags correctly parsed as array), 5) Media (video/cover) carried over when integrating to PED, 6) QueryBuilder .not() method handles 'is' operator correctly",
+
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+
+  "passed_tests": [
+    "Backend: POST /api/auth/login returns valid JWT token",
+    "Backend: Query scheduled_slots with deleted_at: null returns active posts",
+    "Backend: Query scheduled_slots with deleted_at: {$ne: null} returns trashed posts (tests .not() fix)",
+    "Backend: Insert post with deleted_at: null works correctly",
+    "Backend: GET /api/video/analyses/{client_id} returns analyses with hashtags as array",
+    "Backend: API root accessible",
+    "Backend: Health endpoint accessible",
+    "UI: PED page loads with data-testid='ped-page'",
+    "UI: PED tab shows 'PED (0)' for non-approved posts",
+    "UI: Programmati tab shows 'Programmati (0)' for approved posts",
+    "UI: Cestino tab shows 'Cestino (1)' for trashed posts",
+    "UI: PDF export button visible with data-testid='export-pdf-btn'",
+    "UI: New post button visible with data-testid='new-post-btn'",
+    "UI: Competitors page has 3 tabs: TikTok, Instagram, Analisi Video",
+    "UI: 'Integra nel PED' button visible in accordion header (data-testid='integrate-ped-header-*')",
+    "UI: Clicking 'Integra nel PED' redirects to /ped?action=new",
+    "UI: PED form prefilled with copy (4428 chars from analysis)",
+    "UI: PED form prefilled with hashtags as tags (#geopolitica, #PoliticaEFinanza, #Iran)",
+    "UI: PED form prefilled with video URL",
+    "UI: PED form shows media thumbnail/cover",
+    "UI: Post type correctly set to 'Reel' for video content"
+  ],
+
+  "test_report_links": [
+    "/app/backend/tests/test_iteration35.py",
+    "/app/test_reports/pytest/pytest_results_iteration35.xml"
+  ],
+
+  "action_items": [],
+
+  "critical_code_review_comments": [
+    "client.ts line 271-275: .not() method now handles op='is' in addition to 'eq' - converts to $ne for MongoDB",
+    "PED.tsx lines 103-105: Hashtags parsing fixed - converts string '#tag1 #tag2' to array ['tag1', 'tag2']",
+    "PED.tsx lines 106-114: editingData now includes mediaUrls and coverUrl from prefill",
+    "Competitors.tsx lines 437-459: 'Integra nel PED' button added to accordion header with CalendarCheck icon",
+    "Competitors.tsx lines 450-451: pedData includes media_urls (direct_video_url) and cover_url (thumbnail_url)",
+    "PED.tsx lines 201-202: New post insert explicitly sets deleted_at: null",
+    "PED.tsx lines 341-342: pedItems filters for non-approved (draft, pending_approval, rejected), programmedItems filters for approved"
+  ],
+
+  "updated_files": [
+    "/app/backend/tests/test_iteration35.py"
+  ],
+
+  "success_rate": {
+    "backend": "100% (7/7 tests passed)",
+    "frontend": "100% (All UI features verified)"
+  },
+
+  "test_credentials": {
+    "owner_email": "matteocelestebusiness@gmail.com",
+    "owner_password": "Socialbase2026!"
+  },
+
+  "seed_data_creation": "None - used existing test data",
+
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+
+  "context_for_next_testing_agent": "Iteration 35 verified all PED fixes: 1) PED page restructured with 3 tabs - PED (non-approved: draft/pending_approval/rejected), Programmati (approved), Cestino (trashed with deleted_at set). 2) PDF export button visible in header. 3) 'Integra nel PED' button visible in Competitors > Analisi Video accordion header. 4) hashtags.map error fixed - PED.tsx now parses hashtag string to array. 5) Media (video URL, cover) carried over when integrating. 6) QueryBuilder .not() method in client.ts handles 'is' operator correctly for trash filter. Existing trash item: 'OK' Reel from 30 Mar.",
+
+  "mocked_api_note": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": [],
+    "real_integrations": ["MongoDB via custom Supabase-compatible client", "JWT auth"]
+  },
+
+  "features_verified": {
+    "ped_tabs_restructure": {
+      "status": "WORKING",
+      "details": "PED page has 3 tabs: PED (non-approved), Programmati (approved), Cestino (trashed). Counts shown correctly."
+    },
+    "pdf_export_button": {
+      "status": "WORKING",
+      "details": "PDF button visible in header with data-testid='export-pdf-btn'. Opens print dialog with styled HTML."
+    },
+    "integra_nel_ped_button": {
+      "status": "WORKING",
+      "details": "Button visible in Competitors > Analisi Video accordion header. Clicking redirects to /ped?action=new with prefilled data."
+    },
+    "hashtags_map_fix": {
+      "status": "WORKING",
+      "details": "Hashtags correctly parsed from string '#tag1 #tag2' to array ['tag1', 'tag2']. No crash when integrating."
+    },
+    "media_carryover": {
+      "status": "WORKING",
+      "details": "Video URL (direct_video_url) and cover (thumbnail_url) carried over to PED form. Thumbnail visible in form."
+    },
+    "querybuilder_not_fix": {
+      "status": "WORKING",
+      "details": "client.ts .not() method handles op='is' correctly. Trash filter works: .not('deleted_at', 'is', null)"
+    },
+    "new_post_not_in_trash": {
+      "status": "WORKING",
+      "details": "New posts created with deleted_at: null. Cestino count stays at 1 (existing trash item)."
+    }
+  }
+}

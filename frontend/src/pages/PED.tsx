@@ -11,6 +11,7 @@ import {
   Plus, Trash2, Loader2, CheckCircle2, XCircle, Clock, Send,
   Film, Pencil, RotateCcw, Link2, Image as ImageIcon, Camera,
   Hash, AtSign, Music, MapPin, Coins, MessageCircle, Copy, Instagram,
+  Download, CalendarCheck,
 } from "lucide-react";
 import PostCommentPanel from "@/components/ped/PostCommentPanel";
 import CreatePostForm, { type PostFormData } from "@/components/ped/CreatePostForm";
@@ -98,13 +99,18 @@ export default function PED() {
         try {
           const prefill = JSON.parse(raw);
           sessionStorage.removeItem("ped_prefill");
+          // Parse hashtags: may come as "#tag1 #tag2" string from Competitors
+          const parsedHashtags = typeof prefill.hashtags === "string"
+            ? prefill.hashtags.split(/\s+/).map((h: string) => h.replace(/^#/, "")).filter(Boolean)
+            : Array.isArray(prefill.hashtags) ? prefill.hashtags : [];
           setEditingData({
             copy: prefill.copy || "",
-            hashtags: prefill.hashtags || "",
+            hashtags: parsedHashtags,
             audio: prefill.music || "",
-            content_url: prefill.source_url || "",
-            platform: prefill.platform === "instagram" ? "instagram" : "tiktok",
-            post_type: "reel",
+            contentUrl: prefill.source_url || "",
+            mediaUrls: prefill.media_urls || [],
+            coverUrl: prefill.cover_url || null,
+            postType: "reel",
           });
           setEditingId(null);
           setShowForm(true);
@@ -192,6 +198,7 @@ export default function PED() {
       cover_url: formData.coverUrl,
       social_account_id: null,
       post_type: formData.postType,
+      deleted_at: null,
     };
 
     const { error } = await supabase.from("scheduled_slots").insert(row as any);
@@ -330,6 +337,59 @@ export default function PED() {
 
   const filteredItems = items.filter(i => i.platform === activeTab);
   const filteredTrash = trashedItems.filter(i => i.platform === activeTab);
+  // Split: PED = non-approved (draft, pending_approval, rejected), PROGRAMMATI = approved
+  const pedItems = filteredItems.filter(i => i.approval_status !== "approved");
+  const programmedItems = filteredItems.filter(i => i.approval_status === "approved");
+
+  // PDF export: generates a simple HTML-based printable view
+  const exportPDF = () => {
+    const exportItems = [...pedItems, ...programmedItems];
+    if (exportItems.length === 0) return;
+    const brand = selectedClient?.name || "Brand";
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>PED - ${brand}</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 40px; color: #222; max-width: 800px; margin: 0 auto; }
+  h1 { font-size: 22px; margin-bottom: 6px; }
+  .subtitle { color: #888; font-size: 13px; margin-bottom: 30px; }
+  .post { border: 1px solid #e0e0e0; border-radius: 12px; padding: 20px; margin-bottom: 16px; page-break-inside: avoid; }
+  .post-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+  .badge-draft { background: #f0f0f0; color: #666; }
+  .badge-pending { background: #fff3e0; color: #e65100; }
+  .badge-approved { background: #e8f5e9; color: #2e7d32; }
+  .badge-rejected { background: #fbe9e7; color: #c62828; }
+  .copy { font-size: 14px; line-height: 1.6; white-space: pre-wrap; margin-bottom: 10px; }
+  .meta { font-size: 12px; color: #666; display: flex; flex-wrap: wrap; gap: 12px; }
+  .hashtags { font-size: 12px; color: #1976d2; margin-top: 6px; }
+  .section-title { font-size: 16px; font-weight: 600; margin: 24px 0 12px; padding-bottom: 6px; border-bottom: 2px solid #e0e0e0; }
+  @media print { body { padding: 20px; } .post { break-inside: avoid; } }
+</style></head><body>
+<h1>Piano Editoriale - ${brand}</h1>
+<p class="subtitle">${activeTab === "tiktok" ? "TikTok" : "Instagram"} · Esportato il ${new Date().toLocaleDateString("it-IT")}</p>`;
+
+    const renderPosts = (posts: PedItem[], sectionTitle: string) => {
+      if (posts.length === 0) return "";
+      let s = `<div class="section-title">${sectionTitle} (${posts.length})</div>`;
+      posts.forEach((item, i) => {
+        const statusMap: Record<string, string> = { draft: "Bozza", pending_approval: "In attesa", approved: "Programmato", rejected: "Rifiutato" };
+        const badgeClass = item.approval_status === "approved" ? "badge-approved" : item.approval_status === "rejected" ? "badge-rejected" : item.approval_status === "pending_approval" ? "badge-pending" : "badge-draft";
+        s += `<div class="post"><div class="post-header"><span class="badge ${badgeClass}">${statusMap[item.approval_status] || "Bozza"}</span>
+<span style="font-size:12px;color:#888;">${item.scheduled_date ? new Date(item.scheduled_date).toLocaleDateString("it-IT") : "Data non impostata"}${item.publication_time ? " " + item.publication_time.slice(0, 5) : ""}</span></div>
+<div class="copy">${(item.copy || "Nessun testo").replace(/</g, "&lt;")}</div>
+<div class="meta">${item.post_type === "reel" ? "Reel" : item.post_type === "reel_prova" ? "Reel di prova" : "Post"}${item.audio ? ` · ${item.audio}` : ""}${item.location ? ` · ${item.location}` : ""}</div>
+${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hashtags.map(h => "#" + h).join(" ")}</div>` : ""}</div>`;
+      });
+      return s;
+    };
+
+    const fullHtml = html + renderPosts(pedItems, "PED - In lavorazione") + renderPosts(programmedItems, "Programmati") + "</body></html>";
+    const blob = new Blob([fullHtml], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const w = window.open(url, "_blank");
+    if (w) {
+      w.onload = () => { setTimeout(() => { w.print(); URL.revokeObjectURL(url); }, 300); };
+    }
+  };
 
   return (
     <div className="max-w-5xl mx-auto space-y-5" data-testid="ped-page">
@@ -369,6 +429,18 @@ export default function PED() {
                 )}
               </div>
             )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={exportPDF}
+              disabled={filteredItems.length === 0}
+              className="gap-2 rounded-full"
+              data-testid="export-pdf-btn"
+              title="Esporta PDF"
+            >
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">PDF</span>
+            </Button>
             <Button
               onClick={() => {
                 if (!selectedClient) {
@@ -430,23 +502,27 @@ export default function PED() {
       </AnimatePresence>
 
       {/* Posts List */}
-      <Tabs defaultValue="active" className="w-full">
+      <Tabs defaultValue="ped" className="w-full">
         <TabsList className="mb-4" data-testid="post-tabs">
-          <TabsTrigger value="active" data-testid="tab-active">Attivi ({filteredItems.length})</TabsTrigger>
+          <TabsTrigger value="ped" data-testid="tab-ped">PED ({pedItems.length})</TabsTrigger>
+          <TabsTrigger value="programmed" data-testid="tab-programmed">
+            <CalendarCheck className="w-3.5 h-3.5 mr-1.5" />
+            Programmati ({programmedItems.length})
+          </TabsTrigger>
           <TabsTrigger value="trash" data-testid="tab-trash">Cestino ({filteredTrash.length})</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="active">
+        <TabsContent value="ped">
           {loading ? (
             <div className="flex items-center justify-center py-16">
               <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
             </div>
-          ) : filteredItems.length === 0 ? (
+          ) : pedItems.length === 0 ? (
             <div className="text-center py-16 space-y-3">
               <div className="w-14 h-14 rounded-2xl bg-muted/50 flex items-center justify-center mx-auto">
                 <ImageIcon className="w-7 h-7 text-muted-foreground/50" />
               </div>
-              <p className="text-muted-foreground text-sm">Nessun post programmato</p>
+              <p className="text-muted-foreground text-sm">Nessun post in lavorazione</p>
               {!isCollaborator && (
                 <Button variant="outline" size="sm" onClick={() => setShowForm(true)} className="gap-2 rounded-full" data-testid="create-first-btn">
                   <Plus className="w-4 h-4" /> Crea il primo post
@@ -455,7 +531,7 @@ export default function PED() {
             </div>
           ) : (
             <div className="space-y-3">
-              {filteredItems.map((item, i) => {
+              {pedItems.map((item, i) => {
                 const approval = APPROVAL_CONFIG[item.approval_status] || APPROVAL_CONFIG.draft;
                 const ApprovalIcon = approval.icon;
                 const TypeIcon = POST_TYPE_ICONS[item.post_type] || Camera;
@@ -641,7 +717,7 @@ export default function PED() {
           )}
 
           {/* Send for approval */}
-          {filteredItems.length > 0 && !isCollaborator && (
+          {pedItems.length > 0 && !isCollaborator && (
             <div className="flex justify-center pt-6">
               <Button
                 onClick={() => setShowSendApproval(true)}
@@ -650,6 +726,156 @@ export default function PED() {
               >
                 <Send className="w-4 h-4" /> Invia per approvazione
               </Button>
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="programmed">
+          {loading ? (
+            <div className="flex items-center justify-center py-16">
+              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+            </div>
+          ) : programmedItems.length === 0 ? (
+            <div className="text-center py-16 space-y-3">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto">
+                <CalendarCheck className="w-7 h-7 text-emerald-500/50" />
+              </div>
+              <p className="text-muted-foreground text-sm">Nessun post programmato</p>
+              <p className="text-muted-foreground/60 text-xs max-w-sm mx-auto">I post approvati appariranno qui, pronti per la pubblicazione sui profili collegati.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {programmedItems.map((item, i) => {
+                const TypeIcon = POST_TYPE_ICONS[item.post_type] || Camera;
+                const typeLabel = POST_TYPE_LABELS[item.post_type] || "Post";
+                const hasMedia = item.media_urls && item.media_urls.length > 0;
+                const isExpanded = expandedPost === item.id;
+
+                return (
+                  <motion.div
+                    key={item.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.03 }}
+                    data-testid={`programmed-card-${item.id}`}
+                  >
+                    <Card className="overflow-hidden transition-all hover:shadow-md border-emerald-500/20 bg-emerald-500/[0.02]">
+                      <div className="flex items-stretch">
+                        {/* Media thumbnail */}
+                        {hasMedia ? (
+                          <div
+                            className="w-20 sm:w-28 shrink-0 bg-muted cursor-pointer relative overflow-hidden"
+                            onClick={() => {
+                              const url = item.cover_url || item.media_urls![0];
+                              const isVideo = url.match(/\.(mp4|mov|webm|avi)/i) !== null || item.post_type === "reel";
+                              setMediaPreview({ url, isVideo });
+                            }}
+                          >
+                            {(() => {
+                              const url = item.cover_url || item.media_urls![0];
+                              const isVideo = url.match(/\.(mp4|mov|webm|avi)/i) !== null;
+                              if (isVideo && !item.cover_url) {
+                                return <video src={url} muted autoPlay loop playsInline className="w-full h-full object-cover" />;
+                              }
+                              return <img src={url} alt="" className="w-full h-full object-cover" />;
+                            })()}
+                          </div>
+                        ) : (
+                          <div className="w-20 sm:w-28 shrink-0 bg-emerald-500/5 flex items-center justify-center">
+                            <TypeIcon className="w-6 h-6 text-emerald-500/30" />
+                          </div>
+                        )}
+
+                        {/* Content */}
+                        <div className="flex-1 min-w-0 p-3 sm:p-4">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium line-clamp-2 leading-snug">{item.copy || "Nessun testo"}</p>
+                              <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-muted-foreground">
+                                {item.scheduled_date && (
+                                  <span className="flex items-center gap-1 text-emerald-500 font-medium">
+                                    <CalendarCheck className="w-3 h-3" />
+                                    {format(new Date(item.scheduled_date), "dd MMM")}
+                                    {item.publication_time && ` ${item.publication_time.slice(0, 5)}`}
+                                  </span>
+                                )}
+                                <span className="flex items-center gap-1">
+                                  <TypeIcon className="w-3 h-3" />
+                                  {typeLabel}
+                                </span>
+                                {item.audio && (
+                                  <span className="flex items-center gap-1">
+                                    <Music className="w-3 h-3" /> {item.audio}
+                                  </span>
+                                )}
+                              </div>
+                              {item.hashtags && item.hashtags.length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-2">
+                                  {item.hashtags.slice(0, 5).map(h => (
+                                    <span key={h} className="text-[10px] text-primary/70">#{h}</span>
+                                  ))}
+                                  {item.hashtags.length > 5 && (
+                                    <span className="text-[10px] text-muted-foreground">+{item.hashtags.length - 5}</span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex items-center gap-1 shrink-0">
+                              <Badge className="bg-emerald-500/15 text-emerald-500 border-0 text-[10px] gap-1 px-2">
+                                <CheckCircle2 className="w-3 h-3" />
+                                <span className="hidden sm:inline">Programmato</span>
+                              </Badge>
+                              {!isCollaborator && (
+                                <>
+                                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                                    onClick={() => startEdit(item)} data-testid={`edit-programmed-${item.id}`}
+                                    title="Modifica">
+                                    <Pencil className="w-3.5 h-3.5" />
+                                  </Button>
+                                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                                    onClick={() => setTrashConfirmId(item.id)} data-testid={`trash-programmed-${item.id}`}
+                                    title="Cestina">
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </Button>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Comment toggle */}
+                          <div className="flex justify-end mt-2">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="gap-1 text-xs h-7 px-2"
+                              onClick={() => setExpandedPost(isExpanded ? null : item.id)}
+                            >
+                              <MessageCircle className="w-3 h-3" /> Note
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <AnimatePresence>
+                        {isExpanded && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            className="overflow-hidden border-t border-border/30"
+                          >
+                            <div className="p-4">
+                              <PostCommentPanel slotId={item.id} />
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </Card>
+                  </motion.div>
+                );
+              })}
             </div>
           )}
         </TabsContent>
