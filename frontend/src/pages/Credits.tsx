@@ -9,7 +9,7 @@ import { callBackendApi } from "@/lib/supabaseProxy";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { CREDIT_COSTS, CREDIT_LABELS } from "@/lib/creditCosts";
+import { CREDIT_COSTS, CREDIT_LABELS, CREDIT_PACKS } from "@/lib/creditCosts";
 import type { TranslationKey } from "@/i18n/translations";
 
 type Tx = {
@@ -19,43 +19,34 @@ type Tx = {
   created_at: string;
 };
 
-/* ─── Backend-aligned pricing (60% net margin) ─── */
-const CREDIT_PACKS = [
-  { pack_id: "pack_100",  credits: 100,  price: "€3,99" },
-  { pack_id: "pack_250",  credits: 250,  price: "€8,99" },
-  { pack_id: "pack_500",  credits: 500,  price: "€15,99" },
-  { pack_id: "pack_1000", credits: 1000, price: "€29,99" },
-  { pack_id: "pack_5000", credits: 5000, price: "€109,99" },
-] as const;
-
 const TIERS = {
   free: {
     tier_key: null,
     label: "Free",
     price: "€0",
-    credits: 200,
-    featureKeys: ["tier.feat.1_brand", "tier.feat.1_social", "tier.feat.6_contents", "tier.feat.200_credits"] as TranslationKey[],
+    credits: 100,
+    featureKeys: ["tier.feat.1_brand", "tier.feat.1_social", "tier.feat.6_contents", "tier.feat.100_credits"] as TranslationKey[],
   },
   starter: {
     tier_key: "starter",
     label: "Starter",
-    price: "€39/mese",
-    credits: 200,
-    featureKeys: ["tier.feat.2_brands", "tier.feat.2_social_brand", "tier.feat.1_collab_brand", "tier.feat.2_ped_15", "tier.feat.200_credits"] as TranslationKey[],
+    price: "€49/mese",
+    credits: 500,
+    featureKeys: ["tier.feat.2_brands", "tier.feat.2_social_brand", "tier.feat.1_collab_brand", "tier.feat.2_ped_15", "tier.feat.500_credits"] as TranslationKey[],
   },
   pro: {
     tier_key: "pro",
     label: "Pro",
-    price: "€89/mese",
-    credits: 1500,
-    featureKeys: ["tier.feat.15_brands", "tier.feat.10_social_brand", "tier.feat.3_collab_brand", "tier.feat.15_ped_30", "tier.feat.1500_credits"] as TranslationKey[],
+    price: "€99/mese",
+    credits: 2000,
+    featureKeys: ["tier.feat.15_brands", "tier.feat.10_social_brand", "tier.feat.3_collab_brand", "tier.feat.15_ped_30", "tier.feat.2000_credits"] as TranslationKey[],
   },
   business: {
     tier_key: "business",
     label: "Business",
-    price: "€189/mese",
-    credits: 5000,
-    featureKeys: ["tier.feat.30_brands", "tier.feat.20_social_brand", "tier.feat.5_collab_brand", "tier.feat.30_ped_50", "tier.feat.5000_credits"] as TranslationKey[],
+    price: "€199/mese",
+    credits: 6000,
+    featureKeys: ["tier.feat.30_brands", "tier.feat.20_social_brand", "tier.feat.5_collab_brand", "tier.feat.30_ped_50", "tier.feat.6000_credits"] as TranslationKey[],
   },
 } as const;
 
@@ -279,18 +270,18 @@ export default function Credits() {
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {CREDIT_PACKS.map((pack) => (
-              <Card key={pack.pack_id} className="p-4 text-center hover:border-primary/40 transition-colors" data-testid={`credit-pack-${pack.pack_id}`}>
+              <Card key={pack.price_id} className="p-4 text-center hover:border-primary/40 transition-colors" data-testid={`credit-pack-${pack.credits}`}>
                 <p className="text-3xl sm:text-2xl font-heading font-bold">{pack.credits.toLocaleString(locale)}</p>
                 <p className="text-sm sm:text-xs text-muted-foreground mb-3">{t("credits.credits_word")}</p>
                 <p className="font-semibold text-base sm:text-sm mb-3">{pack.price}</p>
                 <Button
                   size="sm"
                   className="w-full text-sm sm:text-xs"
-                  onClick={() => handleCreditPurchase(pack.pack_id)}
+                  onClick={() => handleCreditPurchase(pack.price_id)}
                   disabled={!!creditPackLoading}
-                  data-testid={`buy-pack-${pack.pack_id}`}
+                  data-testid={`buy-pack-${pack.credits}`}
                 >
-                  {creditPackLoading === pack.pack_id ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}
+                  {creditPackLoading === pack.price_id ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}
                   {t("credits.buy")}
                 </Button>
               </Card>

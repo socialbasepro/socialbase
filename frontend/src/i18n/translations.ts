@@ -783,6 +783,10 @@ export const translations = {
   "tier.feat.500_schedulable": { it: "500 contenuti programmabili", en: "500 schedulable contents" },
   "tier.feat.30_brand_identity": { it: "30 brand identity", en: "30 brand identities" },
   "tier.feat.5000_credits": { it: "5.000 crediti AI", en: "5,000 AI credits" },
+  "tier.feat.100_credits": { it: "100 crediti AI", en: "100 AI credits" },
+  "tier.feat.500_credits": { it: "500 crediti AI", en: "500 AI credits" },
+  "tier.feat.2000_credits": { it: "2.000 crediti AI", en: "2,000 AI credits" },
+  "tier.feat.6000_credits": { it: "6.000 crediti AI", en: "6,000 AI credits" },
 
   // PED additional
   "ped.max_media": { it: "Massimo 20 media per post", en: "Maximum 20 media per post" },

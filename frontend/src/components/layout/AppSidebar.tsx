@@ -121,11 +121,13 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
             collapsed && !isMobile && "justify-center"
           )}
         >
-          <div className="w-8 h-8 rounded-full bg-white/[0.06] flex items-center justify-center shrink-0 overflow-hidden">
+          <div className="w-9 h-9 rounded-full border-2 border-primary/30 overflow-hidden shrink-0">
             {avatarUrl ? (
               <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
             ) : (
-              <span className="text-xs font-medium text-sidebar-foreground">{initials}</span>
+              <div className="w-full h-full bg-white/[0.06] flex items-center justify-center">
+                <span className="text-xs font-medium text-sidebar-foreground">{initials}</span>
+              </div>
             )}
           </div>
           <AnimatePresence>

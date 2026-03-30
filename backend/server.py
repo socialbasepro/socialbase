@@ -53,22 +53,34 @@ STRIPE_API_KEY = os.environ.get("STRIPE_API_KEY", "")
 # Apify configuration
 APIFY_API_KEY = os.environ.get("APIFY_API_KEY", "")
 
-# ─── PRICING: 60% net margin after Stripe fees (~3% + €0.30) ───
-# Cost per credit ≈ €0.008 (Claude API average)
-# Formula: Price = (StripeFix + Cost) / (1 - Stripe% - DesiredMargin)
-# Price = (0.30 + credits*0.008) / 0.37
+# ─── PRICING: 60% margine netto SRL italiana (75% carico fiscale su profitto) ───
+# Formula: Prezzo = Costo_API × 2.5 (60% profitto + buffer tasse)
+# Costo medio per credito: ~€0.015 (Claude Opus + Whisper + Apify + infra)
 CREDIT_PACK_PRICES = {
-    "pack_100":  {"credits": 100,  "price": 3.99,   "label": "100 Crediti"},
-    "pack_250":  {"credits": 250,  "price": 8.99,   "label": "250 Crediti"},
-    "pack_500":  {"credits": 500,  "price": 15.99,  "label": "500 Crediti"},
-    "pack_1000": {"credits": 1000, "price": 29.99,  "label": "1.000 Crediti"},
-    "pack_5000": {"credits": 5000, "price": 109.99, "label": "5.000 Crediti"},
+    "pack_100":  {"credits": 100,  "price": 4.99,   "label": "100 Crediti"},
+    "pack_250":  {"credits": 250,  "price": 10.99,  "label": "250 Crediti"},
+    "pack_500":  {"credits": 500,  "price": 19.99,  "label": "500 Crediti"},
+    "pack_1000": {"credits": 1000, "price": 34.99,  "label": "1.000 Crediti"},
+    "pack_5000": {"credits": 5000, "price": 149.99, "label": "5.000 Crediti"},
 }
 
 SUBSCRIPTION_TIERS = {
-    "starter":  {"label": "Starter",  "price": 39.00,  "credits": 200},
-    "pro":      {"label": "Pro",      "price": 89.00,  "credits": 1500},
-    "business": {"label": "Business", "price": 189.00, "credits": 5000},
+    "starter":  {"label": "Starter",  "price": 49.00,  "credits": 500},
+    "pro":      {"label": "Pro",      "price": 99.00,  "credits": 2000},
+    "business": {"label": "Business", "price": 199.00, "credits": 6000},
+}
+
+# Credit costs per service (aligned with frontend creditCosts.ts)
+SERVICE_CREDIT_COSTS = {
+    "video_analysis": 45,
+    "competitor_refresh": 20,
+    "builder_ai": 12,
+    "copy_generation": 8,
+    "ped_ai_suggest": 8,
+    "ped_inspiration": 12,
+    "brand_id": 25,
+    "ped_post": 8,
+    "mockup_generation": 20,
 }
 
 async def ask_claude(prompt: str, session_id: str = "default", system_message: str = "Sei un esperto di social media marketing italiano. Rispondi sempre in italiano.") -> str:

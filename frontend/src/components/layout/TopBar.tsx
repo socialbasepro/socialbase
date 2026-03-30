@@ -1,6 +1,6 @@
-import { Plus, ChevronDown, Check, Menu, Gift, Pencil, Trash2, MoreHorizontal, X, User } from "lucide-react";
+import { Plus, ChevronDown, Check, Menu, Gift, Pencil, Trash2, X } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
@@ -31,18 +31,10 @@ export function TopBar({ onMenuToggle }: { onMenuToggle?: () => void }) {
   const [newNiche, setNewNiche] = useState("");
   const [newCountry, setNewCountry] = useState("");
   const [creating, setCreating] = useState(false);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   // Rename state
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
-
-  // Load user avatar from profile
-  useEffect(() => {
-    if (!user?.id) return;
-    supabase.from("profiles").select("avatar_url").eq("user_id", user.id).single()
-      .then(({ data }) => setAvatarUrl(data?.avatar_url || null));
-  }, [user?.id]);
 
   const handleCreate = async () => {
     if (!newName.trim()) {
@@ -170,31 +162,19 @@ export function TopBar({ onMenuToggle }: { onMenuToggle?: () => void }) {
           <span className="text-xs font-medium text-muted-foreground uppercase hidden sm:inline">{language}</span>
         </button>
 
-        {/* User avatar (linked to profile) */}
-        <button
-          onClick={() => navigate("/profile")}
-          className="w-9 h-9 rounded-xl overflow-hidden border border-border/50 hover:border-primary/50 transition-colors shrink-0"
-          title={user?.user_metadata?.full_name || user?.email || "Profilo"}
-          data-testid="topbar-avatar"
-        >
-          {avatarUrl ? (
-            <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
-          ) : (
-            <div className="w-full h-full bg-muted flex items-center justify-center">
-              <User className="w-4 h-4 text-muted-foreground" />
-            </div>
-          )}
-        </button>
-
         {/* Brand selector */}
         <Popover open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setShowNew(false); setRenamingId(null); } }}>
           <PopoverTrigger asChild>
             <Button variant="outline" className="gap-2 rounded-xl h-9 px-3 sm:px-4 min-w-0 sm:min-w-[160px] justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-5 h-5 rounded-md bg-primary/15 flex items-center justify-center shrink-0">
-                  <span className="text-[9px] font-bold text-primary">
-                    {selectedClient?.name?.[0]?.toUpperCase() || "?"}
-                  </span>
+                <div className="w-6 h-6 rounded-full overflow-hidden bg-primary/15 flex items-center justify-center shrink-0">
+                  {selectedClient?.logo_url ? (
+                    <img src={selectedClient.logo_url} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-[9px] font-bold text-primary">
+                      {selectedClient?.name?.[0]?.toUpperCase() || "?"}
+                    </span>
+                  )}
                 </div>
                 <span className="text-sm font-medium truncate max-w-[80px] sm:max-w-[120px]">
                   {selectedClient?.name || t("topbar.select_brand")}
@@ -256,8 +236,12 @@ export function TopBar({ onMenuToggle }: { onMenuToggle?: () => void }) {
                           onClick={() => { setSelectedClient(client); setOpen(false); }}
                           className="flex items-center gap-2 flex-1 min-w-0 text-left"
                         >
-                          <div className="w-5 h-5 rounded bg-primary/15 flex items-center justify-center shrink-0">
-                            <span className="text-[9px] font-bold text-primary">{client.name[0]?.toUpperCase()}</span>
+                          <div className="w-6 h-6 rounded-full overflow-hidden bg-primary/15 flex items-center justify-center shrink-0">
+                            {client.logo_url ? (
+                              <img src={client.logo_url} alt="" className="w-full h-full object-cover" />
+                            ) : (
+                              <span className="text-[9px] font-bold text-primary">{client.name[0]?.toUpperCase()}</span>
+                            )}
                           </div>
                           <span className="flex-1 truncate text-sm">{client.name}</span>
                           {selectedClient?.id === client.id && <Check className="w-3.5 h-3.5 text-primary shrink-0" />}
