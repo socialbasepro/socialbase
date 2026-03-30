@@ -61,9 +61,9 @@ export const CREDIT_LABELS: Record<CreditAction, { it: string; en: string }> = {
  * Sconto volume sui pack più grandi.
  */
 export const CREDIT_PACKS = [
-  { credits: 100,  price: "€4,99",   price_id: "price_1TAHKCR0yqRTeFGEjLSH6AVD" },
-  { credits: 250,  price: "€10,99",  price_id: "price_1TAHKTR0yqRTeFGEJLrun2Ub" },
-  { credits: 500,  price: "€19,99",  price_id: "price_1TAHKyR0yqRTeFGECCsAIzgo" },
-  { credits: 1000, price: "€34,99",  price_id: "price_1TAHLDR0yqRTeFGEv15Lxkip" },
-  { credits: 5000, price: "€149,99", price_id: "price_1TAHLQR0yqRTeFGEYG0J2U6z" },
+  { credits: 100,  price: "€4,99",   price_id: "pack_100" },
+  { credits: 250,  price: "€10,99",  price_id: "pack_250" },
+  { credits: 500,  price: "€19,99",  price_id: "pack_500" },
+  { credits: 1000, price: "€34,99",  price_id: "pack_1000" },
+  { credits: 5000, price: "€149,99", price_id: "pack_5000" },
 ] as const;
