@@ -17,6 +17,7 @@ import asyncio
 from apify_client import ApifyClient
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
+from emergentintegrations.llm.openai import OpenAISpeechToText
 
 # Load environment variables first
 ROOT_DIR = Path(__file__).parent
@@ -344,45 +345,64 @@ Se non conosci il profilo, stima i dati in modo realistico. Rispondi SOLO con il
     return result
 
 async def scrape_youtube_profile(username: str) -> ProfilePreviewResponse:
-    """Scrape YouTube channel data"""
+    """Scrape YouTube channel data using yt-dlp + HTML parsing"""
     result = ProfilePreviewResponse()
     result.displayName = username
-    
-    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as http_client:
-        try:
-            channel_url = f"https://www.youtube.com/@{username}"
-            resp = await http_client.get(channel_url, headers={
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-            })
-            
-            if resp.status_code == 200:
-                html = resp.text
-                
-                # Extract subscriber count
-                subs_match = re.search(r'"subscriberCountText"\s*:\s*\{[^}]*"simpleText"\s*:\s*"([^"]+)"', html)
-                if subs_match:
-                    subs_text = subs_match.group(1).replace(' subscribers', '').replace(' iscritti', '')
-                    count = parse_count(subs_text)
-                    if count:
-                        result.followers = format_count(count)
-                
-                # Extract channel name
-                name_match = re.search(r'"channelMetadataRenderer"[^}]*"title"\s*:\s*"([^"]+)"', html)
-                if name_match:
-                    result.displayName = name_match.group(1)
-                
-                # Extract avatar
-                avatar_match = re.search(r'"avatar"\s*:\s*\{[^}]*"url"\s*:\s*"([^"]+)"', html)
-                if avatar_match:
-                    result.avatar = avatar_match.group(1).split('=')[0] + '=s200'
-                    
-        except Exception as e:
-            logger.warning(f"YouTube scrape failed for @{username}: {e}")
-    
+
+    # Try yt-dlp first for channel info
+    try:
+        import yt_dlp
+        loop = asyncio.get_event_loop()
+        def get_channel():
+            ydl_opts = {"quiet": True, "no_warnings": True, "skip_download": True, "playlistend": 1, "socket_timeout": 15}
+            channel_url = f"https://www.youtube.com/@{username}/videos"
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                return ydl.extract_info(channel_url, download=False)
+        info = await loop.run_in_executor(None, get_channel)
+        if info:
+            result.displayName = info.get("channel", "") or info.get("uploader", "") or username
+            follower_count = info.get("channel_follower_count", 0)
+            if follower_count:
+                result.followers = format_count(follower_count)
+            thumbnails = info.get("thumbnails", [])
+            if thumbnails:
+                for t in reversed(thumbnails):
+                    if t.get("url"):
+                        result.avatar = t["url"]
+                        break
+            # Count videos
+            entries = info.get("entries", [])
+            if entries and hasattr(entries, '__len__'):
+                result.posts = str(len(list(entries)))
+    except Exception as e:
+        logger.info(f"YouTube yt-dlp failed for @{username}: {e}")
+
+    # Fallback: HTML scraping
+    if not result.followers:
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as http_client:
+            try:
+                channel_url = f"https://www.youtube.com/@{username}"
+                resp = await http_client.get(channel_url, headers={
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+                })
+                if resp.status_code == 200:
+                    html = resp.text
+                    subs_match = re.search(r'"subscriberCountText"\s*:\s*\{[^}]*"simpleText"\s*:\s*"([^"]+)"', html)
+                    if subs_match:
+                        subs_text = subs_match.group(1).replace(' subscribers', '').replace(' iscritti', '')
+                        count = parse_count(subs_text)
+                        if count: result.followers = format_count(count)
+                    name_match = re.search(r'"channelMetadataRenderer"[^}]*"title"\s*:\s*"([^"]+)"', html)
+                    if name_match: result.displayName = name_match.group(1)
+                    avatar_match = re.search(r'"avatar"\s*:\s*\{[^}]*"url"\s*:\s*"([^"]+)"', html)
+                    if avatar_match: result.avatar = avatar_match.group(1).split('=')[0] + '=s200'
+            except Exception as e:
+                logger.warning(f"YouTube HTML scrape failed for @{username}: {e}")
+
     if not result.avatar:
         name = result.displayName or username
         result.avatar = f"https://ui-avatars.com/api/?name={name}&background=FF0000&color=fff&size=200&bold=true"
-    
+
     return result
 
 class StatusCheckCreate(BaseModel):
@@ -616,6 +636,184 @@ async def api_send_affiliate_referral(request: AffiliateNewReferralRequest):
     if not result.get("success"):
         raise HTTPException(status_code=500, detail=result.get("error", "Failed to send email"))
     return {"status": "success", "message": f"Referral notification sent to {request.recipient_email}"}
+
+
+# ─── VIDEO ANALYSIS (ANALISI VIDEO) ───
+
+class VideoAnalysisRequest(BaseModel):
+    video_url: str
+    platform: str = "tiktok"
+
+class VideoAnalysisResponse(BaseModel):
+    hook: str = ""
+    content_and_cuts: list = []
+    cta: str = ""
+    description: str = ""
+    hashtags: list = []
+    transcription: str = ""
+    thumbnail_url: str = ""
+    username: str = ""
+    duration: float = 0
+
+@api_router.post("/video/analyze")
+async def analyze_video(req: VideoAnalysisRequest):
+    """Download video, extract audio, transcribe with Whisper, analyze with Claude"""
+    import tempfile
+    import subprocess
+
+    video_url = req.video_url.strip()
+    if not video_url:
+        raise HTTPException(status_code=400, detail="URL video mancante")
+
+    tmp_dir = tempfile.mkdtemp()
+    video_path = os.path.join(tmp_dir, "video.mp4")
+    audio_path = os.path.join(tmp_dir, "audio.mp3")
+
+    try:
+        # Step 1: Download video using yt-dlp
+        logger.info(f"Video analysis: downloading {video_url}")
+        loop = asyncio.get_event_loop()
+
+        def download_video():
+            import yt_dlp
+            ydl_opts = {
+                "outtmpl": video_path,
+                "format": "worst[ext=mp4]/worst",  # smallest file
+                "quiet": True,
+                "no_warnings": True,
+                "max_filesize": 50_000_000,  # 50MB max
+            }
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(video_url, download=True)
+                return info
+
+        info = await loop.run_in_executor(None, download_video)
+
+        # Extract metadata
+        username = info.get("uploader", "") or info.get("channel", "") or ""
+        description = info.get("description", "") or ""
+        thumbnail = info.get("thumbnail", "") or ""
+        duration = info.get("duration", 0) or 0
+        hashtags_raw = info.get("tags", []) or []
+        if not hashtags_raw and description:
+            hashtags_raw = re.findall(r'#(\w+)', description)
+
+        # Step 2: Extract audio
+        logger.info("Video analysis: extracting audio")
+        def extract_audio():
+            result = subprocess.run(
+                ["ffmpeg", "-i", video_path, "-vn", "-acodec", "libmp3lame", "-q:a", "6", "-y", audio_path],
+                capture_output=True, timeout=60
+            )
+            return result.returncode == 0
+
+        audio_ok = await loop.run_in_executor(None, extract_audio)
+        if not audio_ok:
+            raise HTTPException(status_code=500, detail="Errore estrazione audio")
+
+        # Check audio file size (Whisper limit 25MB)
+        audio_size = os.path.getsize(audio_path)
+        if audio_size > 25_000_000:
+            # Re-extract with lower quality
+            def re_extract():
+                subprocess.run(
+                    ["ffmpeg", "-i", video_path, "-vn", "-acodec", "libmp3lame", "-q:a", "9", "-ar", "16000", "-y", audio_path],
+                    capture_output=True, timeout=60
+                )
+            await loop.run_in_executor(None, re_extract)
+
+        # Step 3: Transcribe with Whisper
+        logger.info("Video analysis: transcribing with Whisper")
+        stt = OpenAISpeechToText(api_key=EMERGENT_LLM_KEY)
+
+        with open(audio_path, "rb") as audio_file:
+            response = await stt.transcribe(
+                file=audio_file,
+                model="whisper-1",
+                response_format="verbose_json",
+                language="it",
+                timestamp_granularities=["segment"]
+            )
+
+        transcription = response.text if hasattr(response, 'text') else str(response)
+        segments = []
+        if hasattr(response, 'segments') and response.segments:
+            for s in response.segments:
+                if isinstance(s, dict):
+                    segments.append({"start": s.get("start", 0), "end": s.get("end", 0), "text": s.get("text", "")})
+                else:
+                    segments.append({"start": getattr(s, "start", 0), "end": getattr(s, "end", 0), "text": getattr(s, "text", "")})
+
+        logger.info(f"Video analysis: transcription done ({len(transcription)} chars, {len(segments)} segments)")
+
+        # Step 4: Analyze with Claude
+        logger.info("Video analysis: analyzing with Claude")
+        analysis_prompt = f"""Analizza la seguente trascrizione di un video {req.platform} e suddividila in queste sezioni PRECISE:
+
+TRASCRIZIONE:
+{transcription}
+
+SEGMENTI CON TIMESTAMP:
+{json_mod.dumps(segments[:50], ensure_ascii=False)}
+
+Rispondi SOLO con un JSON valido con questi campi:
+{{
+  "hook": "La prima frase/le prime frasi che catturano l'attenzione (i primi 3-5 secondi)",
+  "content_and_cuts": [
+    {{"text": "frase del contenuto", "type": "content"}},
+    {{"text": "TAGLIO", "type": "cut"}},
+    {{"text": "frase dopo il taglio", "type": "content"}}
+  ],
+  "cta": "L'ultima frase di chiusura / call to action"
+}}
+
+REGOLE:
+- L'HOOK sono le prime frasi (primi 3-5 secondi) che catturano l'attenzione
+- I TAGLI sono i punti dove c'è un cambio di scena/montaggio (pause tra i segmenti > 0.3s, o cambi di argomento)
+- Il CTA è l'ultima frase di chiusura
+- Ogni elemento di content_and_cuts deve avere "type": "content" o "type": "cut"
+- Rispondi SOLO con il JSON, nessun altro testo"""
+
+        ai_response = await ask_claude(analysis_prompt, session_id=f"video-analysis-{uuid.uuid4().hex[:8]}")
+
+        # Parse AI response
+        hook = ""
+        content_and_cuts = []
+        cta = ""
+        try:
+            json_match = re.search(r'\{.*\}', ai_response, re.DOTALL)
+            if json_match:
+                parsed = json_mod.loads(json_match.group())
+                hook = parsed.get("hook", "")
+                content_and_cuts = parsed.get("content_and_cuts", [])
+                cta = parsed.get("cta", "")
+        except Exception as e:
+            logger.warning(f"Video analysis: JSON parse error: {e}")
+            # Fallback: use transcription directly
+            hook = transcription[:100] if transcription else ""
+            cta = transcription[-100:] if transcription else ""
+
+        return {
+            "hook": hook,
+            "content_and_cuts": content_and_cuts,
+            "cta": cta,
+            "description": description[:500],
+            "hashtags": hashtags_raw[:20],
+            "transcription": transcription,
+            "thumbnail_url": thumbnail,
+            "username": username,
+            "duration": duration,
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Video analysis failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Errore analisi video: {str(e)}")
+    finally:
+        # Cleanup temp files
+        import shutil
+        shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
 # ─── COMPETITORS SYSTEM ───
@@ -1980,6 +2178,43 @@ async def proxy_supabase_function(function_name: str, request: Request):
         url = body.get("url", "")
         if not url:
             return {"title": "", "description": "", "image": "", "siteName": "", "favicon": ""}
+
+        # For social video URLs, try yt-dlp first for richer metadata
+        is_video_url = any(d in url.lower() for d in ["tiktok.com", "youtube.com", "youtu.be", "instagram.com/reel", "instagram.com/p/"])
+        if is_video_url:
+            try:
+                import yt_dlp
+                loop = asyncio.get_event_loop()
+                def get_info():
+                    ydl_opts = {"quiet": True, "no_warnings": True, "skip_download": True, "socket_timeout": 10}
+                    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                        return ydl.extract_info(url, download=False)
+                info = await loop.run_in_executor(None, get_info)
+                if info:
+                    uploader = info.get("uploader", "") or info.get("channel", "") or ""
+                    views = info.get("view_count", 0) or 0
+                    likes = info.get("like_count", 0) or 0
+                    fmt_n = lambda n: f"{n/1_000_000:.1f}M" if n >= 1_000_000 else f"{n/1_000:.1f}K" if n >= 1_000 else str(n) if n else ""
+                    title = info.get("title", "") or info.get("description", "")[:80] or url
+                    desc_parts = []
+                    if uploader: desc_parts.append(f"@{uploader}")
+                    if views: desc_parts.append(f"{fmt_n(views)} views")
+                    if likes: desc_parts.append(f"{fmt_n(likes)} likes")
+                    return {
+                        "title": title[:120],
+                        "description": " | ".join(desc_parts),
+                        "image": info.get("thumbnail", "") or "",
+                        "siteName": info.get("extractor_key", ""),
+                        "favicon": "",
+                        "uploader": uploader,
+                        "views": views,
+                        "likes": likes,
+                        "duration": info.get("duration", 0) or 0,
+                    }
+            except Exception as e:
+                logger.info(f"yt-dlp info failed for {url}: {e}")
+
+        # Fallback: regular OG tag extraction
         try:
             import httpx
             from html.parser import HTMLParser

@@ -5,7 +5,7 @@ import { AppSidebar } from "./AppSidebar";
 import { TopBar } from "./TopBar";
 import { PageTransition } from "./PageTransition";
 
-const fullWidthRoutes = ["/builder"];
+const fullWidthRoutes = ["/builder", "/video-analysis"];
 
 export function AppLayout() {
   const location = useLocation();

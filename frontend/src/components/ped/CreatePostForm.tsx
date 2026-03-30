@@ -79,6 +79,13 @@ export default function CreatePostForm({
   const showTags = platform !== "tiktok";
   const showLocation = platform !== "tiktok";
 
+  // Media rules based on post type
+  const isPhotoPost = postType === "post_foto";
+  const isVideoPost = postType === "reel" || postType === "reel_prova";
+  const maxPhotos = platform === "instagram" ? 10 : 35; // IG carousel max 10, TikTok slideshow max 35
+  const acceptMedia = isPhotoPost ? "image/jpeg,image/png,image/webp" : "video/mp4,video/quicktime,video/webm";
+  const mediaLabel = isPhotoPost ? `foto (max ${maxPhotos})` : "video";
+
   const addHashtag = () => {
     const clean = hashtagInput.trim().replace(/^#/, "");
     if (clean && !hashtags.includes(clean)) setHashtags(prev => [...prev, clean]);
@@ -107,11 +114,32 @@ export default function CreatePostForm({
     return urlData?.publicUrl || null;
   };
 
-  // Handle direct file upload
+  // Handle direct file upload with type validation
   const handleFileUpload = async (files: FileList | File[]) => {
+    const fileArr = Array.from(files);
+    // Validate file types
+    const validFiles = fileArr.filter(file => {
+      if (isPhotoPost) {
+        return file.type.startsWith("image/");
+      } else {
+        return file.type.startsWith("video/");
+      }
+    });
+    if (validFiles.length === 0) return;
+
+    // Check max limit for photos
+    if (isPhotoPost && mediaUrls.length + validFiles.length > maxPhotos) {
+      return; // silently cap
+    }
+    // For video, allow only 1
+    if (isVideoPost && mediaUrls.length >= 1) {
+      return;
+    }
+
     setUploading(true);
     const newUrls: string[] = [];
-    for (const file of Array.from(files)) {
+    const toUpload = isVideoPost ? validFiles.slice(0, 1) : validFiles.slice(0, maxPhotos - mediaUrls.length);
+    for (const file of toUpload) {
       const url = await uploadFile(file, file.name);
       if (url) newUrls.push(url);
     }
@@ -203,7 +231,7 @@ export default function CreatePostForm({
         {POST_TYPES.map(pt => (
           <button
             key={pt.value}
-            onClick={() => setPostType(pt.value)}
+            onClick={() => { setPostType(pt.value); setMediaUrls([]); setCoverUrl(null); }}
             className={cn(
               "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium border transition-all",
               postType === pt.value
@@ -230,7 +258,7 @@ export default function CreatePostForm({
               {mediaUrls.map((url, i) => (
                 <div key={i} className="relative group aspect-square rounded-xl overflow-hidden bg-muted border border-border/40">
                   {url.match(/\.(mp4|mov|webm)/i) ? (
-                    <video src={url} className="w-full h-full object-cover" muted />
+                    <video src={url} className="w-full h-full object-cover" muted controls preload="metadata" />
                   ) : (
                     <img src={url} alt="" className="w-full h-full object-cover" />
                   )}
@@ -290,15 +318,17 @@ export default function CreatePostForm({
                 </div>
               )}
               <p className="text-xs text-muted-foreground/60 mt-3">
-                Trascina qui le immagini o i video
+                {isPhotoPost
+                  ? `Trascina qui le foto (JPG, PNG) — max ${maxPhotos} per carosello`
+                  : "Trascina qui il video (MP4, MOV, WebM)"}
               </p>
             </div>
           )}
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*,video/*"
-            multiple
+            accept={acceptMedia}
+            multiple={isPhotoPost}
             className="hidden"
             onChange={e => e.target.files && handleFileUpload(e.target.files)}
           />

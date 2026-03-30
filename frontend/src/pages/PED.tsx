@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Plus, Trash2, Loader2, CheckCircle2, XCircle, Clock, Send,
   Film, Pencil, RotateCcw, Link2, Image as ImageIcon, Camera,
-  Hash, AtSign, Music, MapPin, Coins, Eye, Copy, Instagram,
+  Hash, AtSign, Music, MapPin, Coins, MessageCircle, Copy, Instagram,
 } from "lucide-react";
 import PostCommentPanel from "@/components/ped/PostCommentPanel";
 import CreatePostForm, { type PostFormData } from "@/components/ped/CreatePostForm";
@@ -566,7 +566,7 @@ export default function PED() {
                               className="gap-1 text-xs h-7 px-2"
                               onClick={() => setExpandedPost(isExpanded ? null : item.id)}
                             >
-                              <Eye className="w-3 h-3" />
+                              <MessageCircle className="w-3 h-3" />
                             </Button>
                           </div>
                         </div>
