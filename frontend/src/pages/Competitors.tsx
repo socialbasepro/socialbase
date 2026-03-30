@@ -434,12 +434,12 @@ function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
             </div>
           </div>
           <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditTitle(analysis.title || ""); setEditing(true); }} data-testid={`rename-analysis-${analysis.id}`}>
+            <div role="button" tabIndex={0} className="inline-flex items-center justify-center h-7 w-7 rounded-md hover:bg-accent cursor-pointer" onClick={() => { setEditTitle(analysis.title || ""); setEditing(true); }} data-testid={`rename-analysis-${analysis.id}`}>
               <Pencil className="w-3 h-3 text-muted-foreground" />
-            </Button>
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => analysis.id && onDelete(analysis.id)} data-testid={`delete-analysis-${analysis.id}`}>
+            </div>
+            <div role="button" tabIndex={0} className="inline-flex items-center justify-center h-7 w-7 rounded-md hover:bg-accent cursor-pointer" onClick={() => analysis.id && onDelete(analysis.id)} data-testid={`delete-analysis-${analysis.id}`}>
               <Trash2 className="w-3 h-3 text-muted-foreground hover:text-destructive" />
-            </Button>
+            </div>
           </div>
         </div>
       </AccordionTrigger>
