@@ -312,9 +312,21 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const backendUrl = import.meta.env.VITE_BACKEND_URL || "";
     if (!backendUrl) { alert("URL backend non configurato."); return; }
     const redirectUri = encodeURIComponent(`${backendUrl}/api/tiktok-oauth-callback`);
-    const { data: keyData, error: keyError } = await invokeSupabaseFunction("tiktok-client-key", {});
-    const clientKey = keyData?.client_key;
-    if (keyError || !clientKey) { alert("TikTok Client Key non configurato."); return; }
+    // Get TikTok client key - try direct fetch first, fallback to proxy
+    let clientKey = "";
+    try {
+      const directResp = await fetch(`${backendUrl}/api/supabase-fn/tiktok-client-key`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const directData = await directResp.json();
+      clientKey = directData?.client_key || "";
+    } catch {
+      const { data: keyData } = await invokeSupabaseFunction("tiktok-client-key", {});
+      clientKey = keyData?.client_key || "";
+    }
+    if (!clientKey) { alert("TikTok Client Key non configurato."); return; }
     const scopes = "user.info.basic,user.info.stats,video.list";
     window.open(`https://www.tiktok.com/v2/auth/authorize/?client_key=${clientKey}&scope=${scopes}&response_type=code&redirect_uri=${redirectUri}&state=${state}`, "_blank", "noopener,noreferrer");
   }, [user, selectedClient, currentWorkspace, bootstrapWorkspace]);
