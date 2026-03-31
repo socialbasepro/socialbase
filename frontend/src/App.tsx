@@ -22,6 +22,7 @@ import BrandProfile from "./pages/BrandProfile";
 
 import Auth from "./pages/Auth";
 import AuthCallback from "./pages/AuthCallback";
+import TikTokCallback from "./pages/TikTokCallback";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import NotFound from "./pages/NotFound";
@@ -81,6 +82,7 @@ const App = () => (
                 <Route path="/" element={<LandingRoute />} />
                 <Route path="/auth" element={<AuthRoute />} />
                 <Route path="/auth/callback" element={<AuthCallback />} />
+                <Route path="/callback" element={<TikTokCallback />} />
                 <Route path="/privacy" element={<PrivacyPolicy />} />
                 <Route path="/terms" element={<TermsOfService />} />
                 <Route element={<ProtectedRoute><WorkspaceProvider><AppLayout /></WorkspaceProvider></ProtectedRoute>}>

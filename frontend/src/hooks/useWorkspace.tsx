@@ -311,8 +311,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }));
     const backendUrl = import.meta.env.VITE_BACKEND_URL || "";
     if (!backendUrl) { alert("URL backend non configurato."); return; }
-    // Use VITE_TIKTOK_REDIRECT_URI if set, otherwise default to backend callback
-    const redirectUri = encodeURIComponent(import.meta.env.VITE_TIKTOK_REDIRECT_URI || `${backendUrl}/api/tiktok-oauth-callback`);
+    // Use VITE_TIKTOK_REDIRECT_URI if set, otherwise use origin + /callback
+    const redirectUri = encodeURIComponent(import.meta.env.VITE_TIKTOK_REDIRECT_URI || `${window.location.origin}/callback`);
     // Get TikTok client key - try direct fetch first, fallback to proxy
     let clientKey = "";
     try {

@@ -2400,8 +2400,8 @@ Fornisci un riepilogo strategico in 3-5 punti chiave con azioni concrete da impl
 
 @api_router.get("/tiktok-oauth-callback")
 async def tiktok_oauth_callback(request: Request, code: str = "", state: str = "", error: str = ""):
-    """Handle TikTok OAuth callback: exchange code for token, save social account, redirect to frontend."""
-    from fastapi.responses import RedirectResponse
+    """Handle TikTok OAuth callback: exchange code for token, save social account.
+    Returns JSON with redirect URL (for frontend-forwarded calls)."""
     import base64
 
     # Decode state to get redirect info
@@ -2416,16 +2416,16 @@ async def tiktok_oauth_callback(request: Request, code: str = "", state: str = "
     user_id = state_data.get("userId", "")
 
     if error or not code:
-        return RedirectResponse(url=f"{redirect_url}?error=oauth_denied")
+        return {"success": False, "redirect": f"{redirect_url}?error=oauth_denied", "error": "oauth_denied"}
 
     # Exchange code for access token
     tiktok_client_key = os.environ.get("TIKTOK_CLIENT_KEY", "")
     tiktok_client_secret = os.environ.get("TIKTOK_CLIENT_SECRET", "")
 
     if not tiktok_client_key or not tiktok_client_secret:
-        return RedirectResponse(url=f"{redirect_url}?error=missing_config")
+        return {"success": False, "redirect": f"{redirect_url}?error=missing_config", "error": "missing_config"}
 
-    # Use TIKTOK_REDIRECT_URI env var, or build from request
+    # Use TIKTOK_REDIRECT_URI env var — MUST match what's registered in TikTok Developer Portal
     callback_uri = os.environ.get("TIKTOK_REDIRECT_URI") or f"{os.environ.get('BACKEND_PUBLIC_URL', '')}/api/tiktok-oauth-callback"
 
     try:
@@ -2450,7 +2450,7 @@ async def tiktok_oauth_callback(request: Request, code: str = "", state: str = "
 
         if not access_token:
             logger.error(f"TikTok token exchange failed: {token_data}")
-            return RedirectResponse(url=f"{redirect_url}?error=oauth_failed")
+            return {"success": False, "redirect": f"{redirect_url}?error=oauth_failed", "error": "token_exchange_failed"}
 
         # Fetch user info
         async with httpx.AsyncClient(timeout=15) as client:
@@ -2494,11 +2494,11 @@ async def tiktok_oauth_callback(request: Request, code: str = "", state: str = "
         await db.social_accounts.insert_one(account_doc)
 
         logger.info(f"TikTok account connected: @{username} for client {client_id}")
-        return RedirectResponse(url=f"{redirect_url}?connected={username}")
+        return {"success": True, "redirect": f"{redirect_url}?connected={username}", "username": username}
 
     except Exception as e:
         logger.error(f"TikTok OAuth error: {e}")
-        return RedirectResponse(url=f"{redirect_url}?error=oauth_failed")
+        return {"success": False, "redirect": f"{redirect_url}?error=oauth_failed", "error": str(e)}
 
 
 
