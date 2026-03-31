@@ -248,7 +248,7 @@ function EnhancedProfileCard({ profile, topContent, onDelete, onRefreshProfile, 
   );
 }
 
-/* ── Analysis Accordion Item (Two-Column Layout) ── */
+/* ── Analysis Accordion Item (Compact Design) ── */
 function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
   analysis: AnalysisResult;
   onDelete: (id: string) => void;
@@ -265,157 +265,7 @@ function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
     setEditing(false);
   };
 
-  /* Analysis content (left side) */
-  const AnalysisContent = () => (
-    <div className="space-y-3 flex-1 min-w-0">
-      {analysis.is_music_only ? (
-        <>
-          {analysis.trend_name && (
-            <div className="p-3 rounded-lg bg-purple-500/5">
-              <div className="flex items-center gap-2 mb-1"><TrendingUp className="w-3.5 h-3.5 text-purple-500" /><span className="text-[10px] font-bold text-purple-500 uppercase tracking-wider">Trend</span></div>
-              <p className="text-sm font-medium">{analysis.trend_name}</p>
-            </div>
-          )}
-          {analysis.music && (
-            <div className="p-3 rounded-lg bg-pink-500/5">
-              <div className="flex items-center gap-2 mb-1"><Music className="w-3.5 h-3.5 text-pink-500" /><span className="text-[10px] font-bold text-pink-500 uppercase tracking-wider">Musica</span></div>
-              <p className="text-sm">{analysis.music}</p>
-            </div>
-          )}
-          {(analysis.copy || analysis.description) && (
-            <div className="p-3 rounded-lg bg-muted/30">
-              <div className="flex items-center gap-2 mb-1"><FileText className="w-3.5 h-3.5 text-muted-foreground" /><span className="text-[10px] font-bold uppercase tracking-wider">Copy</span></div>
-              <p className="text-xs text-muted-foreground leading-relaxed">{analysis.copy || analysis.description}</p>
-            </div>
-          )}
-          {analysis.visual_concept && (
-            <div className="p-3 rounded-lg bg-amber-500/5">
-              <div className="flex items-center gap-2 mb-1"><Zap className="w-3.5 h-3.5 text-amber-500" /><span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">Concept Visivo</span></div>
-              <p className="text-xs leading-relaxed">{analysis.visual_concept}</p>
-            </div>
-          )}
-          {analysis.hook && (
-            <div className="p-3 rounded-lg bg-amber-500/5">
-              <div className="flex items-center gap-2 mb-1"><Zap className="w-3.5 h-3.5 text-amber-500" /><span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">Hook</span></div>
-              <p className="text-xs leading-relaxed">{analysis.hook}</p>
-            </div>
-          )}
-          {analysis.cta && (
-            <div className="p-3 rounded-lg bg-green-500/5">
-              <div className="flex items-center gap-2 mb-1"><MessageSquare className="w-3.5 h-3.5 text-green-500" /><span className="text-[10px] font-bold text-green-500 uppercase tracking-wider">CTA</span></div>
-              <p className="text-xs leading-relaxed">{analysis.cta}</p>
-            </div>
-          )}
-        </>
-      ) : (
-        <>
-          <Accordion type="multiple" defaultValue={["hook","cuts","cta"]} className="space-y-2">
-            <AccordionItem value="hook" className="border-0">
-              <AccordionTrigger className="py-2 px-3 rounded-lg bg-amber-500/5 hover:no-underline hover:bg-amber-500/10">
-                <div className="flex items-center gap-2"><Zap className="w-3.5 h-3.5 text-amber-500" /><span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider">Hook</span></div>
-              </AccordionTrigger>
-              <AccordionContent className="px-3 pt-2 pb-3">
-                <p className="text-xs leading-relaxed">{analysis.hook || "—"}</p>
-              </AccordionContent>
-            </AccordionItem>
-            {analysis.content_and_cuts.length > 0 && (
-              <AccordionItem value="cuts" className="border-0">
-                <AccordionTrigger className="py-2 px-3 rounded-lg bg-blue-500/5 hover:no-underline hover:bg-blue-500/10">
-                  <div className="flex items-center gap-2"><Scissors className="w-3.5 h-3.5 text-blue-500" /><span className="text-[10px] font-bold text-blue-500 uppercase tracking-wider">Contenuto e Tagli</span></div>
-                </AccordionTrigger>
-                <AccordionContent className="px-3 pt-2 pb-3">
-                  <div className="space-y-1">
-                    {analysis.content_and_cuts.map((item, i) => (
-                      item.type === "cut" ? (
-                        <div key={i} className="flex items-center gap-2 py-1">
-                          <Scissors className="w-3 h-3 text-muted-foreground/60 shrink-0" />
-                          <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">Taglio</span>
-                        </div>
-                      ) : (
-                        <p key={i} className="text-[11px] leading-relaxed pl-2 border-l-2 border-blue-500/30">{item.text}</p>
-                      )
-                    ))}
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            )}
-            <AccordionItem value="cta" className="border-0">
-              <AccordionTrigger className="py-2 px-3 rounded-lg bg-green-500/5 hover:no-underline hover:bg-green-500/10">
-                <div className="flex items-center gap-2"><MessageSquare className="w-3.5 h-3.5 text-green-500" /><span className="text-[10px] font-bold text-green-500 uppercase tracking-wider">CTA</span></div>
-              </AccordionTrigger>
-              <AccordionContent className="px-3 pt-2 pb-3">
-                <p className="text-xs leading-relaxed">{analysis.cta || "—"}</p>
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-          {analysis.music && (
-            <div className="p-3 rounded-lg bg-pink-500/5">
-              <div className="flex items-center gap-2 mb-1"><Music className="w-3.5 h-3.5 text-pink-500" /><span className="text-[10px] font-bold text-pink-500 uppercase tracking-wider">Musica</span></div>
-              <p className="text-xs">{analysis.music}</p>
-            </div>
-          )}
-          {analysis.description && (
-            <div className="p-3 rounded-lg bg-muted/30">
-              <div className="flex items-center gap-2 mb-1"><FileText className="w-3.5 h-3.5 text-muted-foreground" /><span className="text-[10px] font-bold uppercase tracking-wider">Descrizione</span></div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">{analysis.description}</p>
-            </div>
-          )}
-        </>
-      )}
-
-      {/* Hashtags */}
-      {analysis.hashtags.length > 0 && (
-        <div>
-          <div className="flex items-center gap-2 mb-1"><Hash className="w-3 h-3 text-muted-foreground" /><span className="text-[10px] font-bold uppercase tracking-wider">Hashtag</span></div>
-          <div className="flex flex-wrap gap-1">{analysis.hashtags.map((h, i) => <span key={i} className="px-1.5 py-0.5 rounded-full bg-muted text-[9px] font-medium">#{h}</span>)}</div>
-        </div>
-      )}
-
-      {/* Transcription */}
-      {analysis.transcription && !analysis.is_music_only && (
-        <details className="group">
-          <summary className="cursor-pointer text-[10px] font-medium text-muted-foreground hover:text-foreground flex items-center gap-1 py-1">
-            <ChevronRight className="w-3 h-3 group-open:rotate-90 transition-transform" /> Trascrizione completa
-          </summary>
-          <Card className="p-2 mt-1"><p className="text-[10px] text-muted-foreground leading-relaxed whitespace-pre-wrap">{analysis.transcription}</p></Card>
-        </details>
-      )}
-    </div>
-  );
-
-  /* Video preview (right side) — thumbnail only, no autoplay */
-  const VideoPreview = () => (
-    <div className="w-[280px] shrink-0 space-y-3">
-      <div className="relative aspect-[9/16] rounded-xl overflow-hidden bg-muted">
-        {analysis.thumbnail_url ? (
-          <img src={analysis.thumbnail_url} alt="" className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center"><Play className="w-8 h-8 text-muted-foreground/30" /></div>
-        )}
-        <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between">
-          <span className="px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-white text-[10px] font-medium">@{analysis.username}</span>
-          {analysis.duration > 0 && (
-            <span className="px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm text-white text-[10px] flex items-center gap-0.5">
-              <Clock className="w-2.5 h-2.5" />{formatDuration(analysis.duration)}
-            </span>
-          )}
-        </div>
-        <a href={analysis.video_url} target="_blank" rel="noopener noreferrer" className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center hover:bg-black/70 transition-colors">
-          <ExternalLink className="w-3 h-3 text-white" />
-        </a>
-      </div>
-
-      {/* Stats */}
-      {analysis.stats && (analysis.stats.views > 0 || analysis.stats.likes > 0) && (
-        <div className="space-y-1.5 px-1">
-          {analysis.stats.views > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Eye className="w-3 h-3 text-blue-400" /><span className="font-semibold">{formatK(analysis.stats.views)}</span><span className="text-muted-foreground">views</span></div>}
-          {analysis.stats.likes > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Heart className="w-3 h-3 text-rose-400" /><span className="font-semibold">{formatK(analysis.stats.likes)}</span><span className="text-muted-foreground">likes</span></div>}
-          {analysis.stats.comments > 0 && <div className="flex items-center gap-1.5 text-[10px]"><MessageCircle className="w-3 h-3 text-amber-400" /><span className="font-semibold">{formatK(analysis.stats.comments)}</span><span className="text-muted-foreground">commenti</span></div>}
-          {analysis.stats.shares > 0 && <div className="flex items-center gap-1.5 text-[10px]"><Share2 className="w-3 h-3 text-green-400" /><span className="font-semibold">{formatK(analysis.stats.shares)}</span><span className="text-muted-foreground">condivisioni</span></div>}
-        </div>
-      )}
-    </div>
-  );
+  const st = analysis.stats || { views: 0, likes: 0, comments: 0, shares: 0 };
 
   return (
     <AccordionItem value={analysis.id || ""} className="rounded-xl mb-3 overflow-hidden bg-card/60 border-0" data-testid={`saved-analysis-${analysis.id}`}>
@@ -460,7 +310,7 @@ function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
                   existing.push(analysis);
                   localStorage.setItem(key, JSON.stringify(existing));
                 }
-                navigate("/ped");
+                navigate("/pubblicazioni");
               }}
               data-testid={`integrate-ped-header-${analysis.id}`}
             >
@@ -477,33 +327,159 @@ function AnalysisAccordionItem({ analysis, onDelete, onRename }: {
         </div>
       </AccordionTrigger>
       <AccordionContent className="px-4 pb-4">
-        {/* Two-column: analysis LEFT, video RIGHT */}
+        {/* Compact horizontal layout: thumbnail + stats | analysis blocks */}
         <div className="flex gap-4">
-          <AnalysisContent />
-          <VideoPreview />
-        </div>
-        {/* Integra nel PED */}
-        <div className="mt-4 pt-3 border-t border-border/30 flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-2 text-xs"
-            onClick={() => {
-              const clientId = analysis.client_id || "";
-              const key = `ped-imports-${clientId}`;
-              const existing = JSON.parse(localStorage.getItem(key) || "[]");
-              if (!existing.find((a: any) => a.id === analysis.id)) {
-                existing.push(analysis);
-                localStorage.setItem(key, JSON.stringify(existing));
-              }
-              navigate("/ped");
-            }}
-            data-testid={`integrate-ped-${analysis.id}`}
-          >
-            <CalendarCheck className="w-3.5 h-3.5" />
-            Integra nel PED
-          </Button>
-          <span className="text-[10px] text-muted-foreground">Usa questa analisi come base per un nuovo post</span>
+          {/* LEFT: Compact analysis blocks */}
+          <div className="flex-1 min-w-0 space-y-2">
+            {/* Stats bar - compact inline */}
+            <div className="flex items-center gap-3 py-1.5 px-2 rounded-lg bg-muted/20 text-[10px]">
+              {st.views > 0 && <span className="flex items-center gap-1"><Eye className="w-3 h-3 text-blue-400" /><b>{formatK(st.views)}</b></span>}
+              {st.likes > 0 && <span className="flex items-center gap-1"><Heart className="w-3 h-3 text-rose-400" /><b>{formatK(st.likes)}</b></span>}
+              {st.comments > 0 && <span className="flex items-center gap-1"><MessageCircle className="w-3 h-3 text-amber-400" /><b>{formatK(st.comments)}</b></span>}
+              {st.shares > 0 && <span className="flex items-center gap-1"><Share2 className="w-3 h-3 text-green-400" /><b>{formatK(st.shares)}</b></span>}
+              <a href={analysis.video_url} target="_blank" rel="noopener noreferrer" className="ml-auto flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors">
+                <ExternalLink className="w-3 h-3" /> Apri
+              </a>
+            </div>
+
+            {analysis.is_music_only ? (
+              /* ── Music-only layout ── */
+              <div className="grid grid-cols-2 gap-2">
+                {analysis.trend_name && (
+                  <div className="p-2.5 rounded-lg bg-purple-500/5 border border-purple-500/10">
+                    <span className="text-[8px] font-bold text-purple-400 uppercase tracking-widest flex items-center gap-1 mb-1"><TrendingUp className="w-2.5 h-2.5" />Trend</span>
+                    <p className="text-[11px] leading-snug">{analysis.trend_name}</p>
+                  </div>
+                )}
+                {analysis.music && (
+                  <div className="p-2.5 rounded-lg bg-pink-500/5 border border-pink-500/10">
+                    <span className="text-[8px] font-bold text-pink-400 uppercase tracking-widest flex items-center gap-1 mb-1"><Music className="w-2.5 h-2.5" />Musica</span>
+                    <p className="text-[11px] leading-snug">{analysis.music}</p>
+                  </div>
+                )}
+                {analysis.hook && (
+                  <div className="p-2.5 rounded-lg bg-amber-500/5 border border-amber-500/10">
+                    <span className="text-[8px] font-bold text-amber-400 uppercase tracking-widest flex items-center gap-1 mb-1"><Zap className="w-2.5 h-2.5" />Hook</span>
+                    <p className="text-[11px] leading-snug line-clamp-3">{analysis.hook}</p>
+                  </div>
+                )}
+                {analysis.cta && (
+                  <div className="p-2.5 rounded-lg bg-green-500/5 border border-green-500/10">
+                    <span className="text-[8px] font-bold text-green-400 uppercase tracking-widest flex items-center gap-1 mb-1"><MessageSquare className="w-2.5 h-2.5" />CTA</span>
+                    <p className="text-[11px] leading-snug">{analysis.cta}</p>
+                  </div>
+                )}
+                {analysis.visual_concept && (
+                  <div className="p-2.5 rounded-lg bg-amber-500/5 border border-amber-500/10 col-span-2">
+                    <span className="text-[8px] font-bold text-amber-400 uppercase tracking-widest flex items-center gap-1 mb-1"><Zap className="w-2.5 h-2.5" />Concept</span>
+                    <p className="text-[11px] leading-snug">{analysis.visual_concept}</p>
+                  </div>
+                )}
+                {(analysis.copy || analysis.description) && (
+                  <div className="p-2.5 rounded-lg bg-muted/20 border border-border/30 col-span-2">
+                    <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-1 mb-1"><FileText className="w-2.5 h-2.5" />Descrizione</span>
+                    <p className="text-[11px] text-muted-foreground leading-snug line-clamp-4">{analysis.copy || analysis.description}</p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              /* ── Standard video layout ── */
+              <>
+                {/* Hook + CTA side by side */}
+                <div className="grid grid-cols-2 gap-2">
+                  {analysis.hook && (
+                    <div className="p-2.5 rounded-lg bg-amber-500/5 border border-amber-500/10">
+                      <span className="text-[8px] font-bold text-amber-400 uppercase tracking-widest flex items-center gap-1 mb-1"><Zap className="w-2.5 h-2.5" />Hook</span>
+                      <p className="text-[11px] leading-snug line-clamp-4">{analysis.hook}</p>
+                    </div>
+                  )}
+                  {analysis.cta && (
+                    <div className="p-2.5 rounded-lg bg-green-500/5 border border-green-500/10">
+                      <span className="text-[8px] font-bold text-green-400 uppercase tracking-widest flex items-center gap-1 mb-1"><MessageSquare className="w-2.5 h-2.5" />CTA</span>
+                      <p className="text-[11px] leading-snug line-clamp-4">{analysis.cta}</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Content & Cuts - compact collapsible */}
+                {analysis.content_and_cuts.length > 0 && (
+                  <details className="group">
+                    <summary className="cursor-pointer flex items-center gap-2 py-1.5 px-2.5 rounded-lg bg-blue-500/5 border border-blue-500/10 text-[10px] font-semibold text-blue-400 uppercase tracking-wider hover:bg-blue-500/10 transition-colors">
+                      <Scissors className="w-3 h-3" />
+                      <span>Contenuto e Tagli ({analysis.content_and_cuts.filter(c => c.type === "cut").length + 1} sezioni)</span>
+                      <ChevronRight className="w-3 h-3 ml-auto group-open:rotate-90 transition-transform" />
+                    </summary>
+                    <div className="mt-1.5 pl-3 border-l-2 border-blue-500/20 space-y-0.5 py-1">
+                      {analysis.content_and_cuts.map((item, i) => (
+                        item.type === "cut" ? (
+                          <div key={i} className="flex items-center gap-1.5 py-0.5">
+                            <Scissors className="w-2.5 h-2.5 text-blue-500/40" />
+                            <div className="flex-1 h-px bg-blue-500/15" />
+                          </div>
+                        ) : (
+                          <p key={i} className="text-[10px] leading-relaxed text-muted-foreground py-0.5">{item.text}</p>
+                        )
+                      ))}
+                    </div>
+                  </details>
+                )}
+
+                {/* Music + Description inline */}
+                <div className="grid grid-cols-2 gap-2">
+                  {analysis.music && (
+                    <div className="p-2.5 rounded-lg bg-pink-500/5 border border-pink-500/10">
+                      <span className="text-[8px] font-bold text-pink-400 uppercase tracking-widest flex items-center gap-1 mb-1"><Music className="w-2.5 h-2.5" />Musica</span>
+                      <p className="text-[11px] leading-snug">{analysis.music}</p>
+                    </div>
+                  )}
+                  {analysis.description && (
+                    <div className={cn("p-2.5 rounded-lg bg-muted/20 border border-border/30", !analysis.music && "col-span-2")}>
+                      <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-1 mb-1"><FileText className="w-2.5 h-2.5" />Descrizione</span>
+                      <p className="text-[11px] text-muted-foreground leading-snug line-clamp-3">{analysis.description}</p>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* Hashtags inline */}
+            {analysis.hashtags.length > 0 && (
+              <div className="flex flex-wrap gap-1 items-center">
+                <Hash className="w-3 h-3 text-muted-foreground/50 shrink-0" />
+                {analysis.hashtags.map((h, i) => <span key={i} className="px-1.5 py-0.5 rounded-full bg-muted/50 text-[9px] font-medium text-muted-foreground">#{h}</span>)}
+              </div>
+            )}
+
+            {/* Transcription */}
+            {analysis.transcription && !analysis.is_music_only && (
+              <details className="group">
+                <summary className="cursor-pointer text-[10px] font-medium text-muted-foreground hover:text-foreground flex items-center gap-1 py-0.5">
+                  <ChevronRight className="w-3 h-3 group-open:rotate-90 transition-transform" /> Trascrizione
+                </summary>
+                <div className="mt-1 p-2 rounded-lg bg-muted/20 border border-border/20"><p className="text-[9px] text-muted-foreground leading-relaxed whitespace-pre-wrap line-clamp-[12]">{analysis.transcription}</p></div>
+              </details>
+            )}
+          </div>
+
+          {/* RIGHT: Compact thumbnail */}
+          <div className="w-[160px] shrink-0">
+            <div className="relative aspect-[9/16] rounded-xl overflow-hidden bg-muted/20 sticky top-0">
+              {analysis.thumbnail_url ? (
+                <img src={analysis.thumbnail_url} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center"><Play className="w-6 h-6 text-muted-foreground/20" /></div>
+              )}
+              <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between">
+                <span className="px-1 py-px rounded bg-black/60 backdrop-blur-sm text-white text-[8px] font-medium">@{analysis.username}</span>
+                {analysis.duration > 0 && (
+                  <span className="px-1 py-px rounded bg-black/60 backdrop-blur-sm text-white text-[8px]">{formatDuration(analysis.duration)}</span>
+                )}
+              </div>
+              <a href={analysis.video_url} target="_blank" rel="noopener noreferrer" className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center hover:bg-black/70">
+                <ExternalLink className="w-2.5 h-2.5 text-white" />
+              </a>
+            </div>
+          </div>
         </div>
       </AccordionContent>
     </AccordionItem>
