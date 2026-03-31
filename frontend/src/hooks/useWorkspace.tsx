@@ -309,9 +309,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       clientId: selectedClient.id,
       redirectUrl: window.location.origin + "/accounts",
     }));
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    if (!supabaseUrl) { alert("URL backend non configurato."); return; }
-    const redirectUri = encodeURIComponent(`${supabaseUrl}/functions/v1/tiktok-oauth-callback`);
+    const backendUrl = import.meta.env.VITE_BACKEND_URL || "";
+    if (!backendUrl) { alert("URL backend non configurato."); return; }
+    const redirectUri = encodeURIComponent(`${backendUrl}/api/tiktok-oauth-callback`);
     const { data: keyData, error: keyError } = await invokeSupabaseFunction("tiktok-client-key", {});
     const clientKey = keyData?.client_key;
     if (keyError || !clientKey) { alert("TikTok Client Key non configurato."); return; }
