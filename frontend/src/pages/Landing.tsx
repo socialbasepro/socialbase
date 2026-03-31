@@ -1,32 +1,130 @@
-import React from "react";
+import React, { useRef } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useInView, useScroll, useTransform } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { SocialbaseLogo } from "@/components/SocialbaseLogo";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  ArrowRight, BarChart3, Calendar,
-  FileText, Layers, Users, TrendingUp,
-  CheckCircle2, Eye, Zap,
+  ArrowRight, BarChart3, Calendar, FileText, Layers,
+  Users, TrendingUp, Zap, Play, Target, Hash,
+  Sparkles, Eye, Video, Scissors, Download, Shield,
 } from "lucide-react";
-import { useLanguage } from "@/i18n/LanguageContext";
-import type { TranslationKey } from "@/i18n/translations";
 
-const features: { icon: typeof Calendar; titleKey: TranslationKey; descKey: TranslationKey }[] = [
-  { icon: BarChart3, titleKey: "landing.feat.analytics", descKey: "landing.feat.analytics_desc" },
-  { icon: FileText, titleKey: "landing.feat.pdf_report", descKey: "landing.feat.pdf_report_desc" },
-  { icon: Layers, titleKey: "landing.feat.multi_brand", descKey: "landing.feat.multi_brand_desc" },
+/* ─── Custom Figma-style bezier 800ms ─── */
+const EASE = [0.25, 0.1, 0.25, 1.0] as const;
+const DUR = 0.8;
+const fadeUp = {
+  hidden: { opacity: 0, y: 60 },
+  visible: { opacity: 1, y: 0, transition: { duration: DUR, ease: EASE } },
+};
+const fadeIn = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { duration: DUR, ease: EASE } },
+};
+const stagger = { visible: { transition: { staggerChildren: 0.15 } } };
+
+function Section({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: "-80px" });
+  return (
+    <motion.section
+      ref={ref}
+      initial="hidden"
+      animate={inView ? "visible" : "hidden"}
+      variants={stagger}
+      className={className}
+    >
+      {children}
+    </motion.section>
+  );
+}
+
+/* ─── Stats counter ─── */
+function Counter({ value, suffix = "" }: { value: number; suffix?: string }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true });
+  const [count, setCount] = React.useState(0);
+  React.useEffect(() => {
+    if (!inView) return;
+    let start = 0;
+    const step = Math.max(1, Math.floor(value / 40));
+    const id = setInterval(() => {
+      start += step;
+      if (start >= value) { setCount(value); clearInterval(id); }
+      else setCount(start);
+    }, 30);
+    return () => clearInterval(id);
+  }, [inView, value]);
+  return <span ref={ref}>{count}{suffix}</span>;
+}
+
+/* ─── Feature cards data ─── */
+const features = [
+  {
+    icon: Video,
+    title: "Analisi Video TikTok",
+    desc: "Analizza i video dei competitor con AI. Estrai hook, tagli, CTA, hashtag e musica in un click.",
+    color: "from-rose-500/20 to-pink-600/10",
+    border: "border-rose-500/20",
+  },
+  {
+    icon: Scissors,
+    title: "PED Workspace",
+    desc: "Importa le ispirazioni e crea contenuti strutturati per tagli. Esporta tutto in PDF.",
+    color: "from-blue-500/20 to-cyan-600/10",
+    border: "border-blue-500/20",
+  },
+  {
+    icon: Calendar,
+    title: "Pubblicazioni",
+    desc: "Piano editoriale completo con approvazioni, programmazione e gestione multi-brand.",
+    color: "from-amber-500/20 to-orange-600/10",
+    border: "border-amber-500/20",
+  },
+  {
+    icon: Sparkles,
+    title: "AI Claude Opus",
+    desc: "Generazione contenuti, brand identity, suggerimenti strategici powered by Claude Opus 4.6.",
+    color: "from-violet-500/20 to-purple-600/10",
+    border: "border-violet-500/20",
+  },
+  {
+    icon: BarChart3,
+    title: "Dashboard Strategica",
+    desc: "Insight dettagliati, metriche di performance e suggerimenti AI personalizzati per ogni brand.",
+    color: "from-emerald-500/20 to-green-600/10",
+    border: "border-emerald-500/20",
+  },
+  {
+    icon: Users,
+    title: "Team & Workflow",
+    desc: "Collabora con il team, assegna task, gestisci approvazioni con notifiche email automatiche.",
+    color: "from-sky-500/20 to-blue-600/10",
+    border: "border-sky-500/20",
+  },
 ];
 
-const proofKeys: TranslationKey[] = [
-  "landing.proof.1", "landing.proof.2", "landing.proof.3",
-  "landing.proof.4", "landing.proof.5", "landing.proof.6",
+const techStack = [
+  { name: "Claude Opus 4.6", desc: "AI di ultima generazione per contenuti e analisi" },
+  { name: "Analisi Video", desc: "Estrazione automatica di struttura e copy dai video" },
+  { name: "Export PDF", desc: "Scarica singoli contenuti o l'intero piano editoriale" },
+  { name: "Multi-Brand", desc: "Gestisci più brand da un'unica dashboard" },
+  { name: "TikTok Integration", desc: "Connetti il profilo e analizza i competitor" },
+  { name: "Real-time Workflow", desc: "Approvazioni, commenti e notifiche in tempo reale" },
+];
+
+const stats = [
+  { value: 6, suffix: "+", label: "Funzionalità AI" },
+  { value: 100, suffix: "%", label: "Analisi automatizzata" },
+  { value: 30, suffix: "+", label: "Contenuti per brand" },
+  { value: 5, suffix: "s", label: "Tempo medio analisi" },
 ];
 
 export default function Landing() {
   const { user } = useAuth();
-  const { language, setLanguage, t } = useLanguage();
+  const heroRef = useRef(null);
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  const heroY = useTransform(scrollYProgress, [0, 1], [0, 150]);
+  const heroOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
 
   React.useEffect(() => {
     const script = document.createElement("script");
@@ -49,267 +147,360 @@ export default function Landing() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] overflow-x-hidden relative">
-      {/* Subtle dot grid */}
-      <div className="fixed inset-0 bg-grid pointer-events-none opacity-40" />
-
-      {/* ─── NAVBAR ─── */}
-      <nav className="glass-header fixed top-0 left-0 right-0 z-50" data-testid="landing-navbar">
-        <div className="max-w-6xl mx-auto flex items-center justify-between px-5 sm:px-6 h-16">
-          <Link to="/" data-testid="logo-link">
-            <SocialbaseLogo size="md" variant="light" />
+    <div className="min-h-screen bg-[#0a0a0a] text-white overflow-x-hidden selection:bg-white/20">
+      {/* ─── NAV ─── */}
+      <motion.nav
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: EASE }}
+        className="fixed top-0 left-0 right-0 z-50 backdrop-blur-xl bg-[#0a0a0a]/70 border-b border-white/[0.06]"
+      >
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-white to-white/60 flex items-center justify-center">
+              <span className="text-[#0a0a0a] font-black text-sm">S</span>
+            </div>
+            <span className="text-lg font-semibold tracking-tight">SocialBase</span>
           </Link>
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => setLanguage(language === "it" ? "en" : "it")}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:bg-white/5 transition-colors"
-              data-testid="language-toggle"
-            >
-              <span className="text-base">{language === "it" ? "\u{1F1EE}\u{1F1F9}" : "\u{1F1EC}\u{1F1E7}"}</span>
-              <span className="text-xs font-medium text-[#999] uppercase hidden sm:inline">{language}</span>
-            </button>
             {user ? (
-              <Link to="/dashboard" className="group" data-testid="dashboard-link">
-                <Avatar className="h-8 w-8 rounded-full shadow-[0_0_0_2px_#0A0A0A] group-hover:shadow-[0_0_0_2px_#FFDA33] transition-shadow">
-                  <AvatarImage src={user.user_metadata?.avatar_url} />
-                  <AvatarFallback className="bg-[#1a1a1a] text-white text-xs font-bold">
-                    {(user.user_metadata?.full_name || user.email || "U").charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
+              <Link to="/dashboard">
+                <Button size="sm" className="rounded-full bg-white text-[#0a0a0a] hover:bg-white/90 px-5 font-medium">
+                  Dashboard <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                </Button>
               </Link>
             ) : (
               <>
-                <Link to="/auth" className="text-sm text-[#999] hover:text-white font-medium transition-colors hidden sm:inline" data-testid="login-link">
-                  {t("landing.login")}
+                <Link to="/auth">
+                  <Button variant="ghost" size="sm" className="text-white/60 hover:text-white hover:bg-white/5 rounded-full px-4">
+                    Accedi
+                  </Button>
                 </Link>
-                <Link to="/auth?tab=register" data-testid="signup-btn">
-                  <Button className="px-5 h-9 text-sm gap-1.5">
-                    {t("landing.start_free")}
-                    <ArrowRight className="w-3.5 h-3.5" />
+                <Link to="/auth">
+                  <Button size="sm" className="rounded-full bg-white text-[#0a0a0a] hover:bg-white/90 px-5 font-medium">
+                    Inizia gratis
                   </Button>
                 </Link>
               </>
             )}
           </div>
         </div>
-      </nav>
+      </motion.nav>
 
       {/* ─── HERO ─── */}
-      <section className="relative pt-36 pb-20 md:pt-52 md:pb-40 px-5 sm:px-6" data-testid="hero-section">
-        {/* Ambient glow */}
-        <div className="absolute top-24 left-1/2 -translate-x-1/2 w-[600px] h-[300px] rounded-full opacity-20 pointer-events-none"
-          style={{ background: "radial-gradient(ellipse, rgba(255,218,51,0.15), transparent 70%)" }} />
+      <div ref={heroRef} className="relative min-h-screen flex items-center justify-center pt-16">
+        {/* Gradient orbs */}
+        <div className="absolute inset-0 overflow-hidden">
+          <div className="absolute top-1/4 left-1/4 w-[600px] h-[600px] rounded-full bg-violet-600/8 blur-[120px]" />
+          <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] rounded-full bg-rose-600/6 blur-[100px]" />
+        </div>
 
-        <div className="max-w-5xl mx-auto text-center relative z-10">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>
-            {/* Badge */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.2 }}
-              className="inline-flex items-center gap-2 rounded-full px-4 py-2 mb-12"
-              style={{ background: "rgba(255, 218, 51, 0.08)" }}
-            >
-              <span className="overline">{t("landing.hero_badge")}</span>
-            </motion.div>
+        <motion.div style={{ y: heroY, opacity: heroOpacity }} className="relative z-10 text-center px-6 max-w-5xl mx-auto">
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: DUR, ease: EASE, delay: 0.1 }}
+            className="text-sm font-medium tracking-widest uppercase text-white/40 mb-6"
+          >
+            Social Media Management Platform
+          </motion.p>
 
-            {/* Title */}
-            <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-[5.5rem] font-light tracking-[-0.04em] text-white mb-7 leading-[0.95]">
-              {t("landing.hero_title_1")}
-              <br />
-              <span className="text-gradient-gold font-semibold">{t("landing.hero_title_2")}</span>
-              {t("landing.hero_title_3")}
-            </h1>
+          <motion.h1
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: DUR, ease: EASE, delay: 0.2 }}
+            className="text-5xl sm:text-6xl lg:text-8xl font-bold leading-[0.95] tracking-tight"
+          >
+            La tua <em className="not-italic bg-gradient-to-r from-white via-white/90 to-white/60 bg-clip-text text-transparent font-light italic">base</em> per
+            <br />
+            il <em className="not-italic bg-gradient-to-r from-violet-400 to-rose-400 bg-clip-text text-transparent italic">social</em> management
+          </motion.h1>
 
-            <p className="text-base md:text-lg text-[#999] max-w-xl mx-auto mb-14 leading-relaxed font-light">
-              {t("landing.hero_desc")}
-            </p>
-
-            {/* CTAs */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link to="/auth?tab=register" data-testid="hero-cta-primary">
-                <Button size="lg" className="text-base gap-2 animate-pulse-glow">
-                  {t("landing.start_free")} <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
-              <Link to="/auth" data-testid="hero-cta-secondary">
-                <Button variant="outline" size="lg" className="text-base gap-2">
-                  <Eye className="w-4 h-4" />
-                  {t("landing.learn_more")}
-                </Button>
-              </Link>
-            </div>
-          </motion.div>
-
-          {/* Stats */}
-          <motion.div
+          <motion.p
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className="flex items-center justify-center gap-5 sm:gap-8 mt-28"
+            transition={{ duration: DUR, ease: EASE, delay: 0.4 }}
+            className="mt-8 text-lg sm:text-xl text-white/50 max-w-2xl mx-auto leading-relaxed font-light"
           >
-            {[
-              { value: "10x", labelKey: "landing.faster" as TranslationKey, icon: Zap },
-              { value: "500+", labelKey: "landing.active_creators" as TranslationKey, icon: Users },
-              { value: "98%", labelKey: "landing.satisfaction" as TranslationKey, icon: TrendingUp },
-            ].map((stat, i) => (
-              <motion.div
-                key={stat.labelKey}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.6 + i * 0.12 }}
-                className="float-card px-7 py-6 sm:px-9 sm:py-7 text-center"
-                data-testid={`stat-card-${i}`}
-              >
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <stat.icon className="w-4 h-4 text-[#FFDA33] opacity-60" />
-                  <p className="text-2xl sm:text-3xl font-semibold text-white">{stat.value}</p>
-                </div>
-                <p className="text-xs text-[#666]">{t(stat.labelKey)}</p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
+            Analizza i competitor, crea contenuti con AI, gestisci il piano editoriale
+            e collabora con il team. Tutto in un'unica piattaforma.
+          </motion.p>
 
-      {/* ─── FEATURES ─── */}
-      <section className="py-28 md:py-40 px-5 sm:px-6" data-testid="features-section">
-        <div className="max-w-5xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-20"
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: DUR, ease: EASE, delay: 0.6 }}
+            className="mt-10 flex items-center justify-center gap-4"
           >
-            <span className="overline mb-5 inline-block">{t("landing.features")}</span>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-light tracking-[-0.03em] text-white mb-5">
-              {t("landing.features_title")}
-            </h2>
-            <p className="text-[#999] max-w-lg mx-auto text-base font-light">
-              {t("landing.features_desc")}
-            </p>
+            <Link to="/auth">
+              <Button size="lg" className="rounded-full bg-white text-[#0a0a0a] hover:bg-white/90 px-8 h-12 text-base font-medium gap-2 shadow-2xl shadow-white/10">
+                Inizia gratis <ArrowRight className="w-4 h-4" />
+              </Button>
+            </Link>
           </motion.div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {/* Scroll indicator */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 1.2, duration: 1 }}
+            className="absolute bottom-8 left-1/2 -translate-x-1/2"
+          >
+            <motion.div
+              animate={{ y: [0, 8, 0] }}
+              transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+              className="w-5 h-8 rounded-full border border-white/20 flex items-start justify-center p-1"
+            >
+              <div className="w-1 h-2 rounded-full bg-white/40" />
+            </motion.div>
+          </motion.div>
+        </motion.div>
+      </div>
+
+      {/* ─── STATS ─── */}
+      <Section className="py-24 border-t border-white/[0.06]">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            {stats.map((s, i) => (
+              <motion.div key={i} variants={fadeUp} className="text-center">
+                <p className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
+                  <Counter value={s.value} suffix={s.suffix} />
+                </p>
+                <p className="mt-2 text-sm text-white/40 tracking-wide">{s.label}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </Section>
+
+      {/* ─── INTRO TEXT (Bending Spoons style letter reveal) ─── */}
+      <Section className="py-32">
+        <div className="max-w-4xl mx-auto px-6">
+          <motion.p
+            variants={fadeUp}
+            className="text-2xl sm:text-3xl lg:text-4xl font-light leading-relaxed text-white/70"
+          >
+            SocialBase nasce per chi gestisce i social media professionalmente.{" "}
+            <span className="text-white font-normal">Non è un semplice scheduler</span>, ma un workspace completo
+            dove analizzare i competitor, creare contenuti strutturati per tagli,
+            e gestire il piano editoriale con il proprio team.{" "}
+            <span className="text-white font-normal">AI di ultima generazione</span> integrata in ogni fase del lavoro.
+          </motion.p>
+        </div>
+      </Section>
+
+      {/* ─── FEATURES GRID ─── */}
+      <Section className="py-24">
+        <div className="max-w-7xl mx-auto px-6">
+          <motion.div variants={fadeUp} className="mb-16">
+            <p className="text-sm font-medium tracking-widest uppercase text-white/30 mb-4">Funzionalità</p>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
+              Tutto quello che serve
+            </h2>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {features.map((f, i) => (
               <motion.div
-                key={f.titleKey}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="group float-card"
-                data-testid={`feature-card-${i}`}
+                key={i}
+                variants={fadeUp}
+                whileHover={{ y: -4, transition: { duration: 0.3 } }}
+                className={`group relative rounded-2xl border ${f.border} bg-gradient-to-br ${f.color} p-6 sm:p-8 cursor-default overflow-hidden`}
               >
-                <div className="flex items-start gap-5">
-                  <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-all duration-400"
-                    style={{ background: "rgba(255, 218, 51, 0.06)" }}>
-                    <f.icon className="w-5 h-5 text-[#FFDA33] opacity-70 group-hover:opacity-100 transition-opacity" strokeWidth={1.5} />
+                {/* Hover glow */}
+                <div className="absolute inset-0 bg-white/[0.02] opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+
+                <div className="relative z-10">
+                  <div className="w-10 h-10 rounded-xl bg-white/[0.08] flex items-center justify-center mb-5 group-hover:bg-white/[0.12] transition-colors">
+                    <f.icon className="w-5 h-5 text-white/70" />
                   </div>
-                  <div>
-                    <h3 className="text-lg font-medium text-white mb-2 group-hover:text-[#FFDA33] transition-colors duration-300">
-                      {t(f.titleKey)}
-                    </h3>
-                    <p className="text-sm text-[#777] leading-relaxed font-light">{t(f.descKey)}</p>
-                  </div>
+                  <h3 className="text-lg font-semibold mb-2 tracking-tight">{f.title}</h3>
+                  <p className="text-sm text-white/50 leading-relaxed">{f.desc}</p>
                 </div>
               </motion.div>
             ))}
           </div>
         </div>
-      </section>
+      </Section>
 
-      {/* ─── SOCIAL PROOF ─── */}
-      <section className="py-28 md:py-40 px-5 sm:px-6" data-testid="proof-section">
-        <div className="max-w-5xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-            >
-              <span className="overline mb-5 inline-block">{t("landing.why_socialbase")}</span>
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-light tracking-[-0.03em] text-white mb-6">
-                {t("landing.chosen_by")}
+      {/* ─── SHOWCASE SECTION ─── */}
+      <Section className="py-32 border-t border-white/[0.06]">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <motion.div variants={fadeUp}>
+              <p className="text-sm font-medium tracking-widest uppercase text-violet-400/60 mb-4">Analisi Video</p>
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-6">
+                Studia i competitor.
                 <br />
-                {t("landing.of_creators")} <span className="text-gradient-gold font-semibold">{t("landing.creators")}</span>
+                <span className="text-white/50">Crea meglio.</span>
               </h2>
-              <p className="text-[#999] leading-relaxed mb-12 max-w-md text-base font-light">
-                {t("landing.social_proof_desc")}
+              <p className="text-base text-white/40 leading-relaxed mb-8">
+                Inserisci un link TikTok e la nostra AI analizza il video estraendo hook, contenuto diviso per tagli,
+                CTA, hashtag e musica. Importa le analisi nel PED Workspace e crea i tuoi contenuti partendo dalle migliori ispirazioni.
               </p>
-              <Link to="/auth?tab=register" data-testid="proof-cta">
-                <Button size="lg" className="text-base gap-2 animate-pulse-glow">
-                  {t("landing.start_now")} <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
+              <div className="space-y-4">
+                {["Analisi strutturata con AI Claude Opus", "Contenuti divisi per tagli del video", "Export PDF singolo o in blocco"].map((item, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <div className="w-6 h-6 rounded-full bg-violet-500/20 flex items-center justify-center shrink-0">
+                      <Zap className="w-3 h-3 text-violet-400" />
+                    </div>
+                    <span className="text-sm text-white/60">{item}</span>
+                  </div>
+                ))}
+              </div>
             </motion.div>
 
-            <div className="space-y-3">
-              {proofKeys.map((key, i) => (
-                <motion.div
-                  key={key}
-                  initial={{ opacity: 0, x: 20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.07 }}
-                  className="flex items-center gap-4 p-4 rounded-2xl group transition-all duration-300 hover:bg-white/[0.03]"
-                  data-testid={`proof-item-${i}`}
-                >
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
-                    style={{ background: "rgba(255, 218, 51, 0.06)" }}>
-                    <CheckCircle2 className="w-4 h-4 text-[#FFDA33] opacity-70" />
-                  </div>
-                  <p className="text-sm text-[#999] group-hover:text-white transition-colors duration-300">{t(key)}</p>
-                </motion.div>
-              ))}
-            </div>
+            <motion.div variants={fadeUp} className="relative">
+              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-6 backdrop-blur-sm">
+                <div className="space-y-3">
+                  {["Hook", "Taglio 1", "Taglio 2", "CTA"].map((label, i) => (
+                    <div key={i} className="rounded-lg bg-white/[0.04] p-4 border border-white/[0.06]">
+                      <p className="text-[10px] uppercase tracking-widest text-white/30 mb-1">{label}</p>
+                      <div className="h-3 bg-white/[0.06] rounded w-full" />
+                      {i < 2 && <div className="h-3 bg-white/[0.04] rounded w-3/4 mt-1.5" />}
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 flex gap-2">
+                  <div className="px-3 py-1.5 rounded-full bg-violet-500/20 text-[10px] text-violet-300">#trending</div>
+                  <div className="px-3 py-1.5 rounded-full bg-rose-500/20 text-[10px] text-rose-300">#fyp</div>
+                  <div className="px-3 py-1.5 rounded-full bg-blue-500/20 text-[10px] text-blue-300">#contentcreator</div>
+                </div>
+              </div>
+              {/* Floating accent */}
+              <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-violet-600/10 blur-[40px]" />
+            </motion.div>
           </div>
         </div>
-      </section>
+      </Section>
 
-      {/* ─── FINAL CTA ─── */}
-      <section className="py-28 md:py-40 px-5 sm:px-6" data-testid="cta-section">
-        <div className="max-w-4xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="glass-card p-10 sm:p-14 md:p-20 text-center"
-          >
-            {/* Ambient glow */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/3 w-[400px] h-[300px] opacity-20 pointer-events-none"
-              style={{ background: "radial-gradient(ellipse, rgba(255,218,51,0.15), transparent 70%)" }} />
+      {/* ─── TECH STACK (Bending Spoons "Proprietary technologies" style) ─── */}
+      <Section className="py-24 border-t border-white/[0.06]">
+        <div className="max-w-7xl mx-auto px-6">
+          <motion.div variants={fadeUp} className="mb-16">
+            <p className="text-sm font-medium tracking-widest uppercase text-white/30 mb-4">Tecnologie</p>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
+              Powered by AI
+            </h2>
+          </motion.div>
 
-            <div className="relative z-10">
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-light tracking-[-0.03em] text-white mb-6">
-                {t("landing.your_brand_deserves")}{" "}
-                <span className="text-gradient-gold font-semibold">{t("landing.more")}</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-white/[0.06] rounded-2xl overflow-hidden">
+            {techStack.map((tech, i) => (
+              <motion.div
+                key={i}
+                variants={fadeUp}
+                className="bg-[#0a0a0a] p-8 group hover:bg-white/[0.02] transition-colors duration-500"
+              >
+                <h3 className="text-base font-semibold mb-1 tracking-tight group-hover:text-violet-300 transition-colors duration-500">
+                  {tech.name}
+                </h3>
+                <p className="text-sm text-white/35">{tech.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </Section>
+
+      {/* ─── WORKFLOW SECTION ─── */}
+      <Section className="py-32 border-t border-white/[0.06]">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <motion.div variants={fadeUp} className="order-2 lg:order-1 relative">
+              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-6">
+                {/* Mini calendar mockup */}
+                <div className="grid grid-cols-7 gap-1 mb-4">
+                  {["L", "M", "M", "G", "V", "S", "D"].map((d, i) => (
+                    <div key={i} className="text-center text-[9px] text-white/30 py-1">{d}</div>
+                  ))}
+                  {Array.from({ length: 28 }, (_, i) => (
+                    <div
+                      key={i}
+                      className={`text-center text-[10px] py-1.5 rounded ${
+                        [3, 7, 12, 15, 20, 24].includes(i)
+                          ? "bg-violet-500/30 text-violet-300 font-medium"
+                          : "text-white/25"
+                      }`}
+                    >
+                      {i + 1}
+                    </div>
+                  ))}
+                </div>
+                <div className="space-y-2">
+                  {[
+                    { label: "Reel TikTok", status: "Approvato", color: "bg-emerald-500/20 text-emerald-300" },
+                    { label: "Carosello IG", status: "In attesa", color: "bg-amber-500/20 text-amber-300" },
+                    { label: "Story promo", status: "Bozza", color: "bg-white/10 text-white/40" },
+                  ].map((post, i) => (
+                    <div key={i} className="flex items-center justify-between rounded-lg bg-white/[0.03] p-3 border border-white/[0.06]">
+                      <span className="text-xs text-white/60">{post.label}</span>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full ${post.color}`}>{post.status}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="absolute -bottom-4 -left-4 w-32 h-32 rounded-full bg-rose-600/8 blur-[50px]" />
+            </motion.div>
+
+            <motion.div variants={fadeUp} className="order-1 lg:order-2">
+              <p className="text-sm font-medium tracking-widest uppercase text-rose-400/60 mb-4">Pubblicazioni</p>
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-6">
+                Pianifica. Approva.
+                <br />
+                <span className="text-white/50">Pubblica.</span>
               </h2>
-              <p className="text-[#999] max-w-lg mx-auto mb-12 leading-relaxed text-base font-light">
-                {t("landing.cta_desc")}
+              <p className="text-base text-white/40 leading-relaxed mb-8">
+                Calendario editoriale con gestione approvazioni, commenti collaborativi, e workflow personalizzabili.
+                Ogni post passa attraverso un flusso chiaro: bozza, revisione, approvazione, pubblicazione.
               </p>
-              <Link to="/auth?tab=register" data-testid="final-cta">
-                <Button size="lg" className="px-10 h-14 text-lg gap-2 animate-pulse-glow">
-                  {t("landing.start_free")} <ArrowRight className="w-5 h-5" />
-                </Button>
-              </Link>
-            </div>
+              <div className="space-y-4">
+                {["Approvazioni con un click", "Blocco date e orari passati", "Export PDF del piano editoriale"].map((item, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <div className="w-6 h-6 rounded-full bg-rose-500/20 flex items-center justify-center shrink-0">
+                      <Target className="w-3 h-3 text-rose-400" />
+                    </div>
+                    <span className="text-sm text-white/60">{item}</span>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </Section>
+
+      {/* ─── CTA ─── */}
+      <Section className="py-32 border-t border-white/[0.06]">
+        <div className="max-w-3xl mx-auto px-6 text-center">
+          <motion.h2 variants={fadeUp} className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
+            Pronto a iniziare?
+          </motion.h2>
+          <motion.p variants={fadeUp} className="text-lg text-white/40 mb-10 max-w-xl mx-auto">
+            Unisciti a chi gestisce i social in modo professionale.
+            Setup in 2 minuti, nessuna carta di credito richiesta.
+          </motion.p>
+          <motion.div variants={fadeUp}>
+            <Link to="/auth">
+              <Button size="lg" className="rounded-full bg-white text-[#0a0a0a] hover:bg-white/90 px-10 h-14 text-base font-medium gap-2 shadow-2xl shadow-white/10">
+                Inizia gratis <ArrowRight className="w-4 h-4" />
+              </Button>
+            </Link>
           </motion.div>
         </div>
-      </section>
+      </Section>
 
       {/* ─── FOOTER ─── */}
-      <footer className="py-12 px-5 sm:px-6 relative z-10" data-testid="footer"
-        style={{ boxShadow: "0 -1px 0 rgba(255,255,255,0.03)" }}>
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
-          <SocialbaseLogo size="sm" variant="light" />
-          <div className="flex items-center gap-8 flex-wrap justify-center">
-            <Link to="/auth" className="text-sm text-[#666] hover:text-white transition-colors">{t("landing.login")}</Link>
-            <Link to="/auth?tab=register" className="text-sm text-[#666] hover:text-white transition-colors">{t("auth.register")}</Link>
-            <Link to="/terms" className="text-sm text-[#666] hover:text-white transition-colors">Termini</Link>
-            <Link to="/privacy" className="text-sm text-[#666] hover:text-white transition-colors">Privacy</Link>
+      <footer className="border-t border-white/[0.06] py-12">
+        <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center">
+              <span className="text-[10px] font-black">S</span>
+            </div>
+            <span className="text-sm text-white/30">SocialBase &copy; {new Date().getFullYear()}</span>
           </div>
-          <p className="text-xs text-[#444]">&copy; {new Date().getFullYear()} Socialbase</p>
+          <div className="flex items-center gap-6 text-xs text-white/30">
+            <Link to="/privacy" className="hover:text-white/60 transition-colors">Privacy Policy</Link>
+            <Link to="/terms" className="hover:text-white/60 transition-colors">Terms of Service</Link>
+            <a href="mailto:info@socialbase.pro" className="hover:text-white/60 transition-colors">Contatti</a>
+          </div>
         </div>
       </footer>
     </div>
