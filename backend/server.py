@@ -2200,7 +2200,7 @@ Fornisci un riepilogo strategico in 3-5 punti chiave con azioni concrete da impl
 # ─── TIKTOK OAUTH CALLBACK ───
 
 @api_router.get("/tiktok-oauth-callback")
-async def tiktok_oauth_callback(code: str = "", state: str = "", error: str = ""):
+async def tiktok_oauth_callback(request: Request, code: str = "", state: str = "", error: str = ""):
     """Handle TikTok OAuth callback: exchange code for token, save social account, redirect to frontend."""
     from fastapi.responses import RedirectResponse
     import base64
@@ -2226,6 +2226,9 @@ async def tiktok_oauth_callback(code: str = "", state: str = "", error: str = ""
     if not tiktok_client_key or not tiktok_client_secret:
         return RedirectResponse(url=f"{redirect_url}?error=missing_config")
 
+    # Use TIKTOK_REDIRECT_URI env var, or build from request
+    callback_uri = os.environ.get("TIKTOK_REDIRECT_URI") or f"{os.environ.get('BACKEND_PUBLIC_URL', '')}/api/tiktok-oauth-callback"
+
     try:
         async with httpx.AsyncClient(timeout=30) as client:
             token_resp = await client.post(
@@ -2235,7 +2238,7 @@ async def tiktok_oauth_callback(code: str = "", state: str = "", error: str = ""
                     "client_secret": tiktok_client_secret,
                     "code": code,
                     "grant_type": "authorization_code",
-                    "redirect_uri": f"{os.environ.get('BACKEND_PUBLIC_URL', '')}/api/tiktok-oauth-callback",
+                    "redirect_uri": callback_uri,
                 },
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
             )
@@ -2596,8 +2599,8 @@ app.include_router(auth_db_router, prefix="/api")
 
 # ─── TIKTOK SANDBOX CALLBACK (root level for http://localhost:8001/callback) ───
 @app.get("/callback")
-async def tiktok_sandbox_callback(code: str = "", state: str = "", error: str = ""):
-    """Alias at /callback for TikTok sandbox redirect URI."""
+async def tiktok_sandbox_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    """TikTok OAuth callback - works with any domain (ngrok, preview, production)."""
     from fastapi.responses import RedirectResponse
     import base64
     try:
@@ -2614,6 +2617,8 @@ async def tiktok_sandbox_callback(code: str = "", state: str = "", error: str = 
     tiktok_client_secret = os.environ.get("TIKTOK_CLIENT_SECRET", "")
     if not tiktok_client_key or not tiktok_client_secret:
         return RedirectResponse(url=f"{redirect_url}?error=missing_config")
+    # Build redirect_uri dynamically from the incoming request
+    callback_uri = os.environ.get("TIKTOK_REDIRECT_URI", str(request.url_for("tiktok_sandbox_callback")))
     try:
         async with httpx.AsyncClient(timeout=30) as hc:
             token_resp = await hc.post(
@@ -2623,7 +2628,7 @@ async def tiktok_sandbox_callback(code: str = "", state: str = "", error: str = 
                     "client_secret": tiktok_client_secret,
                     "code": code,
                     "grant_type": "authorization_code",
-                    "redirect_uri": "http://127.0.0.1:8001/callback",
+                    "redirect_uri": callback_uri,
                 },
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
             )
