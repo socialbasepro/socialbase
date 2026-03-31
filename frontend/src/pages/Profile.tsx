@@ -13,7 +13,7 @@ import { motion } from "framer-motion";
 import {
   Link2, ListChecks, CalendarDays,
   Coins, Pencil, Save, X, Loader2, Camera, Upload, Trash2,
-  Mail, Lock, KeyRound, AlertTriangle, Shield, Settings, Bell
+  Mail, Lock, KeyRound, AlertTriangle, Shield, Settings, Bell, Gift
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useNavigate } from "react-router-dom";
@@ -693,6 +693,17 @@ export default function Profile() {
           </AlertDialog>
         </Card>
       </div>
+
+      {/* Diventa Affiliato */}
+      <Card className="p-5 flex items-center justify-between gap-4">
+        <div>
+          <h3 className="text-sm font-semibold">Diventa affiliato</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">Guadagna commissioni invitando nuovi utenti a SocialBase.</p>
+        </div>
+        <Button variant="outline" size="sm" className="shrink-0 rounded-xl gap-1.5" onClick={() => navigate("/affiliates")} data-testid="affiliate-link-profile">
+          <Gift className="w-3.5 h-3.5" /> Scopri
+        </Button>
+      </Card>
 
       {/* Avatar Crop Dialog */}
       <Dialog open={showCropDialog} onOpenChange={(open) => { if (!open) { setShowCropDialog(false); setCropImage(null); } }}>

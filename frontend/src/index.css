@@ -281,6 +281,23 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .builder-canvas {
   background: #0d0d0d !important;
 }
+.builder-canvas .react-flow__pane {
+  cursor: grab !important;
+}
+.builder-canvas .react-flow__renderer,
+.builder-canvas .react-flow__container,
+.builder-canvas .react-flow__viewport {
+  border: none !important;
+  outline: none !important;
+}
+/* Remove any visible border/box around the canvas area */
+.react-flow__panel {
+  border: none !important;
+}
+.react-flow {
+  border: none !important;
+  outline: none !important;
+}
 
 .builder-node {
   background: rgba(18, 18, 18, 0.75);
@@ -460,4 +477,163 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   height: 60%;
   background: #8b5cf6;
   border-radius: 0 3px 3px 0;
+}
+
+
+/* ═══════════════════════════════════════ */
+/* ─── Riepilogo 3D Planet System ─── */
+/* ═══════════════════════════════════════ */
+
+.riepilogo-space {
+  position: relative;
+  min-height: calc(100vh - 4rem);
+  overflow: hidden;
+  background: #050510;
+}
+
+.riepilogo-nebula {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 20%, rgba(139, 92, 246, 0.08) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 40% at 80% 60%, rgba(56, 189, 248, 0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 20% 80%, rgba(168, 85, 247, 0.04) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+/* 3D Planet */
+.planet-container {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  perspective: 600px;
+}
+
+.planet-sphere {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 90px;
+  height: 90px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(139, 92, 246, 0.35), rgba(56, 189, 248, 0.15) 50%, rgba(10, 10, 30, 0.9));
+  box-shadow:
+    0 0 40px rgba(139, 92, 246, 0.2),
+    0 0 80px rgba(139, 92, 246, 0.08),
+    inset 0 0 30px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 3;
+  animation: planet-pulse 4s ease-in-out infinite;
+}
+
+@keyframes planet-pulse {
+  0%, 100% { box-shadow: 0 0 40px rgba(139, 92, 246, 0.2), 0 0 80px rgba(139, 92, 246, 0.08), inset 0 0 30px rgba(0, 0, 0, 0.5); }
+  50% { box-shadow: 0 0 50px rgba(139, 92, 246, 0.3), 0 0 100px rgba(139, 92, 246, 0.12), inset 0 0 30px rgba(0, 0, 0, 0.5); }
+}
+
+/* Orbital rings */
+.planet-orbit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  border: 1px solid rgba(139, 92, 246, 0.08);
+  animation: orbit-rotate 20s linear infinite;
+}
+
+.planet-orbit-1 {
+  width: 130px;
+  height: 130px;
+  transform: translate(-50%, -50%) rotateX(65deg);
+  border-color: rgba(139, 92, 246, 0.1);
+}
+
+.planet-orbit-2 {
+  width: 160px;
+  height: 160px;
+  transform: translate(-50%, -50%) rotateX(65deg) rotateZ(60deg);
+  border-color: rgba(56, 189, 248, 0.06);
+  animation-duration: 25s;
+  animation-direction: reverse;
+}
+
+.planet-orbit-3 {
+  width: 180px;
+  height: 180px;
+  transform: translate(-50%, -50%) rotateX(65deg) rotateZ(120deg);
+  border-color: rgba(168, 85, 247, 0.05);
+  animation-duration: 30s;
+}
+
+@keyframes orbit-rotate {
+  from { transform: translate(-50%, -50%) rotateX(65deg) rotateZ(0deg); }
+  to { transform: translate(-50%, -50%) rotateX(65deg) rotateZ(360deg); }
+}
+
+/* Orbiting satellite dots */
+.planet-sat {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(10, 10, 20, 0.8);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--sat-color, rgba(255,255,255,0.1));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 12px var(--sat-color, rgba(139, 92, 246, 0.2));
+  z-index: 4;
+}
+
+.planet-sat-0 {
+  top: 10%;
+  right: 15%;
+  animation: float-sat 6s ease-in-out infinite;
+}
+.planet-sat-1 {
+  bottom: 15%;
+  right: 5%;
+  animation: float-sat 7s ease-in-out 1s infinite;
+}
+.planet-sat-2 {
+  bottom: 10%;
+  left: 10%;
+  animation: float-sat 5s ease-in-out 2s infinite;
+}
+.planet-sat-3 {
+  top: 15%;
+  left: 5%;
+  animation: float-sat 8s ease-in-out 0.5s infinite;
+}
+
+@keyframes float-sat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* Glass cards for riepilogo */
+.glass-card {
+  background: rgba(12, 12, 20, 0.6);
+  backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 16px;
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
+}
+
+.glass-chip {
+  background: rgba(12, 12, 20, 0.65);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+  transition: all 0.25s ease;
+}
+.glass-chip:hover {
+  border-color: rgba(56, 189, 248, 0.15);
+  box-shadow: 0 2px 16px rgba(56, 189, 248, 0.08);
 }

@@ -1,5 +1,5 @@
-import { Plus, ChevronDown, Check, Menu, Gift, Pencil, Trash2, X } from "lucide-react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Plus, ChevronDown, Check, Menu, Pencil, Trash2, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/useWorkspace";
@@ -127,41 +127,17 @@ export function TopBar({ onMenuToggle }: { onMenuToggle?: () => void }) {
 
   return (
     <div className="flex items-center justify-between gap-2 px-4 lg:px-8 py-3 bg-background/60 backdrop-blur-xl sticky top-0 z-20" style={{boxShadow:"0 1px 0 rgba(255,255,255,0.03)"}}>
-      {/* Left: hamburger + affiliate */}
+      {/* Left: hamburger */}
       <div className="flex items-center gap-2">
         {onMenuToggle && (
           <Button variant="ghost" size="icon" className="lg:hidden h-9 w-9" onClick={onMenuToggle}>
             <Menu className="w-5 h-5" />
           </Button>
         )}
-        <NavLink
-          to="/affiliates"
-          className={({ isActive }) =>
-            cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors",
-              isActive
-                ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted"
-            )
-          }
-        >
-          <Gift className="w-4 h-4" />
-          <span className="hidden sm:inline">{t("nav.affiliates" as any) || "Affiliazione"}</span>
-        </NavLink>
       </div>
 
-      {/* Right: language toggle + brand selector */}
+      {/* Right: brand selector */}
       <div className="flex items-center gap-1.5">
-        {/* Language flag toggle */}
-        <button
-          onClick={() => setLanguage(language === "it" ? "en" : "it")}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm hover:bg-muted transition-colors"
-          title={language === "it" ? "Switch to English" : "Passa a Italiano"}
-        >
-          <span className="text-base leading-none">{language === "it" ? "🇮🇹" : "🇬🇧"}</span>
-          <span className="text-xs font-medium text-muted-foreground uppercase hidden sm:inline">{language}</span>
-        </button>
-
         {/* Brand selector */}
         <Popover open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setShowNew(false); setRenamingId(null); } }}>
           <PopoverTrigger asChild>

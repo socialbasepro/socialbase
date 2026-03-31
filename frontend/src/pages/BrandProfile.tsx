@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import {
   User, TrendingUp, Target, BarChart3, FileText, Video, Users,
@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { supabase, resolveStorageUrl } from "@/integrations/supabase/client";
+import { resolveStorageUrl } from "@/integrations/supabase/client";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -34,18 +34,6 @@ export default function BrandProfile() {
 
   const [stats, setStats] = useState({ posts_count: 0, projects_count: 0, competitors_count: 0, video_analyses: 0 });
   const [clientLogo, setClientLogo] = useState<string | null>(null);
-
-  // Mouse tracking for 3D tilt
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    setMousePos({ x, y });
-  };
 
   const loadProfile = useCallback(async () => {
     if (!selectedClient) return;
@@ -113,10 +101,10 @@ export default function BrandProfile() {
   }
 
   const statCards = [
-    { icon: FileText, label: "Post Creati", value: stats.posts_count, gradient: "from-violet-500 to-fuchsia-500", shadow: "rgba(139, 92, 246, 0.3)" },
-    { icon: BarChart3, label: "Progetti", value: stats.projects_count, gradient: "from-blue-500 to-cyan-500", shadow: "rgba(59, 130, 246, 0.3)" },
-    { icon: Users, label: "Competitor", value: stats.competitors_count, gradient: "from-rose-500 to-orange-500", shadow: "rgba(244, 63, 94, 0.3)" },
-    { icon: Video, label: "Video", value: stats.video_analyses, gradient: "from-emerald-500 to-teal-500", shadow: "rgba(16, 185, 129, 0.3)" },
+    { icon: FileText, label: "Post Creati", value: stats.posts_count, color: "#a78bfa" },
+    { icon: BarChart3, label: "Progetti", value: stats.projects_count, color: "#38bdf8" },
+    { icon: Users, label: "Competitor", value: stats.competitors_count, color: "#fb7185" },
+    { icon: Video, label: "Video", value: stats.video_analyses, color: "#34d399" },
   ];
 
   const infoFields = [
@@ -128,215 +116,214 @@ export default function BrandProfile() {
     { label: "Obiettivi", value: goals, setter: setGoals, icon: TrendingUp },
   ];
 
+  const totalActivity = stats.posts_count + stats.projects_count + stats.competitors_count + stats.video_analyses;
+
   return (
-    <div
-      ref={containerRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={() => setMousePos({ x: 0, y: 0 })}
-      className="max-w-6xl mx-auto space-y-8 pb-12"
-      style={{ perspective: "1200px" }}
-      data-testid="brand-profile-page"
-    >
-      {/* ─── HERO 3D CARD ─── */}
-      <motion.div
-        initial={{ opacity: 0, y: 40, rotateX: 8 }}
-        animate={{ opacity: 1, y: 0, rotateX: 0 }}
-        transition={{ duration: 0.7, ease: EASE }}
-        style={{
-          transform: `rotateY(${mousePos.x * 4}deg) rotateX(${-mousePos.y * 4}deg)`,
-          transformStyle: "preserve-3d",
-          transition: "transform 0.1s ease-out",
-        }}
-        className="relative rounded-3xl overflow-hidden"
-      >
-        {/* Layered background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-violet-600/20 via-fuchsia-600/10 to-transparent" />
-        <div className="absolute inset-0" style={{ background: "rgba(14, 14, 14, 0.75)", backdropFilter: "blur(40px) saturate(180%)" }} />
-        <div className="absolute inset-0 border border-white/[0.08] rounded-3xl pointer-events-none" />
-        
-        {/* Floating glow orbs */}
-        <div className="absolute -top-20 -right-20 w-60 h-60 bg-violet-500/15 rounded-full blur-3xl" />
-        <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-fuchsia-500/10 rounded-full blur-3xl" />
+    <div className="riepilogo-space" data-testid="brand-profile-page">
+      {/* ── Nebula background ── */}
+      <div className="riepilogo-nebula" />
 
-        <div className="relative z-10 p-8 sm:p-10 flex flex-col sm:flex-row items-start gap-6">
-          {/* 3D Avatar */}
-          <motion.div
-            style={{ transform: "translateZ(40px)" }}
-            className="w-24 h-24 rounded-2xl overflow-hidden shrink-0 ring-2 ring-white/10 shadow-2xl"
-          >
-            {clientLogo ? (
-              <img src={clientLogo} alt={brandName} className="w-full h-full object-cover" />
-            ) : (
-              <div className="w-full h-full bg-gradient-to-br from-violet-500/30 to-fuchsia-500/30 flex items-center justify-center">
-                <span className="text-4xl font-bold text-white/50">{(brandName || "B")[0]}</span>
+      <div className="relative z-10 max-w-6xl mx-auto px-4 py-8 space-y-10">
+
+        {/* ═══ HERO: Planet + Brand Identity ═══ */}
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, ease: EASE }}
+          className="flex flex-col items-center text-center"
+        >
+          {/* 3D Planet */}
+          <div className="planet-container mb-6">
+            <div className="planet-orbit planet-orbit-1" />
+            <div className="planet-orbit planet-orbit-2" />
+            <div className="planet-orbit planet-orbit-3" />
+            <div className="planet-sphere">
+              {clientLogo ? (
+                <img src={clientLogo} alt={brandName} className="w-full h-full object-cover rounded-full" />
+              ) : (
+                <span className="text-5xl font-bold text-white/70 select-none">{(brandName || "B")[0]}</span>
+              )}
+            </div>
+            {/* Orbiting stat dots */}
+            {statCards.map((s, i) => (
+              <div key={i} className={`planet-sat planet-sat-${i}`} style={{ "--sat-color": s.color } as React.CSSProperties}>
+                <s.icon className="w-3 h-3" style={{ color: s.color }} />
               </div>
-            )}
-          </motion.div>
-
-          <div className="flex-1 min-w-0" style={{ transform: "translateZ(20px)" }}>
-            <h1 className="text-3xl sm:text-4xl font-heading font-bold text-white tracking-tight" data-testid="brand-name">
-              {brandName || selectedClient.name}
-            </h1>
-            {brandNiche && (
-              <p className="text-sm text-white/40 mt-1.5 flex items-center gap-1.5">
-                <Target className="w-3.5 h-3.5" /> {brandNiche}
-              </p>
-            )}
-            {brandDescription && (
-              <p className="text-sm text-white/30 mt-2 line-clamp-2 max-w-xl leading-relaxed">{brandDescription}</p>
-            )}
+            ))}
           </div>
 
-          <div className="shrink-0" style={{ transform: "translateZ(30px)" }}>
+          <motion.h1
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3, duration: 0.5, ease: EASE }}
+            className="text-3xl sm:text-4xl lg:text-5xl font-heading font-bold text-white tracking-tight"
+            data-testid="brand-name"
+          >
+            {brandName || selectedClient.name}
+          </motion.h1>
+
+          {brandNiche && (
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.45, duration: 0.5 }}
+              className="text-sm text-cyan-300/50 mt-2 flex items-center gap-1.5 font-medium tracking-wide uppercase"
+            >
+              <Target className="w-3.5 h-3.5" /> {brandNiche}
+            </motion.p>
+          )}
+
+          {brandDescription && (
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.55, duration: 0.5 }}
+              className="text-sm text-white/25 mt-3 max-w-md leading-relaxed"
+            >
+              {brandDescription}
+            </motion.p>
+          )}
+
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.6, duration: 0.4 }}
+            className="mt-4"
+          >
             {editing ? (
               <div className="flex items-center gap-2">
-                <Button size="sm" variant="outline" onClick={() => setEditing(false)} className="rounded-xl text-xs h-8 border-white/10 text-white/60 hover:text-white hover:bg-white/5">Annulla</Button>
+                <Button size="sm" variant="outline" onClick={() => setEditing(false)} className="rounded-xl text-xs h-8 border-white/10 text-white/50 hover:text-white hover:bg-white/5">Annulla</Button>
                 <Button size="sm" onClick={handleSave} disabled={saving} className="rounded-xl text-xs h-8 gap-1 bg-primary/80 hover:bg-primary border-0">
                   {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />} Salva
                 </Button>
               </div>
             ) : (
-              <Button size="sm" variant="outline" onClick={() => setEditing(true)} className="rounded-xl text-xs h-8 gap-1 border-white/10 text-white/60 hover:text-white hover:bg-white/5" data-testid="edit-brand-btn">
+              <Button size="sm" variant="outline" onClick={() => setEditing(true)} className="rounded-xl text-xs h-8 gap-1 border-white/8 text-white/40 hover:text-white hover:bg-white/5 hover:border-white/15" data-testid="edit-brand-btn">
                 <Edit3 className="w-3 h-3" /> Modifica
               </Button>
             )}
-          </div>
-        </div>
-      </motion.div>
+          </motion.div>
+        </motion.div>
 
-      {/* ─── SOCIAL ACCOUNTS ─── */}
-      {socialAccounts.length > 0 && (
+        {/* ═══ SOCIAL ACCOUNTS (Orbiting chips) ═══ */}
+        {socialAccounts.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5, duration: 0.5, ease: EASE }}
+            className="flex justify-center gap-3 flex-wrap"
+          >
+            {socialAccounts.map((acc, i) => (
+              <motion.div
+                key={i}
+                whileHover={{ y: -3, scale: 1.04 }}
+                className="glass-chip flex items-center gap-2 px-4 py-2"
+              >
+                <Globe className="w-3.5 h-3.5 text-cyan-400/50" />
+                <span className="text-xs font-medium text-white/70">@{acc.username || acc.account_name}</span>
+                <span className="text-[9px] text-white/25 capitalize">{acc.platform}</span>
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+
+        {/* ═══ STATS ORBITAL GRID ═══ */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15, duration: 0.5, ease: EASE }}
-          className="flex gap-3 flex-wrap"
+          transition={{ delay: 0.6, duration: 0.6, ease: EASE }}
+          className="grid grid-cols-2 sm:grid-cols-4 gap-4"
         >
-          {socialAccounts.map((acc, i) => (
+          {statCards.map((s, i) => (
             <motion.div
               key={i}
-              whileHover={{ y: -3, scale: 1.02 }}
-              transition={{ type: "spring", stiffness: 400, damping: 20 }}
-              className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-white/[0.06]"
-              style={{
-                background: "rgba(18, 18, 18, 0.6)",
-                backdropFilter: "blur(16px)",
-                boxShadow: "0 4px 20px rgba(0,0,0,0.3)",
-              }}
+              whileHover={{ y: -8, scale: 1.03 }}
+              transition={{ type: "spring", stiffness: 300, damping: 20 }}
+              className="glass-card group cursor-default relative overflow-hidden"
+              data-testid={`stat-card-${i}`}
             >
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${acc.platform === "tiktok" ? "bg-[#FF0050]/15" : "bg-gradient-to-br from-purple-500/15 to-pink-500/15"}`}>
-                <Globe className="w-3.5 h-3.5 text-white/50" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-white/80">@{acc.username || acc.account_name}</p>
-                <p className="text-[10px] text-white/30 capitalize">{acc.platform}</p>
+              {/* Glow line at top */}
+              <div className="absolute top-0 left-0 right-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${s.color}60, transparent)` }} />
+              
+              {/* Background glow */}
+              <div className="absolute -top-10 -right-10 w-24 h-24 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" style={{ background: `radial-gradient(circle, ${s.color}15, transparent)` }} />
+
+              <div className="relative p-5">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3"
+                  style={{ background: `${s.color}12`, border: `1px solid ${s.color}20`, boxShadow: `0 0 20px ${s.color}10` }}
+                >
+                  <s.icon className="w-5 h-5" style={{ color: s.color }} />
+                </div>
+                <p className="text-3xl font-bold text-white tracking-tight">{fmt(s.value)}</p>
+                <p className="text-[11px] text-white/30 mt-1 font-medium uppercase tracking-wider">{s.label}</p>
               </div>
             </motion.div>
           ))}
         </motion.div>
-      )}
 
-      {/* ─── 3D STATS GRID ─── */}
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.25, duration: 0.5, ease: EASE }}
-        className="grid grid-cols-2 sm:grid-cols-4 gap-4"
-        style={{ perspective: "800px" }}
-      >
-        {statCards.map((s, i) => (
-          <motion.div
-            key={i}
-            whileHover={{ y: -6, rotateX: -3, rotateY: 2, scale: 1.03 }}
-            transition={{ type: "spring", stiffness: 300, damping: 20 }}
-            className="relative rounded-2xl overflow-hidden cursor-default"
-            style={{
-              background: "rgba(18, 18, 18, 0.65)",
-              backdropFilter: "blur(24px) saturate(150%)",
-              border: "1px solid rgba(255,255,255,0.06)",
-              boxShadow: `0 8px 32px ${s.shadow}, 0 2px 8px rgba(0,0,0,0.3)`,
-              transformStyle: "preserve-3d",
-            }}
-            data-testid={`stat-card-${i}`}
-          >
-            {/* Gradient accent bar */}
-            <div className={`h-1 bg-gradient-to-r ${s.gradient}`} />
-            
-            <div className="p-5">
-              <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${s.gradient} flex items-center justify-center mb-3 shadow-lg`}
-                style={{ boxShadow: `0 4px 16px ${s.shadow}`, transform: "translateZ(10px)" }}
-              >
-                <s.icon className="w-5 h-5 text-white" />
-              </div>
-              <p className="text-3xl font-bold text-white tracking-tight" style={{ transform: "translateZ(5px)" }}>{fmt(s.value)}</p>
-              <p className="text-xs text-white/35 mt-1 font-medium">{s.label}</p>
+        {/* ═══ BRAND INFO PANEL (Glass) ═══ */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.75, duration: 0.5, ease: EASE }}
+          className="glass-card relative overflow-hidden"
+        >
+          {/* Subtle glow line */}
+          <div className="absolute top-0 left-0 right-0 h-px" style={{ background: "linear-gradient(90deg, transparent, rgba(139,92,246,0.3), rgba(56,189,248,0.2), transparent)" }} />
+
+          {/* Header */}
+          <div className="px-6 py-4 flex items-center gap-2.5" style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+            <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: "rgba(139,92,246,0.1)", border: "1px solid rgba(139,92,246,0.15)" }}>
+              <User className="w-3.5 h-3.5 text-primary" />
             </div>
-          </motion.div>
-        ))}
-      </motion.div>
-
-      {/* ─── BRAND INFO 3D CARD ─── */}
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.35, duration: 0.5, ease: EASE }}
-        className="relative rounded-2xl overflow-hidden"
-        style={{
-          background: "rgba(18, 18, 18, 0.55)",
-          backdropFilter: "blur(24px) saturate(150%)",
-          border: "1px solid rgba(255,255,255,0.06)",
-          boxShadow: "0 8px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)",
-        }}
-      >
-        {/* Header */}
-        <div className="px-6 py-4 flex items-center gap-2" style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
-          <User className="w-4 h-4 text-primary" />
-          <span className="text-sm font-semibold text-white/80">Informazioni Brand</span>
-        </div>
-
-        <div className="p-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            {infoFields.map((f, i) => (
-              <motion.div
-                key={i}
-                whileHover={!editing ? { x: 4 } : undefined}
-                transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                className="group"
-              >
-                <label className="text-[10px] text-white/25 uppercase tracking-widest mb-1.5 flex items-center gap-1.5 font-medium">
-                  <f.icon className="w-3 h-3 text-white/15" /> {f.label}
-                </label>
-                {editing ? (
-                  <Input
-                    type={f.type || "text"}
-                    value={f.value}
-                    onChange={e => f.setter(e.target.value)}
-                    className="h-9 text-sm rounded-lg bg-white/[0.04] border-white/[0.08] focus:border-primary/50 text-white/80"
-                  />
-                ) : (
-                  <p className="text-sm text-white/60 group-hover:text-white/80 transition-colors">{f.value || "—"}</p>
-                )}
-              </motion.div>
-            ))}
+            <span className="text-sm font-semibold text-white/70 tracking-wide">Informazioni Brand</span>
           </div>
 
-          <div className="mt-5">
-            <label className="text-[10px] text-white/25 uppercase tracking-widest mb-1.5 flex items-center gap-1.5 font-medium">
-              <Eye className="w-3 h-3 text-white/15" /> Descrizione Brand
-            </label>
-            {editing ? (
-              <Textarea
-                value={brandDescription}
-                onChange={e => setBrandDescription(e.target.value)}
-                className="text-sm min-h-[80px] resize-y rounded-lg bg-white/[0.04] border-white/[0.08] focus:border-primary/50 text-white/80"
-                placeholder="Descrivi il brand, la sua missione e i suoi valori..."
-              />
-            ) : (
-              <p className="text-sm text-white/60 leading-relaxed">{brandDescription || "—"}</p>
-            )}
+          <div className="p-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              {infoFields.map((f, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.8 + i * 0.05, duration: 0.3 }}
+                  className="group"
+                >
+                  <label className="text-[10px] text-white/20 uppercase tracking-[0.15em] mb-1.5 flex items-center gap-1.5 font-medium">
+                    <f.icon className="w-3 h-3 text-white/12" /> {f.label}
+                  </label>
+                  {editing ? (
+                    <Input
+                      type={f.type || "text"}
+                      value={f.value}
+                      onChange={e => f.setter(e.target.value)}
+                      className="h-9 text-sm rounded-lg bg-white/[0.03] border-white/[0.06] focus:border-primary/50 text-white/80"
+                    />
+                  ) : (
+                    <p className="text-sm text-white/50 group-hover:text-white/70 transition-colors duration-300 pl-0.5">{f.value || "—"}</p>
+                  )}
+                </motion.div>
+              ))}
+            </div>
+
+            <div className="mt-6">
+              <label className="text-[10px] text-white/20 uppercase tracking-[0.15em] mb-1.5 flex items-center gap-1.5 font-medium">
+                <Eye className="w-3 h-3 text-white/12" /> Descrizione Brand
+              </label>
+              {editing ? (
+                <Textarea
+                  value={brandDescription}
+                  onChange={e => setBrandDescription(e.target.value)}
+                  className="text-sm min-h-[80px] resize-y rounded-lg bg-white/[0.03] border-white/[0.06] focus:border-primary/50 text-white/80"
+                  placeholder="Descrivi il brand, la sua missione e i suoi valori..."
+                />
+              ) : (
+                <p className="text-sm text-white/50 leading-relaxed pl-0.5">{brandDescription || "—"}</p>
+              )}
+            </div>
           </div>
-        </div>
-      </motion.div>
+        </motion.div>
+      </div>
     </div>
   );
 }

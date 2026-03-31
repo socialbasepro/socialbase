@@ -3,12 +3,13 @@ import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Coins, Zap, Sparkles, PenTool, CalendarDays, Download, Settings, Loader2, ShoppingCart } from "lucide-react";
+import { Coins, Zap, Sparkles, PenTool, CalendarDays, Download, Settings, Loader2, ShoppingCart, Gift } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { callBackendApi } from "@/lib/supabaseProxy";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { useNavigate } from "react-router-dom";
 import { CREDIT_COSTS, CREDIT_LABELS, CREDIT_PACKS } from "@/lib/creditCosts";
 import type { TranslationKey } from "@/i18n/translations";
 
@@ -56,6 +57,7 @@ export default function Credits() {
   const { user } = useAuth();
   const { toast } = useToast();
   const { t, language } = useLanguage();
+  const navigate = useNavigate();
   const [credits, setCredits] = useState(0);
   const [plan, setPlan] = useState<TierKey>("free");
   const [transactions, setTransactions] = useState<Tx[]>([]);
@@ -368,6 +370,17 @@ export default function Credits() {
           })}
         </div>
       </div>
+
+      {/* Diventa Affiliato */}
+      <Card className="p-5 flex items-center justify-between gap-4">
+        <div>
+          <h3 className="text-sm font-semibold">Diventa affiliato</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">Guadagna commissioni invitando nuovi utenti a SocialBase.</p>
+        </div>
+        <Button variant="outline" size="sm" className="shrink-0 rounded-xl gap-1.5" onClick={() => navigate("/affiliates")} data-testid="affiliate-link-credits">
+          <Gift className="w-3.5 h-3.5" /> Scopri
+        </Button>
+      </Card>
     </div>
   );
 }
