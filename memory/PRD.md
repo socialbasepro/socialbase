@@ -8,25 +8,27 @@ Full-stack social media management platform (SocialBase) with AI-powered content
 - **Backend**: FastAPI + MongoDB (Motor async driver)
 - **AI**: Claude Opus 4.6 via emergentintegrations
 - **Auth/DB**: Custom Supabase mock -> MongoDB, JWT persistent
-- **Payments**: Stripe (emergentintegrations) | **Email**: Resend
+- **Payments**: Stripe | **Email**: Resend
+
+## Color Scheme
+- **Primary**: #8b5cf6 (Violet) — used across entire app
+- **Secondary accents**: Rose-400, Emerald (success), Amber (warning)
+- **Background**: #0a0a0a (near-black)
 
 ## Completed Features
 1. Auth, session + selectedClient persistent via localStorage
-2. **PED Workspace** (`/ped`):
-   - Griglia 5 colonne video importati (indipendente da Analisi Video via localStorage)
-   - Contenuti con struttura a **tagli**: Hook -> Taglio 1, 2, 3... -> CTA
-   - Textarea ridimensionabili (resize-y)
-   - + Aggiungi taglio / rimuovi taglio
-   - Scarica singolo come .pdf (jsPDF, no finestra di stampa)
-   - **Scarica tutti PDF** in un unico file
-   - Note, Hashtag, Musica per ogni contenuto
-3. **Pubblicazioni** (`/pubblicazioni`): Approva/Rifiuta visibili, date validation
-4. **Analizza** (`/competitors`): Solo TikTok, Accordion per Hook/Tagli/CTA, bordi rimossi
-5. **Stripe Payments**: Sottoscrizioni + pacchetti crediti
-6. **TikTok OAuth**: Endpoint callback nel backend, client key/secret configurati
+2. **PED Workspace** (`/ped`): 5-column grid, video cuts, PDF export, AI Rewrite button
+3. **Pubblicazioni** (`/pubblicazioni`): Approva/Rifiuta, date validation
+4. **Analizza** (`/competitors`): TikTok only, Hook/Tagli/CTA accordion
+5. **Stripe Payments**: Subscriptions + credit packages
+6. **TikTok OAuth**: Custom backend callback, dynamic redirect URI
 7. Builder, BrandID, Dashboard, Workflow, Collaboratori, Credits
-8. **Landing Page**: Animated with Framer Motion, iPhone 17 mockups, dashboard screenshots, parallax effects
-9. Tawk.to chat completely removed
+8. **Landing Page**: VibeFlow-style, floating pill nav, interactive tab bars with dynamic mockups, FAQ accordion
+9. **Brand Profile** (`/brand-profile`): Editable brand info, stats cards, social accounts, AI recommendations
+10. **AI Rewrite in PED**: Button to regenerate strategy based on brand profile context
+11. **Builder AI Chat Fixed**: Analyzes actual canvas content, no auto-generated prompts
+12. Tawk.to chat completely removed
+13. **Violet color scheme**: Entire app migrated from gold #FFDA33 to violet #8b5cf6
 
 ## P0 - Upcoming
 - Media Upload + Google Drive integration
@@ -35,3 +37,10 @@ Full-stack social media management platform (SocialBase) with AI-powered content
 ## P1 - Backlog
 - Builder-Competitors Integration
 - Refactor server.py into modular routers
+
+## Key API Endpoints
+- `/api/brand-profile/{client_id}` (GET/PUT)
+- `/api/ai/brand-recommendations` (POST)
+- `/api/ai/ped-rewrite` (POST, streaming)
+- `/api/ai/builder-chat` (POST, streaming)
+- `/api/stripe/create-checkout-session` (POST)
