@@ -49,6 +49,7 @@ export const translations = {
 
   // Sidebar
   "nav.profile": { it: "Profilo", en: "Profile" },
+  "nav.brand_profile": { it: "Riepilogo Brand", en: "Brand Profile" },
   "nav.accounts": { it: "Account", en: "Accounts" },
   "nav.builder": { it: "Builder", en: "Builder" },
   "nav.brand_id": { it: "Brand ID", en: "Brand ID" },

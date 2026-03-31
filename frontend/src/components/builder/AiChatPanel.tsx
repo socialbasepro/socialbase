@@ -52,9 +52,7 @@ export default function AiChatPanel({
   }, [messages]);
 
   const handleSend = () => {
-    if (!input.trim() && messages.length === 0) {
-      onAnalyze();
-    } else if (input.trim()) {
+    if (input.trim()) {
       onAnalyze(input.trim());
       setInput("");
       setAttachments([]);

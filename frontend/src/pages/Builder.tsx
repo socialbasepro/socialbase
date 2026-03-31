@@ -840,7 +840,7 @@ function BuilderInner() {
       }
     }
 
-    const userMsg = chatMessage || "Analizza tutti gli elementi sul canvas e dammi insight strategici dettagliati.";
+    const userMsg = chatMessage || "Analizza il canvas";
     setChatMessages((prev) => [...prev, { role: "user", content: userMsg }]);
     setLoading(true);
 

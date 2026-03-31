@@ -2024,6 +2024,202 @@ Sii conciso ma incisivo. Rispondi come un esperto di social media marketing."""
     return {"analysis": analysis, "rank": req.rank}
 
 
+
+# ─── BRAND PROFILE ENDPOINTS ───
+
+@api_router.get("/brand-profile/{client_id}")
+async def get_brand_profile(client_id: str):
+    """Get brand profile with all aggregated data"""
+    profile = await db.brand_profiles.find_one({"client_id": client_id}, {"_id": 0})
+    if not profile:
+        profile = {"client_id": client_id}
+    
+    # Get client basic info
+    client = await db.clients.find_one({"id": client_id}, {"_id": 0})
+    
+    # Get social accounts for this client
+    accounts_cursor = db.social_accounts.find({"client_id": client_id}, {"_id": 0})
+    accounts = await accounts_cursor.to_list(20)
+    
+    # Get dashboard stats: count posts, projects, competitors
+    posts_count = await db.ped_slots.count_documents({"client_id": client_id})
+    projects_count = await db.brand_projects.count_documents({"client_id": client_id}) if "brand_projects" in await db.list_collection_names() else 0
+    competitors_count = await db.competitor_profiles.count_documents({"client_id": client_id})
+    video_analyses = await db.video_analyses.count_documents({"client_id": client_id}) if "video_analyses" in await db.list_collection_names() else 0
+    
+    return {
+        "profile": profile,
+        "client": client,
+        "social_accounts": accounts,
+        "stats": {
+            "posts_count": posts_count,
+            "projects_count": projects_count,
+            "competitors_count": competitors_count,
+            "video_analyses": video_analyses,
+        }
+    }
+
+
+@api_router.put("/brand-profile/{client_id}")
+async def update_brand_profile(client_id: str, request: Request):
+    """Update brand profile info"""
+    body = json_mod.loads(await request.body())
+    
+    update_data = {
+        "client_id": client_id,
+        "brand_name": body.get("brand_name", ""),
+        "brand_birth": body.get("brand_birth", ""),
+        "brand_description": body.get("brand_description", ""),
+        "brand_niche": body.get("brand_niche", ""),
+        "target_audience": body.get("target_audience", ""),
+        "tone_of_voice": body.get("tone_of_voice", ""),
+        "goals": body.get("goals", ""),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    
+    await db.brand_profiles.update_one(
+        {"client_id": client_id},
+        {"$set": update_data},
+        upsert=True
+    )
+    
+    return {"status": "ok"}
+
+
+@api_router.post("/ai/ped-rewrite")
+async def ai_ped_rewrite(request: Request):
+    """AI rewrites video content strategy based on brand profile"""
+    body = json_mod.loads(await request.body())
+    video_data = body.get("video_data", {})
+    brand_profile = body.get("brand_profile", {})
+    client_id = body.get("client_id", "")
+    
+    # Build brand context
+    brand_ctx = f"""PROFILO BRAND:
+- Nome: {brand_profile.get('brand_name', 'N/A')}
+- Nicchia: {brand_profile.get('brand_niche', 'N/A')}
+- Descrizione: {brand_profile.get('brand_description', 'N/A')}
+- Target: {brand_profile.get('target_audience', 'N/A')}
+- Tono di voce: {brand_profile.get('tone_of_voice', 'N/A')}
+- Obiettivi: {brand_profile.get('goals', 'N/A')}"""
+
+    video_ctx = f"""VIDEO DI RIFERIMENTO:
+- Descrizione: {video_data.get('description', 'N/A')}
+- Hook: {video_data.get('hook', 'N/A')}
+- Tagli: {json_mod.dumps(video_data.get('cuts', []), ensure_ascii=False)}
+- CTA: {video_data.get('cta', 'N/A')}
+- Hashtag: {video_data.get('hashtags', 'N/A')}
+- Musica: {video_data.get('music', 'N/A')}"""
+
+    system_msg = """Sei un esperto di social media marketing italiano.
+Il tuo compito è RISCRIVERE una strategia video su misura per il brand, partendo da un video di riferimento.
+
+REGOLE:
+1. Mantieni la struttura del video originale (hook, tagli, CTA) ma adattala al brand
+2. Il tono, il linguaggio e i riferimenti devono essere coerenti con il profilo brand
+3. Suggerisci hashtag e musica rilevanti per la nicchia del brand
+4. Rispondi in italiano con contenuto pratico e pronto all'uso
+5. Struttura la risposta come: HOOK | TAGLIO 1 | TAGLIO 2 | ... | CTA | HASHTAG | MUSICA"""
+
+    prompt = f"""{brand_ctx}
+
+{video_ctx}
+
+Riscrivi questo contenuto video adattandolo completamente al brand sopra descritto. Il risultato deve essere un contenuto originale, pronto da produrre, con la stessa struttura ma personalizzato per il brand."""
+
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"ped-rewrite-{uuid.uuid4().hex[:8]}",
+            system_message=system_msg
+        ).with_model("anthropic", "claude-sonnet-4-5").with_params(max_tokens=4000)
+
+        response = await chat.send_message(UserMessage(text=prompt))
+
+        async def stream():
+            chunk_size = 30
+            for i in range(0, len(response), chunk_size):
+                yield response[i:i+chunk_size]
+
+        return StreamingResponse(stream(), media_type="text/plain")
+    except Exception as e:
+        logger.error(f"PED rewrite error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/ai/brand-recommendations")
+async def ai_brand_recommendations(request: Request):
+    """AI generates strategic recommendations based on brand profile and data"""
+    body = json_mod.loads(await request.body())
+    brand_profile = body.get("brand_profile", {})
+    stats = body.get("stats", {})
+    social_data = body.get("social_data", {})
+
+    context = f"""PROFILO BRAND:
+- Nome: {brand_profile.get('brand_name', 'N/A')}
+- Nicchia: {brand_profile.get('brand_niche', 'N/A')}
+- Descrizione: {brand_profile.get('brand_description', 'N/A')}
+- Target: {brand_profile.get('target_audience', 'N/A')}
+- Tono di voce: {brand_profile.get('tone_of_voice', 'N/A')}
+- Obiettivi: {brand_profile.get('goals', 'N/A')}
+
+STATISTICHE PIATTAFORMA:
+- Post creati: {stats.get('posts_count', 0)}
+- Progetti builder: {stats.get('projects_count', 0)}
+- Competitor monitorati: {stats.get('competitors_count', 0)}
+- Video analizzati: {stats.get('video_analyses', 0)}
+
+DATI SOCIAL:
+{json_mod.dumps(social_data, ensure_ascii=False, default=str)[:2000]}"""
+
+    system_msg = """Sei un consulente di social media marketing di altissimo livello.
+Genera raccomandazioni strategiche SPECIFICHE e ACTIONABLE per il brand.
+
+Rispondi ESCLUSIVAMENTE con JSON valido:
+{
+  "score": 75,
+  "recommendations": [
+    {
+      "title": "Titolo raccomandazione",
+      "description": "Spiegazione dettagliata",
+      "priority": "alta/media/bassa",
+      "category": "contenuti/engagement/crescita/strategia"
+    }
+  ]
+}
+
+REGOLE:
+- Lo score (0-100) rappresenta la salute complessiva del profilo brand
+- Genera 4-6 raccomandazioni basate sui dati REALI
+- Sii specifico: numeri, frequenze, azioni concrete
+- Categorie: contenuti, engagement, crescita, strategia"""
+
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"brand-rec-{uuid.uuid4().hex[:8]}",
+            system_message=system_msg
+        ).with_model("anthropic", "claude-sonnet-4-5").with_params(max_tokens=3000)
+
+        response = await chat.send_message(UserMessage(text=context))
+        
+        # Try to parse JSON
+        try:
+            import re as re_mod
+            json_match = re_mod.search(r'\{[\s\S]*\}', response)
+            if json_match:
+                result = json_mod.loads(json_match.group())
+                return result
+        except Exception:
+            pass
+        
+        return {"score": 50, "recommendations": [{"title": "Completa il profilo", "description": response[:500], "priority": "alta", "category": "strategia"}]}
+    except Exception as e:
+        logger.error(f"Brand recommendations error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
 # ─── CLAUDE AI ENDPOINTS ───
 
 @api_router.post("/ai/builder-chat")
@@ -2040,17 +2236,20 @@ async def ai_builder_chat(request: Request):
     else:
         payload_text = str(payload) if payload else "Canvas vuoto"
 
-    system_msg = """Sei un esperto di social media marketing e content creation italiano di altissimo livello.
-Il tuo compito è ANALIZZARE ATTENTAMENTE tutto ciò che l'utente mette nel canvas del Builder e fornire insight strategici.
+    system_msg = """Sei un esperto di social media marketing italiano di altissimo livello.
+Il tuo compito è ANALIZZARE ESCLUSIVAMENTE il contenuto reale presente nel canvas del Builder.
 
-REGOLE:
-1. LEGGI ogni singolo elemento nel canvas: link, profili, note, immagini, connessioni tra elementi
-2. Per ogni link/video analizza: hook, struttura, motivo del successo, engagement
-3. Per ogni profilo analizza: nicchia, stile, frequenza, punti di forza
-4. Per le connessioni tra elementi: capisci PERCHÉ l'utente li ha collegati
-5. Rispondi in italiano, sii SPECIFICO e ACTIONABLE con dati concreti
-6. Quando suggerisci contenuti: hook, copy completo, hashtag, CTA, orario migliore
-7. Non mettere limiti alla lunghezza delle risposte - sii dettagliato"""
+REGOLE CRITICHE:
+1. Analizza SOLO gli elementi effettivamente presenti nel canvas (nodi, testi, link, profili, connessioni)
+2. NON inventare dati, strategie generiche o contenuti che non siano basati su ciò che vedi nel canvas
+3. Per ogni nodo di testo: leggi il contenuto e commenta/migliora basandoti su quello
+4. Per ogni nodo link: analizza il link e il suo contesto
+5. Per ogni nodo profilo: analizza i dati reali del profilo (follower, engagement, ecc.)
+6. Per le connessioni tra nodi: spiega il significato della relazione e come ottimizzarla
+7. Se il canvas è vuoto o ha pochi elementi, dillo chiaramente senza inventare
+8. Rispondi in italiano, sii SPECIFICO e basato sui dati reali del canvas
+9. Non generare automaticamente strategie, piani editoriali o suggerimenti non richiesti
+10. Rispondi alla domanda dell'utente usando il contesto del canvas come riferimento"""
 
     # Build conversation history
     history_text = ""

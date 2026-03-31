@@ -13,7 +13,7 @@ import { callBackendApi } from "@/lib/supabaseProxy";
 import {
   Download, Trash2, Play, Music, Hash, Plus,
   Loader2, Video, MessageSquare, Target, Pencil,
-  Sparkles, ChevronDown, ChevronUp, Check, X, ExternalLink,
+  Sparkles, ChevronDown, ChevronUp, Check, X, ExternalLink, Wand2,
 } from "lucide-react";
 
 interface Analysis {
@@ -57,6 +57,7 @@ export default function PEDWorkspace() {
   const { user } = useAuth();
   const { toast } = useToast();
   const { maxPedContents, planLabel, loading: planLoading } = usePlanLimits();
+  const BACKEND = import.meta.env.VITE_BACKEND_URL || "";
 
   const [analyses, setAnalyses] = useState<Analysis[]>([]);
   const [loading, setLoading] = useState(false);
@@ -66,6 +67,8 @@ export default function PEDWorkspace() {
   const [visibleCount, setVisibleCount] = useState(5);
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
   const [cardNotes, setCardNotes] = useState<Record<string, string>>({});
+  const [rewritingId, setRewritingId] = useState<string | null>(null);
+  const [rewriteResult, setRewriteResult] = useState<string | null>(null);
 
   // Load card notes from localStorage
   useEffect(() => {
@@ -80,6 +83,54 @@ export default function PEDWorkspace() {
       if (selectedClient?.id) localStorage.setItem(`ped-card-notes-${selectedClient.id}`, JSON.stringify(updated));
       return updated;
     });
+  };
+
+  // AI Rewrite function
+  const handleAiRewrite = async (content: UserContent) => {
+    if (!selectedClient?.id) return;
+    setRewritingId(content.id);
+    setRewriteResult(null);
+    try {
+      // Fetch brand profile
+      const profileRes = await fetch(`${BACKEND}/api/brand-profile/${selectedClient.id}`);
+      const profileData = await profileRes.json();
+      const brandProfile = profileData.profile || { brand_name: selectedClient.name, brand_niche: selectedClient.niche };
+
+      const analysis = getAnalysis(content.inspiredBy);
+
+      const videoData = {
+        description: analysis?.description || "",
+        hook: content.hook,
+        cuts: content.cuts,
+        cta: content.cta,
+        hashtags: content.hashtags,
+        music: content.music,
+      };
+
+      const res = await fetch(`${BACKEND}/api/ai/ped-rewrite`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ video_data: videoData, brand_profile: brandProfile, client_id: selectedClient.id }),
+      });
+
+      if (!res.ok) throw new Error("AI error");
+
+      const reader = res.body?.getReader();
+      if (!reader) return;
+
+      let text = "";
+      const decoder = new TextDecoder();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        text += decoder.decode(value, { stream: true });
+        setRewriteResult(text);
+      }
+    } catch (e) {
+      toast({ title: "Errore AI Rewrite", variant: "destructive" });
+    } finally {
+      setRewritingId(null);
+    }
   };
 
   // Load imported analyses from localStorage (independent from Analisi Video DB)
@@ -530,6 +581,9 @@ export default function PEDWorkspace() {
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0">
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-primary/50 hover:text-primary" onClick={(e) => { e.stopPropagation(); handleAiRewrite(content); }} title="AI Riscrivimi" disabled={rewritingId === content.id} data-testid={`ai-rewrite-${content.id}`}>
+                          {rewritingId === content.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
+                        </Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); exportPDF(content); }} title="Scarica PDF" data-testid={`pdf-${content.id}`}>
                           <Download className="w-3.5 h-3.5" />
                         </Button>
@@ -663,11 +717,26 @@ export default function PEDWorkspace() {
                               />
                             </div>
 
-                            <div className="flex justify-end">
+                            <div className="flex justify-end gap-2">
+                              <Button size="sm" variant="outline" className="gap-1.5 rounded-full" onClick={(e) => { e.stopPropagation(); handleAiRewrite(content); }} disabled={rewritingId === content.id} data-testid={`ai-btn-${content.id}`}>
+                                {rewritingId === content.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
+                                AI Riscrivimi
+                              </Button>
                               <Button size="sm" className="gap-1.5 rounded-full" onClick={() => { setEditingId(null); toast({ title: "Salvato" }); }} data-testid={`save-${content.id}`}>
                                 <Check className="w-3.5 h-3.5" /> Chiudi
                               </Button>
                             </div>
+
+                            {/* AI Rewrite Result */}
+                            {rewriteResult && editingId === content.id && (
+                              <div className="border border-primary/20 rounded-xl p-4 bg-primary/[0.03]" data-testid={`ai-result-${content.id}`}>
+                                <div className="flex items-center gap-2 mb-3">
+                                  <Sparkles className="w-4 h-4 text-primary" />
+                                  <span className="text-xs font-semibold text-primary">Strategia AI su misura</span>
+                                </div>
+                                <div className="text-sm text-foreground/80 whitespace-pre-wrap leading-relaxed">{rewriteResult}</div>
+                              </div>
+                            )}
                           </div>
                         </motion.div>
                       )}

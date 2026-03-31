@@ -20,6 +20,7 @@ import Collaborators from "./pages/Collaborators";
 import Affiliates from "./pages/Affiliates";
 import Workflow from "./pages/Workflow";
 import Competitors from "./pages/Competitors";
+import BrandProfile from "./pages/BrandProfile";
 
 import Auth from "./pages/Auth";
 import AuthCallback from "./pages/AuthCallback";
@@ -96,6 +97,7 @@ const App = () => (
                   <Route path="/affiliates" element={<Affiliates />} />
                   <Route path="/workflow" element={<Workflow />} />
                   <Route path="/competitors" element={<Competitors />} />
+                  <Route path="/brand-profile" element={<BrandProfile />} />
                   <Route path="/video-analysis" element={<Navigate to="/competitors?tab=analysis" replace />} />
                   
                 </Route>
