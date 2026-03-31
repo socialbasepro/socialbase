@@ -213,7 +213,7 @@ export default function Landing() {
             className="mt-10 flex items-center justify-center gap-4"
           >
             <Link to="/auth">
-              <Button size="lg" className="rounded-full bg-white text-[#0a0a0a] hover:bg-white/90 px-8 h-12 text-base font-medium gap-2 shadow-2xl shadow-white/10">
+              <Button size="lg" className="rounded-full bg-white text-[#0a0a0a] hover:bg-white/90 px-8 h-12 text-base font-medium gap-2">
                 Inizia gratis <ArrowRight className="w-4 h-4" />
               </Button>
             </Link>
