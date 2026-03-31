@@ -2501,6 +2501,328 @@ async def tiktok_oauth_callback(request: Request, code: str = "", state: str = "
         return {"success": False, "redirect": f"{redirect_url}?error=oauth_failed", "error": str(e)}
 
 
+# ─── TIKTOK API: TOKEN REFRESH + DATA + VIDEO POSTING ───
+
+async def refresh_tiktok_token(account_doc: dict) -> dict | None:
+    """Refresh a TikTok access token using the stored refresh_token.
+    Returns updated account fields or None on failure."""
+    refresh_tok = account_doc.get("refresh_token", "")
+    if not refresh_tok:
+        return None
+
+    tiktok_client_key = os.environ.get("TIKTOK_CLIENT_KEY", "")
+    tiktok_client_secret = os.environ.get("TIKTOK_CLIENT_SECRET", "")
+    if not tiktok_client_key or not tiktok_client_secret:
+        return None
+
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            resp = await client.post(
+                "https://open.tiktokapis.com/v2/oauth/token/",
+                data={
+                    "client_key": tiktok_client_key,
+                    "client_secret": tiktok_client_secret,
+                    "grant_type": "refresh_token",
+                    "refresh_token": refresh_tok,
+                },
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+            data = resp.json()
+
+        new_access = data.get("access_token", "")
+        new_refresh = data.get("refresh_token", "") or refresh_tok
+        expires_in = data.get("expires_in", 86400)
+
+        if not new_access:
+            logger.error(f"TikTok token refresh failed: {data}")
+            return None
+
+        from datetime import timedelta
+        new_expires = (datetime.now(timezone.utc) + timedelta(seconds=expires_in)).isoformat()
+
+        update_fields = {
+            "access_token": new_access,
+            "refresh_token": new_refresh,
+            "token_expires_at": new_expires,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        await db.social_accounts.update_one(
+            {"id": account_doc["id"]},
+            {"$set": update_fields}
+        )
+        logger.info(f"TikTok token refreshed for @{account_doc.get('username', '?')}")
+        return {**account_doc, **update_fields}
+    except Exception as e:
+        logger.error(f"TikTok token refresh error: {e}")
+        return None
+
+
+async def get_valid_tiktok_account(account_id: str) -> dict:
+    """Get a TikTok social_account with a valid (refreshed if needed) access_token."""
+    account = await db.social_accounts.find_one({"id": account_id, "platform": "tiktok"}, {"_id": 0})
+    if not account:
+        raise HTTPException(status_code=404, detail="Account TikTok non trovato")
+
+    # Check if token is expired or expiring soon (within 1 hour)
+    expires_at = account.get("token_expires_at", "")
+    if expires_at:
+        try:
+            exp_dt = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+            from datetime import timedelta
+            if exp_dt < datetime.now(timezone.utc) + timedelta(hours=1):
+                refreshed = await refresh_tiktok_token(account)
+                if refreshed:
+                    account = refreshed
+                else:
+                    raise HTTPException(status_code=401, detail="Token TikTok scaduto. Ricollega l'account.")
+        except (ValueError, TypeError):
+            pass
+
+    if not account.get("access_token"):
+        raise HTTPException(status_code=401, detail="Token TikTok non disponibile. Ricollega l'account.")
+
+    return account
+
+
+@api_router.get("/tiktok/user-info")
+async def tiktok_user_info(account_id: str):
+    """Fetch TikTok user profile stats using the stored access token."""
+    account = await get_valid_tiktok_account(account_id)
+    access_token = account["access_token"]
+
+    fields = "open_id,union_id,avatar_url,display_name,bio_description,profile_deep_link,is_verified,follower_count,following_count,likes_count,video_count"
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            resp = await client.get(
+                f"https://open.tiktokapis.com/v2/user/info/?fields={fields}",
+                headers={"Authorization": f"Bearer {access_token}"},
+            )
+            data = resp.json()
+
+        user_data = data.get("data", {}).get("user", {})
+        error_info = data.get("error", {})
+        if error_info.get("code") and error_info["code"] != "ok":
+            logger.warning(f"TikTok user info error: {error_info}")
+            return {"success": False, "error": error_info.get("message", "API error"), "user": {}}
+
+        return {
+            "success": True,
+            "user": {
+                "display_name": user_data.get("display_name", account.get("display_name", "")),
+                "username": account.get("username", ""),
+                "avatar_url": user_data.get("avatar_url", account.get("avatar_url", "")),
+                "bio": user_data.get("bio_description", ""),
+                "is_verified": user_data.get("is_verified", False),
+                "follower_count": user_data.get("follower_count", 0),
+                "following_count": user_data.get("following_count", 0),
+                "likes_count": user_data.get("likes_count", 0),
+                "video_count": user_data.get("video_count", 0),
+                "profile_deep_link": user_data.get("profile_deep_link", ""),
+            },
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"TikTok user info fetch error: {e}")
+        return {"success": False, "error": str(e), "user": {}}
+
+
+@api_router.post("/tiktok/videos")
+async def tiktok_video_list(request: Request):
+    """Fetch user's recent TikTok videos."""
+    body = await request.json()
+    account_id = body.get("account_id", "")
+    cursor = body.get("cursor", None)
+    max_count = min(body.get("max_count", 20), 20)
+
+    account = await get_valid_tiktok_account(account_id)
+    access_token = account["access_token"]
+
+    fields = "id,title,video_description,duration,cover_image_url,share_url,view_count,like_count,comment_count,share_count,create_time"
+    payload: dict = {"max_count": max_count}
+    if cursor:
+        payload["cursor"] = cursor
+
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            resp = await client.post(
+                f"https://open.tiktokapis.com/v2/video/list/?fields={fields}",
+                json=payload,
+                headers={
+                    "Authorization": f"Bearer {access_token}",
+                    "Content-Type": "application/json",
+                },
+            )
+            data = resp.json()
+
+        error_info = data.get("error", {})
+        if error_info.get("code") and error_info["code"] != "ok":
+            logger.warning(f"TikTok video list error: {error_info}")
+            return {"success": False, "error": error_info.get("message", "API error"), "videos": []}
+
+        video_data = data.get("data", {})
+        videos = video_data.get("videos", [])
+        has_more = video_data.get("has_more", False)
+        next_cursor = video_data.get("cursor", None)
+
+        return {
+            "success": True,
+            "videos": videos,
+            "has_more": has_more,
+            "cursor": next_cursor,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"TikTok video list error: {e}")
+        return {"success": False, "error": str(e), "videos": []}
+
+
+class TikTokPostRequest(BaseModel):
+    account_id: str
+    title: str = ""
+    privacy_level: str = "SELF_ONLY"
+    disable_comment: bool = False
+    disable_duet: bool = False
+    disable_stitch: bool = False
+
+
+@api_router.post("/tiktok/post-video")
+async def tiktok_post_video(request: Request):
+    """Upload and publish a video to TikTok using FILE_UPLOAD source.
+    Expects multipart form: video file + JSON fields."""
+    import tempfile
+
+    form = await request.form()
+    video_file = form.get("video")
+    account_id = form.get("account_id", "")
+    title = form.get("title", "")
+    privacy_level = form.get("privacy_level", "SELF_ONLY")
+
+    if not video_file or not hasattr(video_file, "read"):
+        raise HTTPException(status_code=400, detail="File video mancante")
+    if not account_id:
+        raise HTTPException(status_code=400, detail="account_id mancante")
+
+    account = await get_valid_tiktok_account(str(account_id))
+    access_token = account["access_token"]
+
+    # Save video to temp file
+    video_bytes = await video_file.read()
+    video_size = len(video_bytes)
+    chunk_size = min(video_size, 10 * 1024 * 1024)  # 10MB chunks max
+    total_chunks = (video_size + chunk_size - 1) // chunk_size
+
+    try:
+        # Step 1: Init upload
+        init_payload = {
+            "post_info": {
+                "title": str(title)[:2200],
+                "privacy_level": privacy_level,
+                "disable_comment": False,
+                "disable_duet": False,
+                "disable_stitch": False,
+            },
+            "source_info": {
+                "source": "FILE_UPLOAD",
+                "video_size": video_size,
+                "chunk_size": chunk_size,
+                "total_chunk_count": total_chunks,
+            },
+        }
+
+        async with httpx.AsyncClient(timeout=30) as client:
+            init_resp = await client.post(
+                "https://open.tiktokapis.com/v2/post/publish/video/init/",
+                json=init_payload,
+                headers={
+                    "Authorization": f"Bearer {access_token}",
+                    "Content-Type": "application/json; charset=UTF-8",
+                },
+            )
+            init_data = init_resp.json()
+
+        error_info = init_data.get("error", {})
+        if error_info.get("code") and error_info["code"] != "ok":
+            logger.error(f"TikTok post init error: {init_data}")
+            return {"success": False, "error": error_info.get("message", "Errore inizializzazione upload"), "publish_id": None}
+
+        publish_id = init_data.get("data", {}).get("publish_id", "")
+        upload_url = init_data.get("data", {}).get("upload_url", "")
+
+        if not upload_url:
+            return {"success": False, "error": "URL di upload non ricevuto da TikTok", "publish_id": None}
+
+        # Step 2: Upload video chunks
+        async with httpx.AsyncClient(timeout=120) as client:
+            for i in range(total_chunks):
+                start = i * chunk_size
+                end = min(start + chunk_size, video_size)
+                chunk = video_bytes[start:end]
+
+                headers = {
+                    "Content-Range": f"bytes {start}-{end - 1}/{video_size}",
+                    "Content-Type": "video/mp4",
+                }
+                upload_resp = await client.put(upload_url, content=chunk, headers=headers)
+                if upload_resp.status_code not in (200, 201, 206):
+                    logger.error(f"TikTok chunk upload failed: {upload_resp.status_code} {upload_resp.text}")
+                    return {"success": False, "error": f"Upload chunk {i+1}/{total_chunks} fallito", "publish_id": publish_id}
+
+        logger.info(f"TikTok video uploaded for @{account.get('username', '?')}, publish_id={publish_id}")
+        return {
+            "success": True,
+            "publish_id": publish_id,
+            "message": "Video caricato su TikTok! La pubblicazione è in elaborazione.",
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"TikTok post video error: {e}")
+        return {"success": False, "error": str(e), "publish_id": None}
+
+
+@api_router.get("/tiktok/publish-status")
+async def tiktok_publish_status(account_id: str, publish_id: str):
+    """Check the publishing status of a TikTok video."""
+    account = await get_valid_tiktok_account(account_id)
+    access_token = account["access_token"]
+
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            resp = await client.post(
+                "https://open.tiktokapis.com/v2/post/publish/status/fetch/",
+                json={"publish_id": publish_id},
+                headers={
+                    "Authorization": f"Bearer {access_token}",
+                    "Content-Type": "application/json",
+                },
+            )
+            data = resp.json()
+
+        status = data.get("data", {}).get("status", "UNKNOWN")
+        return {"success": True, "status": status, "raw": data.get("data", {})}
+    except Exception as e:
+        logger.error(f"TikTok publish status error: {e}")
+        return {"success": False, "status": "ERROR", "error": str(e)}
+
+
+@api_router.post("/tiktok/refresh-token")
+async def tiktok_refresh_token_endpoint(request: Request):
+    """Manually refresh a TikTok account token."""
+    body = await request.json()
+    account_id = body.get("account_id", "")
+    account = await db.social_accounts.find_one({"id": account_id, "platform": "tiktok"}, {"_id": 0})
+    if not account:
+        raise HTTPException(status_code=404, detail="Account TikTok non trovato")
+
+    refreshed = await refresh_tiktok_token(account)
+    if refreshed:
+        return {"success": True, "message": "Token aggiornato con successo"}
+    else:
+        return {"success": False, "error": "Impossibile aggiornare il token. Ricollega l'account."}
+
 
 # ─── STRIPE PAYMENT ENDPOINTS ───
 
