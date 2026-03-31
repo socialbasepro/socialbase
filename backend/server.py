@@ -2623,7 +2623,7 @@ async def tiktok_sandbox_callback(code: str = "", state: str = "", error: str = 
                     "client_secret": tiktok_client_secret,
                     "code": code,
                     "grant_type": "authorization_code",
-                    "redirect_uri": "http://localhost:8001/callback",
+                    "redirect_uri": "http://127.0.0.1:8001/callback",
                 },
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
             )
