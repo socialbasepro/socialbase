@@ -2594,6 +2594,77 @@ async def proxy_supabase_function_stream(function_name: str, request: Request):
 app.include_router(api_router)
 app.include_router(auth_db_router, prefix="/api")
 
+# ─── TIKTOK SANDBOX CALLBACK (root level for http://localhost:8001/callback) ───
+@app.get("/callback")
+async def tiktok_sandbox_callback(code: str = "", state: str = "", error: str = ""):
+    """Alias at /callback for TikTok sandbox redirect URI."""
+    from fastapi.responses import RedirectResponse
+    import base64
+    try:
+        state_data = json_mod.loads(base64.b64decode(state))
+    except:
+        state_data = {}
+    redirect_url = state_data.get("redirectUrl", "/accounts")
+    client_id = state_data.get("clientId", "")
+    workspace_id = state_data.get("workspaceId", "")
+    user_id = state_data.get("userId", "")
+    if error or not code:
+        return RedirectResponse(url=f"{redirect_url}?error=oauth_denied")
+    tiktok_client_key = os.environ.get("TIKTOK_CLIENT_KEY", "")
+    tiktok_client_secret = os.environ.get("TIKTOK_CLIENT_SECRET", "")
+    if not tiktok_client_key or not tiktok_client_secret:
+        return RedirectResponse(url=f"{redirect_url}?error=missing_config")
+    try:
+        async with httpx.AsyncClient(timeout=30) as hc:
+            token_resp = await hc.post(
+                "https://open.tiktokapis.com/v2/oauth/token/",
+                data={
+                    "client_key": tiktok_client_key,
+                    "client_secret": tiktok_client_secret,
+                    "code": code,
+                    "grant_type": "authorization_code",
+                    "redirect_uri": "http://localhost:8001/callback",
+                },
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+            token_data = token_resp.json()
+        access_token = token_data.get("access_token", "")
+        open_id = token_data.get("open_id", "")
+        refresh_token = token_data.get("refresh_token", "")
+        expires_in = token_data.get("expires_in", 86400)
+        if not access_token:
+            logger.error(f"TikTok sandbox token exchange failed: {token_data}")
+            return RedirectResponse(url=f"{redirect_url}?error=oauth_failed")
+        async with httpx.AsyncClient(timeout=15) as hc:
+            user_resp = await hc.get(
+                "https://open.tiktokapis.com/v2/user/info/?fields=open_id,union_id,avatar_url,display_name,username",
+                headers={"Authorization": f"Bearer {access_token}"},
+            )
+            user_data = user_resp.json().get("data", {}).get("user", {})
+        username = user_data.get("username", "") or user_data.get("display_name", open_id)
+        display_name = user_data.get("display_name", username)
+        avatar_url = user_data.get("avatar_url", "")
+        from datetime import timedelta
+        expires_at = (datetime.now(timezone.utc) + timedelta(seconds=expires_in)).isoformat()
+        account_doc = {
+            "id": str(uuid.uuid4()),
+            "client_id": client_id, "workspace_id": workspace_id, "user_id": user_id,
+            "provider": "tiktok", "platform": "tiktok",
+            "username": username, "display_name": display_name, "avatar_url": avatar_url,
+            "access_token": access_token, "refresh_token": refresh_token,
+            "token_expires_at": expires_at, "open_id": open_id,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        db = app.state.db
+        await db.social_accounts.delete_many({"client_id": client_id, "platform": "tiktok"})
+        await db.social_accounts.insert_one(account_doc)
+        logger.info(f"TikTok sandbox account connected: @{username}")
+        return RedirectResponse(url=f"{redirect_url}?connected={username}")
+    except Exception as e:
+        logger.error(f"TikTok sandbox OAuth error: {e}")
+        return RedirectResponse(url=f"{redirect_url}?error=oauth_failed")
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
