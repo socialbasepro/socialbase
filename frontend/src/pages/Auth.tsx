@@ -180,7 +180,7 @@ export default function Auth() {
                   onClick={() => setLanguage(lang)}
                   className={`px-4 py-2 text-sm flex items-center gap-1.5 transition-all duration-200 ${
                     language === lang 
-                      ? "bg-primary text-[#0A0A0A]" 
+                      ? "bg-primary text-white" 
                       : "text-[#999] hover:text-white hover:bg-white/5"
                   }`}
                   data-testid={`lang-${lang}`}
@@ -240,7 +240,7 @@ export default function Auth() {
                     id="accept-terms"
                     checked={acceptTerms}
                     onCheckedChange={(checked) => setAcceptTerms(checked === true)}
-                    className="mt-0.5 data-[state=checked]:bg-primary data-[state=checked]:text-[#0A0A0A]"
+                    className="mt-0.5 data-[state=checked]:bg-primary data-[state=checked]:text-white"
                     data-testid="terms-checkbox"
                   />
                   <label htmlFor="accept-terms" className="text-xs text-muted-foreground leading-relaxed cursor-pointer">
@@ -256,7 +256,7 @@ export default function Auth() {
                     id="accept-privacy"
                     checked={acceptPrivacy}
                     onCheckedChange={(checked) => setAcceptPrivacy(checked === true)}
-                    className="mt-0.5 data-[state=checked]:bg-primary data-[state=checked]:text-[#0A0A0A]"
+                    className="mt-0.5 data-[state=checked]:bg-primary data-[state=checked]:text-white"
                     data-testid="privacy-checkbox"
                   />
                   <label htmlFor="accept-privacy" className="text-xs text-muted-foreground leading-relaxed cursor-pointer">
@@ -343,8 +343,8 @@ export default function Auth() {
             className="text-center"
           >
             <div className="inline-flex items-center gap-2 rounded-full px-4 py-2 mb-6" style={{ background: "rgba(255, 218, 51, 0.06)" }}>
-              <Sparkles className="w-4 h-4 text-[#FFDA33]" />
-              <span className="text-sm font-medium text-[#FFDA33]">Social Command Center</span>
+              <Sparkles className="w-4 h-4 text-[#8b5cf6]" />
+              <span className="text-sm font-medium text-[#8b5cf6]">Social Command Center</span>
             </div>
             
             <h2 className="text-3xl sm:text-4xl font-heading font-bold text-white mb-4">
@@ -378,7 +378,7 @@ export default function Auth() {
               </div>
               <div className="text-left">
                 <div className="flex items-center gap-1">
-                  <Users className="w-4 h-4 text-[#FFDA33]" />
+                  <Users className="w-4 h-4 text-[#8b5cf6]" />
                   <span className="text-sm font-bold text-white">500+</span>
                 </div>
                 <span className="text-xs text-[#999]">creator attivi</span>

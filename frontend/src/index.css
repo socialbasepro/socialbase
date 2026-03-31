@@ -26,8 +26,8 @@
     --popover: 0 0% 10%;
     --popover-foreground: 0 0% 100%;
 
-    --primary: 47 100% 60%;
-    --primary-foreground: 0 0% 4%;
+    --primary: 263 86% 66%;
+    --primary-foreground: 0 0% 100%;
 
     --secondary: 0 0% 16%;
     --secondary-foreground: 0 0% 100%;
@@ -44,25 +44,25 @@
     --success: 142 71% 45%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 47 100% 60%;
+    --warning: 38 92% 50%;
     --warning-foreground: 0 0% 4%;
 
     --pending: 0 0% 40%;
 
     --border: 0 0% 0% / 0;
     --input: 0 0% 10%;
-    --ring: 47 100% 60%;
+    --ring: 263 86% 66%;
 
     --radius: 14px;
 
     --sidebar-background: 0 0% 4%;
     --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 47 100% 60%;
-    --sidebar-primary-foreground: 0 0% 4%;
+    --sidebar-primary: 263 86% 66%;
+    --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 0 0% 10%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 0 0% 0% / 0;
-    --sidebar-ring: 47 100% 60%;
+    --sidebar-ring: 263 86% 66%;
 
     --font-heading: 'Outfit', sans-serif;
     --font-body: 'Outfit', sans-serif;
@@ -95,7 +95,7 @@
   h4, h5, h6 { font-weight: 500; }
 
   ::selection {
-    background: rgba(255, 218, 51, 0.2);
+    background: rgba(139, 92, 246, 0.2);
     color: white;
   }
 }
@@ -133,13 +133,13 @@
   /* ─── Pill buttons ─── */
   .btn-primary {
     @apply rounded-full font-medium transition-all duration-300 active:scale-[0.97];
-    background: #FFDA33;
-    color: #0A0A0A;
-    box-shadow: 0 0 20px rgba(255, 218, 51, 0.15);
+    background: #8b5cf6;
+    color: #FFFFFF;
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.15);
   }
   .btn-primary:hover {
-    background: #FFE566;
-    box-shadow: 0 0 40px rgba(255, 218, 51, 0.25);
+    background: #a78bfa;
+    box-shadow: 0 0 40px rgba(139, 92, 246, 0.25);
   }
 
   .btn-ghost {
@@ -176,7 +176,7 @@
   /* ─── Overline label ─── */
   .overline {
     @apply text-xs uppercase font-medium;
-    color: #FFDA33;
+    color: #8b5cf6;
     letter-spacing: 0.2em;
   }
 
@@ -201,14 +201,14 @@
 
 @layer utilities {
   .text-gradient-gold {
-    background: linear-gradient(135deg, #FFDA33, #FFF0AA);
+    background: linear-gradient(135deg, #8b5cf6, #c4b5fd);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
 
   .glow-gold {
-    box-shadow: 0 0 40px rgba(255, 218, 51, 0.12);
+    box-shadow: 0 0 40px rgba(139, 92, 246, 0.12);
   }
 
   .bg-grid {
@@ -281,6 +281,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   transform: translateY(-50%);
   width: 3px;
   height: 60%;
-  background: #FFDA33;
+  background: #8b5cf6;
   border-radius: 0 3px 3px 0;
 }

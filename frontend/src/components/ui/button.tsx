@@ -9,7 +9,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-[0_0_20px_rgba(255,218,51,0.15)] hover:bg-[#FFE566] hover:shadow-[0_0_40px_rgba(255,218,51,0.25)]",
+        default: "bg-primary text-primary-foreground shadow-[0_0_20px_rgba(139,92,246,0.15)] hover:bg-violet-400 hover:shadow-[0_0_40px_rgba(139,92,246,0.25)]",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline: "bg-transparent text-muted-foreground shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] hover:text-foreground hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)] hover:bg-white/[0.03]",
         secondary: "bg-[#1a1a1a] text-foreground shadow-[0_4px_20px_rgba(0,0,0,0.4)] hover:bg-[#222222] hover:shadow-[0_8px_30px_rgba(0,0,0,0.5)]",

@@ -101,7 +101,7 @@ function getVideoUrl(item: ContentItem): string {
 
 function ProfileAvatar({ src, username }: { src: string | null; username: string }) {
   const [f, setF] = useState(false);
-  const fb = `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=1a1a1a&color=FFDA33&bold=true&size=128`;
+  const fb = `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=1a1a1a&color=8b5cf6&bold=true&size=128`;
   return <img src={f || !src ? fb : src} alt={username} className="w-10 h-10 rounded-full object-cover" onError={() => setF(true)} />;
 }
 

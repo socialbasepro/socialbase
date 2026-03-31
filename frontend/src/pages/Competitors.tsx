@@ -103,7 +103,7 @@ function PlatformIcon({ platform, className }: { platform: string; className?: s
 function ProfileAvatar({ src, username, size = "md" }: { src: string | null; username: string; size?: "sm" | "md" | "lg" }) {
   const [f, setF] = useState(false);
   const s = { sm: "w-7 h-7", md: "w-10 h-10", lg: "w-14 h-14" };
-  const fb = `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=1a1a1a&color=FFDA33&bold=true&size=128`;
+  const fb = `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=1a1a1a&color=8b5cf6&bold=true&size=128`;
   return <img src={f || !src ? fb : src} alt={username} className={cn(s[size], "rounded-full object-cover")} onError={() => setF(true)} />;
 }
 

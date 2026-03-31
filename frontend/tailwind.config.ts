@@ -19,12 +19,12 @@ export default {
       colors: {
         border: "transparent",
         input: "#1a1a1a",
-        ring: "#FFDA33",
+        ring: "#8b5cf6",
         background: "#0A0A0A",
         foreground: "#FFFFFF",
         primary: {
-          DEFAULT: "#FFDA33",
-          foreground: "#0A0A0A",
+          DEFAULT: "#8b5cf6",
+          foreground: "#FFFFFF",
         },
         secondary: {
           DEFAULT: "#2a2a2a",
@@ -39,7 +39,7 @@ export default {
           foreground: "#FFFFFF",
         },
         warning: {
-          DEFAULT: "#FFDA33",
+          DEFAULT: "#f59e0b",
           foreground: "#0A0A0A",
         },
         pending: "#666666",
@@ -62,12 +62,12 @@ export default {
         sidebar: {
           DEFAULT: "#0A0A0A",
           foreground: "#FFFFFF",
-          primary: "#FFDA33",
-          "primary-foreground": "#0A0A0A",
+          primary: "#8b5cf6",
+          "primary-foreground": "#FFFFFF",
           accent: "#1a1a1a",
           "accent-foreground": "#FFFFFF",
           border: "transparent",
-          ring: "#FFDA33",
+          ring: "#8b5cf6",
         },
         tiktok: "#FF0050",
       },
@@ -93,8 +93,8 @@ export default {
           to: { opacity: "1", transform: "translateY(0)" },
         },
         "pulse-glow": {
-          "0%, 100%": { boxShadow: "0 0 20px rgba(255, 218, 51, 0.15)" },
-          "50%": { boxShadow: "0 0 50px rgba(255, 218, 51, 0.3)" },
+          "0%, 100%": { boxShadow: "0 0 20px rgba(139, 92, 246, 0.15)" },
+          "50%": { boxShadow: "0 0 50px rgba(139, 92, 246, 0.3)" },
         },
         "float": {
           "0%, 100%": { transform: "translateY(0px)" },
@@ -112,8 +112,8 @@ export default {
         "float": "0 8px 30px rgba(0, 0, 0, 0.5)",
         "float-lg": "0 16px 50px rgba(0, 0, 0, 0.6)",
         "float-hover": "0 20px 60px rgba(0, 0, 0, 0.7)",
-        "glow": "0 0 40px rgba(255, 218, 51, 0.12)",
-        "glow-strong": "0 0 60px rgba(255, 218, 51, 0.2)",
+        "glow": "0 0 40px rgba(139, 92, 246, 0.12)",
+        "glow-strong": "0 0 60px rgba(139, 92, 246, 0.2)",
         "inner-light": "inset 0 1px 0 rgba(255,255,255,0.05)",
       },
     },
