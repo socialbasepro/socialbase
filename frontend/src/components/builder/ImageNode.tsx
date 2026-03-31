@@ -5,22 +5,22 @@ import { NodeDeleteButton } from "./NodeDeleteButton";
 
 function ImageNode({ id, data, selected }: { id: string; selected?: boolean; data: { url: string; fileName?: string; isGrouped?: boolean; onDelete: (id: string) => void } }) {
   return (
-    <div className="min-w-[120px] rounded-xl bg-card shadow-lg">
-      <NodeResizer minWidth={100} minHeight={60} isVisible={selected} lineClassName="!border-primary/40" handleClassName="!w-2.5 !h-2.5 !bg-primary !border-2 !border-card !rounded-sm" />
-      {!data.isGrouped && <Handle type="target" position={Position.Left} className="!w-3 !h-3 !bg-primary !border-2 !border-card" />}
-      {!data.isGrouped && <Handle type="source" position={Position.Right} className="!w-3 !h-3 !bg-primary !border-2 !border-card" />}
+    <div className={`min-w-[120px] builder-node overflow-hidden ${selected ? "selected" : ""}`} data-testid={`image-node-${id}`}>
+      <NodeResizer minWidth={100} minHeight={60} isVisible={selected} lineClassName="!border-primary/30" handleClassName="!w-2 !h-2 !bg-primary !border-2 !border-[#0d0d0d] !rounded-sm" />
+      {!data.isGrouped && <Handle type="target" position={Position.Left} className="builder-handle builder-handle-input" />}
+      {!data.isGrouped && <Handle type="source" position={Position.Right} className="builder-handle builder-handle-output" />}
 
-      <div className="p-3">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-accent/10 text-accent-foreground">
-            <Image className="w-3 h-3" />
-            Immagine
-          </div>
-          <NodeDeleteButton id={id} onDelete={data.onDelete} />
+      <div className="builder-node-header px-3 py-2 rounded-t-[11px] flex items-center justify-between">
+        <div className="flex items-center gap-1.5">
+          <Image className="w-3 h-3 text-emerald-400/70" />
+          <span className="text-[10px] font-semibold text-white/50 uppercase tracking-wider">Immagine</span>
         </div>
-        <img src={data.url} alt={data.fileName || "Immagine"} className="w-full rounded-lg object-cover max-h-[200px]" />
+        <NodeDeleteButton id={id} onDelete={data.onDelete} />
+      </div>
+      <div className="p-2">
+        <img src={data.url} alt={data.fileName || "Immagine"} className="w-full rounded-lg object-cover max-h-[200px] opacity-90" />
         {data.fileName && (
-          <p className="text-[10px] text-muted-foreground mt-1.5 truncate">{data.fileName}</p>
+          <p className="text-[10px] text-white/30 mt-1.5 truncate px-1">{data.fileName}</p>
         )}
       </div>
     </div>

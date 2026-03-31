@@ -1,7 +1,6 @@
 import { Handle, Position, NodeResizer } from "@xyflow/react";
 import { Heart, Play, ExternalLink, Instagram } from "lucide-react";
 import { memo, useState } from "react";
-import { cn } from "@/lib/utils";
 import { NodeDeleteButton } from "./NodeDeleteButton";
 
 function TikTokIcon({ className }: { className?: string }) {
@@ -36,54 +35,51 @@ function CompetitorVideoNode({ id, data, selected }: { id: string; selected?: bo
   const isTikTok = data.platform === "tiktok";
 
   return (
-    <div className="w-[200px] rounded-xl bg-card shadow-lg overflow-hidden border border-border/50" data-testid={`competitor-video-node-${id}`}>
-      <NodeResizer minWidth={160} minHeight={120} isVisible={selected} lineClassName="!border-primary/40" handleClassName="!w-2.5 !h-2.5 !bg-primary !border-2 !border-card !rounded-sm" />
-      {!data.isGrouped && <Handle type="target" position={Position.Left} className="!w-3 !h-3 !bg-primary !border-2 !border-card" />}
-      {!data.isGrouped && <Handle type="source" position={Position.Right} className="!w-3 !h-3 !bg-primary !border-2 !border-card" />}
+    <div className={`w-[200px] builder-node overflow-hidden ${selected ? "selected" : ""}`} data-testid={`competitor-video-node-${id}`}>
+      <NodeResizer minWidth={160} minHeight={120} isVisible={selected} lineClassName="!border-primary/30" handleClassName="!w-2 !h-2 !bg-primary !border-2 !border-[#0d0d0d] !rounded-sm" />
+      {!data.isGrouped && <Handle type="target" position={Position.Left} className="builder-handle builder-handle-input" />}
+      {!data.isGrouped && <Handle type="source" position={Position.Right} className="builder-handle builder-handle-output" />}
 
       {/* Cover image */}
-      <div className="relative aspect-[9/16] bg-muted/30 overflow-hidden">
+      <div className="relative aspect-[9/16] bg-black/30 overflow-hidden">
         {data.cover_url && !imgFailed ? (
-          <img src={data.cover_url} alt="" className="w-full h-full object-cover" onError={() => setImgFailed(true)} />
+          <img src={data.cover_url} alt="" className="w-full h-full object-cover opacity-80" onError={() => setImgFailed(true)} />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-b from-muted/20 to-muted/60">
-            <Play className="w-8 h-8 text-muted-foreground/30" />
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-b from-white/3 to-white/8">
+            <Play className="w-8 h-8 text-white/15" />
           </div>
         )}
-        {/* Gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0d0d0d] via-transparent to-transparent" />
 
         {/* Platform badge */}
-        <div className={cn("absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold backdrop-blur-sm",
-          isTikTok ? "bg-black/50 text-white" : "bg-black/50 text-pink-400"
-        )}>
+        <div className="absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold backdrop-blur-md bg-black/40 border border-white/8 text-white/70">
           {isTikTok ? <TikTokIcon className="w-2.5 h-2.5" /> : <Instagram className="w-2.5 h-2.5" />}
           {isTikTok ? "TikTok" : "IG"}
         </div>
 
-        {/* Stats overlay at bottom */}
+        {/* Stats overlay */}
         <div className="absolute bottom-0 left-0 right-0 p-2">
-          <p className="text-[10px] text-white/80 font-medium truncate mb-1">@{data.username}</p>
-          <div className="flex items-center gap-2 text-[9px] text-white/90">
+          <p className="text-[10px] text-white/60 font-medium truncate mb-1">@{data.username}</p>
+          <div className="flex items-center gap-2 text-[9px] text-white/70">
             {data.plays > 0 && (
               <span className="flex items-center gap-0.5">
-                <Play className="w-2.5 h-2.5 fill-white" />{formatK(data.plays)}
+                <Play className="w-2.5 h-2.5 fill-white/70" />{formatK(data.plays)}
               </span>
             )}
             <span className="flex items-center gap-0.5">
-              <Heart className="w-2.5 h-2.5 text-rose-400 fill-rose-400" />{formatK(data.likes)}
+              <Heart className="w-2.5 h-2.5 text-rose-400/80 fill-rose-400/80" />{formatK(data.likes)}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Footer with actions */}
+      {/* Footer */}
       <div className="px-2 py-1.5 flex items-center justify-between">
-        <a href={data.url} target="_blank" rel="noopener noreferrer" className="p-1 rounded hover:bg-muted transition-colors" data-testid={`video-link-${id}`}>
-          <ExternalLink className="w-3 h-3 text-muted-foreground" />
+        <a href={data.url} target="_blank" rel="noopener noreferrer" className="p-1 rounded hover:bg-white/5 transition-colors" data-testid={`video-link-${id}`}>
+          <ExternalLink className="w-3 h-3 text-white/30" />
         </a>
         {data.description && (
-          <p className="text-[8px] text-muted-foreground truncate flex-1 mx-1" title={data.description}>
+          <p className="text-[8px] text-white/25 truncate flex-1 mx-1" title={data.description}>
             {data.description.slice(0, 40)}
           </p>
         )}

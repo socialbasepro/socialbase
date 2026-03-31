@@ -1,5 +1,5 @@
 import { Handle, Position, NodeResizer } from "@xyflow/react";
-import { BarChart3, Users, Eye, Zap, Heart, TrendingUp, Play, UserPlus } from "lucide-react";
+import { BarChart3, Users, Eye, Zap, Heart, TrendingUp, Play } from "lucide-react";
 import { memo } from "react";
 import { NodeDeleteButton } from "./NodeDeleteButton";
 
@@ -27,7 +27,6 @@ function DashboardNode({ id, data, selected }: { id: string; selected?: boolean;
   const isInstagram = data.platform === "instagram";
   const isTiktok = data.platform === "tiktok";
 
-  // TikTok profile stats (from social-analytics response)
   const tiktokProfile = isTiktok ? analytics?.profile : null;
   const tiktokAggregates = isTiktok ? analytics?.aggregates : null;
 
@@ -41,7 +40,6 @@ function DashboardNode({ id, data, selected }: { id: string; selected?: boolean;
   
   const tiktokLikesTotal = tiktokProfile?.likes_count || 0;
 
-  // Instagram insights
   const getInsightValue = (name: string) => {
     const metric = analytics?.insights?.find((m: any) => m.name === name);
     if (!metric) return 0;
@@ -58,29 +56,24 @@ function DashboardNode({ id, data, selected }: { id: string; selected?: boolean;
   const comments = tiktokAggregates?.totalComments || 0;
   const shares = tiktokAggregates?.totalShares || 0;
   
-  // Calculate engagement rate for TikTok
   const engagementRate = isTiktok && views > 0 
     ? ((likes + comments + shares) / views) * 100 
     : 0;
 
-  const platformColor = isInstagram
-    ? "from-pink-500 to-purple-600"
-    : "from-pink-500 to-cyan-400";
-
   return (
-    <div className="min-w-[220px] rounded-xl bg-card shadow-lg overflow-hidden">
-      <NodeResizer minWidth={200} minHeight={100} isVisible={selected} lineClassName="!border-primary/40" handleClassName="!w-2.5 !h-2.5 !bg-primary !border-2 !border-card !rounded-sm" />
-      {!data.isGrouped && <Handle type="target" position={Position.Left} className="!w-3 !h-3 !bg-primary !border-2 !border-card" />}
-      {!data.isGrouped && <Handle type="source" position={Position.Right} className="!w-3 !h-3 !bg-primary !border-2 !border-card" />}
+    <div className={`min-w-[220px] builder-node overflow-hidden ${selected ? "selected" : ""}`} data-testid={`dashboard-node-${id}`}>
+      <NodeResizer minWidth={200} minHeight={100} isVisible={selected} lineClassName="!border-primary/30" handleClassName="!w-2 !h-2 !bg-primary !border-2 !border-[#0d0d0d] !rounded-sm" />
+      {!data.isGrouped && <Handle type="target" position={Position.Left} className="builder-handle builder-handle-input" />}
+      {!data.isGrouped && <Handle type="source" position={Position.Right} className="builder-handle builder-handle-output" />}
 
       {/* Header */}
-      <div className={`bg-gradient-to-r ${platformColor} px-3 py-2 flex items-center justify-between`}>
+      <div className="builder-node-header rounded-t-[11px] px-3 py-2 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <BarChart3 className={`w-4 h-4 ${isInstagram ? "text-white" : "text-background"}`} />
-          <span className={`text-xs font-semibold capitalize ${isInstagram ? "text-white" : "text-background"}`}>
+          <BarChart3 className="w-3.5 h-3.5 text-blue-400/70" />
+          <span className="text-[10px] font-semibold text-white/50 uppercase tracking-wider">
             Dashboard {data.platform}
           </span>
-          <span className={`text-[9px] px-1.5 py-0.5 rounded-md font-medium ${isInstagram ? "bg-white/20 text-white" : "bg-background/20 text-background"}`}>
+          <span className="builder-badge !text-[8px]">
             {periodLabel}
           </span>
         </div>
@@ -92,146 +85,137 @@ function DashboardNode({ id, data, selected }: { id: string; selected?: boolean;
         {(data.username || data.displayName) && (
           <div className="flex items-center gap-2">
             {data.avatarUrl ? (
-              <img src={data.avatarUrl} alt="" className="w-7 h-7 rounded-full object-cover border border-border" />
+              <img src={data.avatarUrl} alt="" className="w-7 h-7 rounded-full object-cover border border-white/10" />
             ) : (
-              <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
-                <Users className="w-3 h-3 text-primary" />
+              <div className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center">
+                <Users className="w-3 h-3 text-white/30" />
               </div>
             )}
             <div className="min-w-0">
-              {data.displayName && <p className="text-xs font-medium text-foreground truncate">{data.displayName}</p>}
-              {data.username && <p className="text-[10px] text-muted-foreground truncate">@{data.username}</p>}
+              {data.displayName && <p className="text-xs font-medium text-white/80 truncate">{data.displayName}</p>}
+              {data.username && <p className="text-[10px] text-white/35 truncate">@{data.username}</p>}
             </div>
           </div>
         )}
 
-        {/* Stats grid */}
         {analytics ? (
           isTiktok ? (
-            /* TikTok layout - like TikTok profile */
             <div className="space-y-2">
-              {/* Main stats row - Seguiti | Follower | Mi piace */}
               <div className="grid grid-cols-3 gap-1.5 text-center">
-                <div className="flex flex-col items-center px-2 py-1.5 rounded-lg bg-pink-500/5">
-                  <p className="text-sm font-bold text-foreground">{fmt(following)}</p>
-                  <p className="text-[9px] text-muted-foreground">Seguiti</p>
+                <div className="builder-stat flex flex-col items-center">
+                  <p className="text-sm font-bold text-white/80">{fmt(following)}</p>
+                  <p className="text-[9px] text-white/30">Seguiti</p>
                 </div>
-                <div className="flex flex-col items-center px-2 py-1.5 rounded-lg bg-pink-500/5">
-                  <p className="text-sm font-bold text-foreground">{fmt(followers)}</p>
-                  <p className="text-[9px] text-muted-foreground">Follower</p>
+                <div className="builder-stat flex flex-col items-center">
+                  <p className="text-sm font-bold text-white/80">{fmt(followers)}</p>
+                  <p className="text-[9px] text-white/30">Follower</p>
                 </div>
-                <div className="flex flex-col items-center px-2 py-1.5 rounded-lg bg-pink-500/5">
-                  <p className="text-sm font-bold text-foreground">{fmt(tiktokLikesTotal)}</p>
-                  <p className="text-[9px] text-muted-foreground">Mi piace</p>
+                <div className="builder-stat flex flex-col items-center">
+                  <p className="text-sm font-bold text-white/80">{fmt(tiktokLikesTotal)}</p>
+                  <p className="text-[9px] text-white/30">Mi piace</p>
                 </div>
               </div>
               
-              {/* Period stats */}
-              <p className="text-[9px] font-medium text-muted-foreground uppercase tracking-wider">Ultimi {periodLabel}</p>
+              <p className="text-[9px] font-medium text-white/25 uppercase tracking-wider">Ultimi {periodLabel}</p>
               <div className="grid grid-cols-2 gap-1.5">
                 {views > 0 && (
-                  <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-muted/50">
-                    <Play className="w-3 h-3 text-pink-500" />
+                  <div className="flex items-center gap-1.5 builder-stat">
+                    <Play className="w-3 h-3 text-cyan-400/60" />
                     <div>
-                      <p className="text-[9px] text-muted-foreground">Views</p>
-                      <p className="text-xs font-semibold text-foreground">{fmt(views)}</p>
+                      <p className="text-[9px] text-white/30">Views</p>
+                      <p className="text-xs font-semibold text-white/80">{fmt(views)}</p>
                     </div>
                   </div>
                 )}
                 {likes > 0 && (
-                  <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-muted/50">
-                    <Heart className="w-3 h-3 text-pink-500" />
+                  <div className="flex items-center gap-1.5 builder-stat">
+                    <Heart className="w-3 h-3 text-pink-400/60" />
                     <div>
-                      <p className="text-[9px] text-muted-foreground">Like</p>
-                      <p className="text-xs font-semibold text-foreground">{fmt(likes)}</p>
+                      <p className="text-[9px] text-white/30">Like</p>
+                      <p className="text-xs font-semibold text-white/80">{fmt(likes)}</p>
                     </div>
                   </div>
                 )}
                 {comments > 0 && (
-                  <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-muted/50">
-                    <Zap className="w-3 h-3 text-pink-500" />
+                  <div className="flex items-center gap-1.5 builder-stat">
+                    <Zap className="w-3 h-3 text-amber-400/60" />
                     <div>
-                      <p className="text-[9px] text-muted-foreground">Commenti</p>
-                      <p className="text-xs font-semibold text-foreground">{fmt(comments)}</p>
+                      <p className="text-[9px] text-white/30">Commenti</p>
+                      <p className="text-xs font-semibold text-white/80">{fmt(comments)}</p>
                     </div>
                   </div>
                 )}
                 {shares > 0 && (
-                  <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-muted/50">
-                    <TrendingUp className="w-3 h-3 text-pink-500" />
+                  <div className="flex items-center gap-1.5 builder-stat">
+                    <TrendingUp className="w-3 h-3 text-emerald-400/60" />
                     <div>
-                      <p className="text-[9px] text-muted-foreground">Condivisioni</p>
-                      <p className="text-xs font-semibold text-foreground">{fmt(shares)}</p>
+                      <p className="text-[9px] text-white/30">Condivisioni</p>
+                      <p className="text-xs font-semibold text-white/80">{fmt(shares)}</p>
                     </div>
                   </div>
                 )}
                 {engagementRate > 0 && (
-                  <div className="col-span-2 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-gradient-to-r from-pink-500/10 to-cyan-400/10">
-                    <TrendingUp className="w-3 h-3 text-pink-500" />
+                  <div className="col-span-2 flex items-center gap-1.5 builder-stat">
+                    <TrendingUp className="w-3 h-3 text-primary/60" />
                     <div>
-                      <p className="text-[9px] text-muted-foreground">Engagement Rate</p>
-                      <p className="text-xs font-semibold text-foreground">{engagementRate.toFixed(2)}%</p>
+                      <p className="text-[9px] text-white/30">Engagement Rate</p>
+                      <p className="text-xs font-semibold text-white/80">{engagementRate.toFixed(2)}%</p>
                     </div>
                   </div>
                 )}
               </div>
             </div>
           ) : (
-            /* Instagram layout */
             <div className="grid grid-cols-2 gap-1.5">
               {followers > 0 && (
-                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-muted/50">
-                  <Users className="w-3 h-3 text-primary" />
+                <div className="flex items-center gap-1.5 builder-stat">
+                  <Users className="w-3 h-3 text-primary/60" />
                   <div>
-                    <p className="text-[9px] text-muted-foreground">Follower</p>
-                    <p className="text-xs font-semibold text-foreground">{fmt(followers)}</p>
+                    <p className="text-[9px] text-white/30">Follower</p>
+                    <p className="text-xs font-semibold text-white/80">{fmt(followers)}</p>
                   </div>
                 </div>
               )}
-
               {reach > 0 && (
-                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-muted/50">
-                  <Eye className="w-3 h-3 text-primary" />
+                <div className="flex items-center gap-1.5 builder-stat">
+                  <Eye className="w-3 h-3 text-primary/60" />
                   <div>
-                    <p className="text-[9px] text-muted-foreground">Copertura</p>
-                    <p className="text-xs font-semibold text-foreground">{fmt(reach)}</p>
+                    <p className="text-[9px] text-white/30">Copertura</p>
+                    <p className="text-xs font-semibold text-white/80">{fmt(reach)}</p>
                   </div>
                 </div>
               )}
-
               {impressions > 0 && (
-                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-muted/50">
-                  <Eye className="w-3 h-3 text-muted-foreground" />
+                <div className="flex items-center gap-1.5 builder-stat">
+                  <Eye className="w-3 h-3 text-white/20" />
                   <div>
-                    <p className="text-[9px] text-muted-foreground">Impression</p>
-                    <p className="text-xs font-semibold text-foreground">{fmt(impressions)}</p>
+                    <p className="text-[9px] text-white/30">Impression</p>
+                    <p className="text-xs font-semibold text-white/80">{fmt(impressions)}</p>
                   </div>
                 </div>
               )}
-
               {interactions > 0 && (
-                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-muted/50">
-                  <Zap className="w-3 h-3 text-primary" />
+                <div className="flex items-center gap-1.5 builder-stat">
+                  <Zap className="w-3 h-3 text-primary/60" />
                   <div>
-                    <p className="text-[9px] text-muted-foreground">Interazioni</p>
-                    <p className="text-xs font-semibold text-foreground">{fmt(interactions)}</p>
+                    <p className="text-[9px] text-white/30">Interazioni</p>
+                    <p className="text-xs font-semibold text-white/80">{fmt(interactions)}</p>
                   </div>
                 </div>
               )}
-
               {likes > 0 && (
-                <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-muted/50">
-                  <Heart className="w-3 h-3 text-primary" />
+                <div className="flex items-center gap-1.5 builder-stat">
+                  <Heart className="w-3 h-3 text-primary/60" />
                   <div>
-                    <p className="text-[9px] text-muted-foreground">Like</p>
-                    <p className="text-xs font-semibold text-foreground">{fmt(likes)}</p>
+                    <p className="text-[9px] text-white/30">Like</p>
+                    <p className="text-xs font-semibold text-white/80">{fmt(likes)}</p>
                   </div>
                 </div>
               )}
             </div>
           )
         ) : (
-          <p className="text-[11px] text-muted-foreground text-center py-2">Nessun dato disponibile</p>
+          <p className="text-[11px] text-white/25 text-center py-2">Nessun dato disponibile</p>
         )}
       </div>
     </div>

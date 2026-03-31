@@ -6,10 +6,10 @@ import { invokeSupabaseFunction } from "@/lib/supabaseProxy";
 import { NodeDeleteButton } from "./NodeDeleteButton";
 
 const platformConfig = {
-  youtube: { icon: Youtube, label: "YouTube", color: "text-destructive", bg: "bg-destructive/10", border: "border-destructive/30" },
-  instagram: { icon: Instagram, label: "Instagram", color: "text-primary", bg: "bg-primary/10", border: "border-primary/30" },
-  tiktok: { icon: Music2, label: "TikTok", color: "text-foreground", bg: "bg-foreground/10", border: "border-foreground/30" },
-  other: { icon: Link2, label: "Link", color: "text-muted-foreground", bg: "bg-muted", border: "border-border" },
+  youtube: { icon: Youtube, label: "YouTube", color: "text-red-400" },
+  instagram: { icon: Instagram, label: "Instagram", color: "text-pink-400" },
+  tiktok: { icon: Music2, label: "TikTok", color: "text-cyan-400" },
+  other: { icon: Link2, label: "Link", color: "text-white/40" },
 };
 
 type PreviewData = {
@@ -36,7 +36,6 @@ function LinkNode({ id, data, selected }: { id: string; selected?: boolean; data
     }
   }, [editing]);
 
-  // Fetch preview on mount if not already loaded
   useEffect(() => {
     if (!data.preview && data.url && data.url !== "https://" && !loadingPreview) {
       fetchPreview(data.url);
@@ -77,27 +76,27 @@ function LinkNode({ id, data, selected }: { id: string; selected?: boolean; data
   };
 
   return (
-    <div className="min-w-[200px] rounded-xl bg-card shadow-lg overflow-hidden">
-      <NodeResizer minWidth={160} minHeight={80} isVisible={selected} lineClassName="!border-primary/40" handleClassName="!w-2.5 !h-2.5 !bg-primary !border-2 !border-card !rounded-sm" />
-      {!data.isGrouped && <Handle type="target" position={Position.Left} className="!w-3 !h-3 !bg-primary !border-2 !border-card" />}
-      {!data.isGrouped && <Handle type="source" position={Position.Right} className="!w-3 !h-3 !bg-primary !border-2 !border-card" />}
+    <div className={`min-w-[200px] builder-node overflow-hidden ${selected ? "selected" : ""}`} data-testid={`link-node-${id}`}>
+      <NodeResizer minWidth={160} minHeight={80} isVisible={selected} lineClassName="!border-primary/30" handleClassName="!w-2 !h-2 !bg-primary !border-2 !border-[#0d0d0d] !rounded-sm" />
+      {!data.isGrouped && <Handle type="target" position={Position.Left} className="builder-handle builder-handle-input" />}
+      {!data.isGrouped && <Handle type="source" position={Position.Right} className="builder-handle builder-handle-output" />}
 
       {/* Preview image */}
       {preview?.image && !editing && (
-        <div className="w-full aspect-[9/16] bg-muted relative overflow-hidden max-h-[400px]">
+        <div className="w-full aspect-[9/16] bg-black/30 relative overflow-hidden max-h-[400px]">
           <img
             src={preview.image}
             alt={preview.title || ""}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover opacity-80"
             onError={(e) => (e.currentTarget.style.display = "none")}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-card/80 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#121212] via-transparent to-transparent" />
         </div>
       )}
 
       {loadingPreview && !preview && (
-        <div className="w-full h-[80px] bg-muted/50 flex items-center justify-center">
-          <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+        <div className="w-full h-[80px] bg-white/3 flex items-center justify-center">
+          <Loader2 className="w-4 h-4 animate-spin text-white/20" />
         </div>
       )}
 
@@ -107,7 +106,7 @@ function LinkNode({ id, data, selected }: { id: string; selected?: boolean; data
             {preview?.favicon && (
               <img src={preview.favicon} alt="" className="w-3.5 h-3.5 rounded-sm" onError={(e) => (e.currentTarget.style.display = "none")} />
             )}
-            <div className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium ${config.bg} ${config.color}`}>
+            <div className={`flex items-center gap-1 builder-badge ${config.color}`}>
               <Icon className="w-3 h-3" />
               {preview?.siteName || config.label}
             </div>
@@ -115,11 +114,11 @@ function LinkNode({ id, data, selected }: { id: string; selected?: boolean; data
           <div className="flex items-center gap-1">
             {!editing && (
               <>
-                <button onClick={() => { setEditUrl(data.url); setEditing(true); }} className="p-1 rounded hover:bg-muted transition-colors">
-                  <Pencil className="w-3 h-3 text-muted-foreground" />
+                <button onClick={() => { setEditUrl(data.url); setEditing(true); }} className="p-1 rounded hover:bg-white/5 transition-colors">
+                  <Pencil className="w-3 h-3 text-white/30" />
                 </button>
-                <a href={data.url} target="_blank" rel="noopener noreferrer" className="p-1 rounded hover:bg-muted transition-colors">
-                  <ExternalLink className="w-3 h-3 text-muted-foreground" />
+                <a href={data.url} target="_blank" rel="noopener noreferrer" className="p-1 rounded hover:bg-white/5 transition-colors">
+                  <ExternalLink className="w-3 h-3 text-white/30" />
                 </a>
               </>
             )}
@@ -138,17 +137,17 @@ function LinkNode({ id, data, selected }: { id: string; selected?: boolean; data
             value={editUrl}
             onChange={(e) => setEditUrl(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") handleSave(); if (e.key === "Escape") setEditing(false); }}
-            className="w-full text-xs text-foreground bg-muted/50 rounded-lg px-2 py-1.5 border border-border focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full text-xs text-white/80 bg-white/4 rounded-lg px-2 py-1.5 border border-white/8 focus:outline-none focus:ring-1 focus:ring-primary/50"
           />
         ) : (
           <div className="cursor-pointer" onDoubleClick={() => { setEditUrl(data.url); setEditing(true); }}>
             {preview?.title && (
-              <p className="text-xs font-medium text-foreground line-clamp-2 mb-1">{preview.title}</p>
+              <p className="text-xs font-medium text-white/80 line-clamp-2 mb-1">{preview.title}</p>
             )}
             {preview?.description && (
-              <p className="text-[10px] text-muted-foreground line-clamp-2 mb-1">{preview.description}</p>
+              <p className="text-[10px] text-white/35 line-clamp-2 mb-1">{preview.description}</p>
             )}
-            <p className="text-[10px] text-muted-foreground/60 truncate">{data.url}</p>
+            <p className="text-[10px] text-white/20 truncate">{data.url}</p>
           </div>
         )}
       </div>

@@ -932,7 +932,7 @@ function BuilderInner() {
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col">
       {/* Top Toolbar */}
-      <div className="shrink-0 bg-background border-b border-border relative z-20">
+      <div className="shrink-0 builder-toolbar relative z-20">
         <div ref={toolbarRef} className="flex items-center gap-1 px-3 py-2 overflow-x-auto">
           {toolDefs.map((tool) => {
             const isActive = activeTool === tool.id;
@@ -955,11 +955,7 @@ function BuilderInner() {
                     setActiveTool(tool.id);
                   }
                 }}
-                className={`relative flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all cursor-grab active:cursor-grabbing whitespace-nowrap ${
-                  isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-foreground hover:bg-muted/50"
-                }`}
+                className={`builder-tool-btn ${isActive ? "active" : ""}`}
               >
                 <tool.icon className="w-4 h-4" />
                 <span className="hidden sm:inline">{t(tool.labelKey)}</span>
@@ -976,21 +972,21 @@ function BuilderInner() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.96 }}
               transition={{ duration: 0.15 }}
-              className="absolute top-full mt-1 z-50 w-[360px] bg-card border border-border rounded-xl shadow-xl p-3 space-y-2.5"
+              className="absolute top-full mt-1 z-50 w-[360px] builder-panel p-3 space-y-2.5"
               style={{ left: `${activeToolLeft}px` }}
             >
                 {activeTool === "link" && (
                   <>
-                    <p className="text-[11px] text-muted-foreground">{t("builder.link_desc")}</p>
+                    <p className="text-[11px] text-white/40">{t("builder.link_desc")}</p>
                     <div className="flex gap-2">
                       <Input
                         value={linkInput}
                         onChange={(e) => setLinkInput(e.target.value)}
                         placeholder="https://..."
-                        className="h-9 text-sm rounded-xl"
+                        className="h-9 text-sm rounded-lg builder-input"
                         onKeyDown={(e) => e.key === "Enter" && addLinkNode()}
                       />
-                      <Button size="sm" onClick={addLinkNode} disabled={!linkInput.trim()} className="gap-1.5 rounded-xl h-9 text-xs shrink-0">
+                      <Button size="sm" onClick={addLinkNode} disabled={!linkInput.trim()} className="gap-1.5 rounded-lg h-9 text-xs shrink-0 bg-primary/80 hover:bg-primary border-0">
                         <ArrowRight className="w-3.5 h-3.5" /> {t("add")}
                       </Button>
                     </div>
@@ -999,15 +995,15 @@ function BuilderInner() {
 
                 {activeTool === "text" && (
                   <>
-                    <p className="text-[11px] text-muted-foreground">{t("builder.text_desc")}</p>
+                    <p className="text-[11px] text-white/40">{t("builder.text_desc")}</p>
                     <Textarea
                       value={textInput}
                       onChange={(e) => setTextInput(e.target.value)}
                       placeholder={t("builder.write_here")}
                       rows={2}
-                      className="text-sm rounded-xl resize-none"
+                      className="text-sm rounded-lg resize-none builder-input"
                     />
-                    <Button size="sm" onClick={addTextNode} disabled={!textInput.trim()} className="gap-1.5 rounded-xl h-8 text-xs">
+                    <Button size="sm" onClick={addTextNode} disabled={!textInput.trim()} className="gap-1.5 rounded-lg h-8 text-xs bg-primary/80 hover:bg-primary border-0">
                       <ArrowRight className="w-3.5 h-3.5" /> {t("add")}
                     </Button>
                   </>
@@ -1015,14 +1011,14 @@ function BuilderInner() {
 
                 {activeTool === "profile" && (
                   <>
-                    <p className="text-[11px] text-muted-foreground">{t("builder.profile_desc")}</p>
+                    <p className="text-[11px] text-white/40">{t("builder.profile_desc")}</p>
                     <div className="flex gap-1">
                       {["tiktok", "youtube"].map((p) => (
                         <button
                           key={p}
                           onClick={() => setProfilePlatform(p)}
                           className={`flex-1 py-1 rounded-lg text-[10px] font-medium capitalize transition-all ${
-                            profilePlatform === p ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
+                            profilePlatform === p ? "bg-primary/20 text-primary border border-primary/30" : "bg-white/4 text-white/40 hover:text-white/70 border border-white/5"
                           }`}
                         >
                           {p}
@@ -1034,10 +1030,10 @@ function BuilderInner() {
                         value={profileInput}
                         onChange={(e) => setProfileInput(e.target.value)}
                         placeholder={t("builder.profile_desc")}
-                        className="h-9 text-sm rounded-xl"
+                        className="h-9 text-sm rounded-lg builder-input"
                         onKeyDown={(e) => e.key === "Enter" && addProfileNode()}
                       />
-                      <Button size="sm" onClick={addProfileNode} disabled={!profileInput.trim()} className="gap-1.5 rounded-xl h-9 text-xs shrink-0">
+                      <Button size="sm" onClick={addProfileNode} disabled={!profileInput.trim()} className="gap-1.5 rounded-lg h-9 text-xs shrink-0 bg-primary/80 hover:bg-primary border-0">
                         <ArrowRight className="w-3.5 h-3.5" /> {t("add")}
                       </Button>
                     </div>
@@ -1046,12 +1042,12 @@ function BuilderInner() {
 
                 {activeTool === "account" && (
                   <>
-                    <p className="text-[11px] text-muted-foreground">{t("builder.account_desc")}</p>
+                    <p className="text-[11px] text-white/40">{t("builder.account_desc")}</p>
                     {accounts.length === 0 ? (
                       <div className="text-center py-3 space-y-2">
-                        <UserCheck className="w-6 h-6 text-muted-foreground/40 mx-auto" />
-                        <p className="text-[11px] text-muted-foreground">{t("builder.no_accounts")}</p>
-                        <Button size="sm" variant="outline" className="rounded-xl text-xs h-7" onClick={() => navigate("/accounts")}>
+                        <UserCheck className="w-6 h-6 text-white/20 mx-auto" />
+                        <p className="text-[11px] text-white/40">{t("builder.no_accounts")}</p>
+                        <Button size="sm" variant="outline" className="rounded-lg text-xs h-7 border-white/10 text-white/60 hover:text-white hover:bg-white/5" onClick={() => navigate("/accounts")}>
                           {t("builder.connect_account")}
                         </Button>
                       </div>
@@ -1069,32 +1065,31 @@ function BuilderInner() {
                               draggable
                               onDragStart={(e) => onDragStart(e as any, "account", JSON.stringify({ ...acc, analytics }))}
                               onClick={() => addAccountNode(acc)}
-                              className="w-full flex items-center gap-2.5 p-2 rounded-xl border border-border bg-background hover:bg-muted/50 transition-all text-left cursor-grab active:cursor-grabbing"
+                              className="w-full flex items-center gap-2.5 p-2 rounded-lg border border-white/5 bg-white/3 hover:bg-white/6 transition-all text-left cursor-grab active:cursor-grabbing"
                             >
                               {acc.avatar_url ? (
-                                <img src={acc.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover border-2 border-border" />
+                                <img src={acc.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover border border-white/10" />
                               ) : (
                                 <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
                                   <UserCheck className="w-3.5 h-3.5 text-primary" />
                                 </div>
                               )}
                               <div className="min-w-0 flex-1">
-                                {acc.display_name && <p className="text-xs font-medium text-foreground truncate">{acc.display_name}</p>}
-                                <p className="text-[11px] text-muted-foreground truncate">@{acc.username}</p>
+                                {acc.display_name && <p className="text-xs font-medium text-white/90 truncate">{acc.display_name}</p>}
+                                <p className="text-[11px] text-white/40 truncate">@{acc.username}</p>
                                 {isLoadingAcc ? (
                                   <div className="flex items-center gap-1 mt-0.5">
-                                    <Loader2 className="w-2.5 h-2.5 animate-spin text-muted-foreground" />
-                                    <span className="text-[9px] text-muted-foreground">{t("builder.loading_data")}</span>
+                                    <Loader2 className="w-2.5 h-2.5 animate-spin text-white/30" />
+                                    <span className="text-[9px] text-white/30">{t("builder.loading_data")}</span>
                                   </div>
                                 ) : analytics ? (
                                   <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                                     {followers && <span className="text-[9px] text-primary font-medium">{formatNumber(followers)} follower</span>}
-                                    {tiktokLikes && <span className="text-[9px] text-pink-500 font-medium">{formatNumber(tiktokLikes)} ♥</span>}
-                                    <span className="text-[9px] text-muted-foreground">{t("builder.data_included")}</span>
+                                    {tiktokLikes && <span className="text-[9px] text-pink-400 font-medium">{formatNumber(tiktokLikes)} ♥</span>}
                                   </div>
                                 ) : null}
                               </div>
-                              <span className={`text-[9px] capitalize px-1.5 py-0.5 rounded-md ${isTikTok ? "bg-pink-500/10 text-pink-500" : "bg-muted text-muted-foreground"}`}>{acc.platform}</span>
+                              <span className={`text-[9px] capitalize px-1.5 py-0.5 rounded-md builder-badge ${isTikTok ? "!text-pink-400" : ""}`}>{acc.platform}</span>
                             </button>
                           );
                         })}
@@ -1105,15 +1100,15 @@ function BuilderInner() {
 
                 {activeTool === "project" && (
                   <>
-                    <p className="text-[11px] text-muted-foreground">{t("builder.project_desc")}</p>
+                    <p className="text-[11px] text-white/40">{t("builder.project_desc")}</p>
                     {projectsLoading ? (
                       <div className="flex items-center justify-center py-4">
-                        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                        <Loader2 className="w-5 h-5 animate-spin text-white/30" />
                       </div>
                     ) : projects.length === 0 ? (
                       <div className="text-center py-3 space-y-2">
-                        <FolderOpen className="w-6 h-6 text-muted-foreground/40 mx-auto" />
-                        <p className="text-[11px] text-muted-foreground">{t("builder.no_projects")}</p>
+                        <FolderOpen className="w-6 h-6 text-white/20 mx-auto" />
+                        <p className="text-[11px] text-white/40">{t("builder.no_projects")}</p>
                       </div>
                     ) : (
                       <div className="space-y-1.5 max-h-[200px] overflow-y-auto">
@@ -1132,16 +1127,16 @@ function BuilderInner() {
                                 createdAt: new Date(proj.created_at).toLocaleDateString(language === "en" ? "en-US" : "it-IT"),
                               }))}
                               onClick={() => addBrandProjectNode(proj)}
-                              className="w-full flex items-center gap-2.5 p-2 rounded-xl border border-border bg-background hover:bg-muted/50 transition-all text-left cursor-grab active:cursor-grabbing"
+                              className="w-full flex items-center gap-2.5 p-2 rounded-lg border border-white/5 bg-white/3 hover:bg-white/6 transition-all text-left cursor-grab active:cursor-grabbing"
                             >
-                              <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                                 <FolderOpen className="w-4 h-4 text-primary" />
                               </div>
                               <div className="min-w-0 flex-1">
-                                <p className="text-xs font-medium text-foreground truncate">{proj.title}</p>
-                                <p className="text-[10px] text-muted-foreground truncate">{preview}</p>
+                                <p className="text-xs font-medium text-white/90 truncate">{proj.title}</p>
+                                <p className="text-[10px] text-white/35 truncate">{preview}</p>
                               </div>
-                              <span className="text-[8px] font-bold px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground">
+                              <span className="builder-badge">
                                 BUILDER
                               </span>
                             </button>
@@ -1156,18 +1151,18 @@ function BuilderInner() {
                   const filteredAccounts = accounts.filter((a) => a.platform === dashPlatform);
                   return (
                     <>
-                      <p className="text-[11px] text-muted-foreground">{t("builder.dashboard_desc")}</p>
+                      <p className="text-[11px] text-white/40">{t("builder.dashboard_desc")}</p>
                       
                       {/* Platform selector */}
                       <div>
-                        <p className="text-[10px] font-medium text-muted-foreground mb-1">{t("builder.dashboard_select_platform")}</p>
+                        <p className="text-[10px] font-medium text-white/35 mb-1">{t("builder.dashboard_select_platform")}</p>
                         <div className="flex gap-1">
                           {(["tiktok"] as const).map((p) => (
                             <button
                               key={p}
                               onClick={() => setDashPlatform(p)}
                               className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium capitalize transition-all ${
-                                dashPlatform === p ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
+                                dashPlatform === p ? "bg-primary/20 text-primary border border-primary/30" : "bg-white/4 text-white/40 hover:text-white/70 border border-white/5"
                               }`}
                             >
                               TikTok
@@ -1178,14 +1173,14 @@ function BuilderInner() {
 
                       {/* Period selector */}
                       <div>
-                        <p className="text-[10px] font-medium text-muted-foreground mb-1">{t("builder.dashboard_select_period")}</p>
+                        <p className="text-[10px] font-medium text-white/35 mb-1">{t("builder.dashboard_select_period")}</p>
                         <div className="flex gap-1">
                           {(["7d", "30d"] as const).map((p) => (
                             <button
                               key={p}
                               onClick={() => setDashPeriod(p)}
                               className={`flex-1 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
-                                dashPeriod === p ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
+                                dashPeriod === p ? "bg-primary/20 text-primary border border-primary/30" : "bg-white/4 text-white/40 hover:text-white/70 border border-white/5"
                               }`}
                             >
                               {p === "7d" ? "7 giorni" : "30 giorni"}
@@ -1196,19 +1191,19 @@ function BuilderInner() {
 
                       {/* Account list */}
                       <div>
-                        <p className="text-[10px] font-medium text-muted-foreground mb-1">{t("builder.dashboard_select_account")}</p>
+                        <p className="text-[10px] font-medium text-white/35 mb-1">{t("builder.dashboard_select_account")}</p>
                         {dashLoading ? (
                           <div className="flex items-center justify-center py-4">
-                            <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-                            <span className="ml-2 text-xs text-muted-foreground">{t("builder.dashboard_loading")}</span>
+                            <Loader2 className="w-5 h-5 animate-spin text-white/30" />
+                            <span className="ml-2 text-xs text-white/30">{t("builder.dashboard_loading")}</span>
                           </div>
                         ) : filteredAccounts.length === 0 ? (
                           <div className="text-center py-3 space-y-2">
-                            <BarChart3 className="w-6 h-6 text-muted-foreground/40 mx-auto" />
-                            <p className="text-[11px] text-muted-foreground">
+                            <BarChart3 className="w-6 h-6 text-white/20 mx-auto" />
+                            <p className="text-[11px] text-white/40">
                               {t("builder.dashboard_no_accounts").replace("{platform}", dashPlatform === "instagram" ? "Instagram" : "TikTok")}
                             </p>
-                            <Button size="sm" variant="outline" className="rounded-xl text-xs h-7" onClick={() => navigate("/accounts")}>
+                            <Button size="sm" variant="outline" className="rounded-lg text-xs h-7 border-white/10 text-white/60 hover:text-white hover:bg-white/5" onClick={() => navigate("/accounts")}>
                               {t("builder.connect_account")}
                             </Button>
                           </div>
@@ -1219,20 +1214,20 @@ function BuilderInner() {
                                 key={acc.id}
                                 onClick={() => addDashboardNode(acc)}
                                 disabled={dashLoading}
-                                className="w-full flex items-center gap-2.5 p-2 rounded-xl border border-border bg-background hover:bg-muted/50 transition-all text-left"
+                                className="w-full flex items-center gap-2.5 p-2 rounded-lg border border-white/5 bg-white/3 hover:bg-white/6 transition-all text-left"
                               >
                                 {acc.avatar_url ? (
-                                  <img src={acc.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover border-2 border-border" />
+                                  <img src={acc.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover border border-white/10" />
                                 ) : (
                                   <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
                                     <UserCheck className="w-3.5 h-3.5 text-primary" />
                                   </div>
                                 )}
                                 <div className="min-w-0 flex-1">
-                                  {acc.display_name && <p className="text-xs font-medium text-foreground truncate">{acc.display_name}</p>}
-                                  <p className="text-[11px] text-muted-foreground truncate">@{acc.username}</p>
+                                  {acc.display_name && <p className="text-xs font-medium text-white/90 truncate">{acc.display_name}</p>}
+                                  <p className="text-[11px] text-white/40 truncate">@{acc.username}</p>
                                 </div>
-                                <span className="text-[9px] text-muted-foreground capitalize px-1.5 py-0.5 rounded-md bg-muted">{acc.platform}</span>
+                                <span className="builder-badge capitalize">{acc.platform}</span>
                               </button>
                             ))}
                           </div>
@@ -1243,7 +1238,7 @@ function BuilderInner() {
                 })()}
                 {activeTool === "image" && (
                   <>
-                    <p className="text-[11px] text-muted-foreground">{t("builder.image_desc")}</p>
+                    <p className="text-[11px] text-white/40">{t("builder.image_desc")}</p>
                     <input
                       ref={imageInputRef}
                       type="file"
@@ -1256,7 +1251,7 @@ function BuilderInner() {
                       variant="outline"
                       onClick={() => imageInputRef.current?.click()}
                       disabled={imageUploading}
-                      className="gap-1.5 rounded-xl h-9 text-xs"
+                      className="gap-1.5 rounded-lg h-9 text-xs border-white/10 text-white/60 hover:text-white hover:bg-white/5"
                     >
                       {imageUploading ? (
                         <><Loader2 className="w-3.5 h-3.5 animate-spin" /> {t("loading")}...</>
@@ -1288,36 +1283,31 @@ function BuilderInner() {
             fitView
             minZoom={0.05}
             maxZoom={2}
-            className="bg-background"
+            className="builder-canvas"
             proOptions={{ hideAttribution: true }}
           >
-            <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="hsl(var(--muted-foreground) / 0.15)" />
-            <Controls className="!bg-card !border-border !rounded-xl !shadow-lg !bottom-4 !left-4" position="bottom-left" />
+            <Background variant={BackgroundVariant.Dots} gap={18} size={0.8} color="rgba(255, 255, 255, 0.06)" />
+            <Controls className="!rounded-xl !bottom-4 !left-4" position="bottom-left" />
             <MiniMap
-              className="!bg-card !rounded-xl !bottom-4 !left-16 !overflow-hidden hidden sm:block"
+              className="hidden sm:block"
               maskColor="transparent"
-              style={{ width: 180, height: 120, borderRadius: '0.75rem' }}
+              style={{ width: 160, height: 100, borderRadius: '12px' }}
               nodeColor={(n) => {
-                if (n.type === "groupNode") return "hsl(var(--primary) / 0.3)";
-                if (n.type === "linkNode") return "hsl(var(--primary))";
-                if (n.type === "profileNode") return "hsl(var(--primary))";
-                if (n.type === "accountNode") return "hsl(var(--primary))";
-                if (n.type === "brandProjectNode") return "hsl(var(--primary))";
-                if (n.type === "dashboardNode") return "hsl(var(--primary))";
-                if (n.type === "competitorVideoNode") return "hsl(142 76% 36%)";
-                if (n.type === "textNode") return "hsl(var(--muted-foreground))";
-                return "hsl(var(--border))";
+                if (n.type === "groupNode") return "rgba(139, 92, 246, 0.3)";
+                if (n.type === "competitorVideoNode") return "rgba(52, 211, 153, 0.6)";
+                if (n.type === "textNode") return "rgba(255, 255, 255, 0.2)";
+                return "rgba(139, 92, 246, 0.5)";
               }}
             />
 
             {nodes.length === 0 && (
               <Panel position="top-center" className="!top-1/3">
                 <div className="text-center space-y-4 max-w-sm">
-                  <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto">
-                    <Sparkles className="w-7 h-7 text-primary" />
+                  <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/8 flex items-center justify-center mx-auto backdrop-blur-sm">
+                    <Sparkles className="w-7 h-7 text-primary/70" />
                   </div>
-                  <h2 className="text-lg font-heading font-semibold">{t("builder.start_building")}</h2>
-                  <p className="text-sm text-muted-foreground">
+                  <h2 className="text-lg font-heading font-semibold text-white/80">{t("builder.start_building")}</h2>
+                  <p className="text-sm text-white/30">
                     {t("builder.start_desc")}
                   </p>
                 </div>
@@ -1325,11 +1315,12 @@ function BuilderInner() {
             )}
           </ReactFlow>
 
-          {/* Floating Progetta button - bottom left */}
+          {/* Floating Progetta button */}
           <div className="absolute bottom-4 right-4 z-10">
             <button
               onClick={() => setChatOpen(true)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-all font-medium text-sm shadow-lg"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm builder-float-btn text-primary hover:text-white transition-colors"
+              data-testid="builder-progetta-btn"
             >
               <Sparkles className="w-4 h-4" />
               Progetta
@@ -1341,9 +1332,9 @@ function BuilderInner() {
             <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10">
               <button
                 onClick={groupSelectedNodes}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-all font-medium text-sm shadow-lg animate-scale-in"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl font-medium text-sm builder-float-btn text-white/80 animate-scale-in"
               >
-                <Box className="w-4 h-4" />
+                <Box className="w-4 h-4 text-primary" />
                 Raggruppa ({nodes.filter((n) => n.selected && n.type !== "groupNode" && !n.parentId).length})
               </button>
             </div>
@@ -1352,12 +1343,12 @@ function BuilderInner() {
           {/* Floating node count + clear */}
           {nodes.length > 0 && (
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10">
-              <span className="px-3 py-1.5 rounded-xl bg-card/90 backdrop-blur-sm border border-border text-xs text-muted-foreground shadow-lg">
+              <span className="px-3 py-1.5 rounded-lg builder-float-btn text-xs text-white/40">
                 {nodes.length} {nodes.length === 1 ? "nodo" : "nodi"}
               </span>
               <button
                 onClick={() => { setNodes([]); setEdges([]); }}
-                className="px-3 py-1.5 rounded-xl bg-card/90 backdrop-blur-sm border border-border text-xs text-muted-foreground hover:text-destructive shadow-lg transition-colors flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-lg builder-float-btn text-xs text-white/40 hover:text-red-400 transition-colors flex items-center gap-1.5"
               >
                 <X className="w-3 h-3" /> Pulisci
               </button>
