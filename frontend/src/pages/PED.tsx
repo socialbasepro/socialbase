@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, lazy, Suspense } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card } from "@/components/ui/card";
@@ -26,6 +26,8 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { cn } from "@/lib/utils";
+
+const PEDWorkspace = lazy(() => import("./PEDWorkspace"));
 
 type PedItem = {
   id: string;
@@ -90,6 +92,7 @@ export default function PED() {
   const [expandedPost, setExpandedPost] = useState<string | null>(null);
   const [mediaPreview, setMediaPreview] = useState<{ url: string; isVideo: boolean } | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [topView, setTopView] = useState<"ped" | "editoriale">("editoriale");
 
   // Auto-open form from analysis integration
   useEffect(() => {
@@ -393,6 +396,44 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
 
   return (
     <div className="max-w-5xl mx-auto space-y-5" data-testid="ped-page">
+      {/* Top-level view switcher: PED | EDITORIALE */}
+      <div className="flex items-center gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06] w-fit" data-testid="top-view-tabs">
+        <button
+          onClick={() => setTopView("ped")}
+          className={cn(
+            "px-5 py-2 rounded-lg text-sm font-semibold transition-all",
+            topView === "ped"
+              ? "bg-primary/15 text-primary shadow-sm"
+              : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
+          )}
+          data-testid="top-tab-ped"
+        >
+          PED
+        </button>
+        <button
+          onClick={() => setTopView("editoriale")}
+          className={cn(
+            "px-5 py-2 rounded-lg text-sm font-semibold transition-all",
+            topView === "editoriale"
+              ? "bg-primary/15 text-primary shadow-sm"
+              : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
+          )}
+          data-testid="top-tab-editoriale"
+        >
+          Editoriale
+        </button>
+      </div>
+
+      {/* PED Workspace view */}
+      {topView === "ped" && (
+        <Suspense fallback={<div className="flex items-center justify-center py-16"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>}>
+          <PEDWorkspace />
+        </Suspense>
+      )}
+
+      {/* Editoriale view (existing content) */}
+      {topView === "editoriale" && (
+      <>
       {/* Media Preview Modal */}
       <Dialog open={!!mediaPreview} onOpenChange={() => setMediaPreview(null)}>
         <DialogContent className="max-w-3xl p-2 bg-background">
@@ -920,6 +961,8 @@ ${item.hashtags && item.hashtags.length > 0 ? `<div class="hashtags">${item.hash
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      </>
+      )}
     </div>
   );
 }

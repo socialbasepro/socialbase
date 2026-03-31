@@ -372,6 +372,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
+.builder-floating-toolbar {
+  background: rgba(13, 13, 13, 0.88);
+  backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(255, 255, 255, 0.03);
+}
+
 .builder-tool-btn {
   display: flex;
   align-items: center;

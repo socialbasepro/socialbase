@@ -2,7 +2,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { 
   BarChart3, PenTool, CalendarCheck,
   Wallet, ChevronLeft, LogOut, Globe, UserCircle, UsersRound, X,
-  KanbanSquare, Trophy, FileText, User
+  Trophy, User
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
@@ -21,9 +21,7 @@ const allNavItems: { labelKey: TranslationKey; icon: typeof UserCircle; path: st
   { labelKey: "nav.dashboard", icon: BarChart3, path: "/dashboard", pageKey: "dashboard" },
   { labelKey: "nav.builder", icon: PenTool, path: "/builder", pageKey: "builder" },
   { labelKey: "nav.competitors" as TranslationKey, icon: Trophy, path: "/competitors", pageKey: "competitors" },
-  { labelKey: "nav.ped", icon: FileText, path: "/ped", pageKey: "ped" },
   { labelKey: "nav.pubblicazioni" as TranslationKey, icon: CalendarCheck, path: "/pubblicazioni", pageKey: "pubblicazioni" },
-  { labelKey: "nav.workflow" as TranslationKey, icon: KanbanSquare, path: "/workflow", pageKey: "workflow" },
   { labelKey: "nav.collaborators", icon: UsersRound, path: "/collaborators", pageKey: "collaborators" },
 ];
 

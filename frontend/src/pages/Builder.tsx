@@ -931,50 +931,99 @@ function BuilderInner() {
 
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col">
-      {/* Top Toolbar */}
-      <div className="shrink-0 builder-toolbar relative z-20">
-        <div ref={toolbarRef} className="flex items-center gap-1 px-3 py-2 overflow-x-auto">
-          {toolDefs.map((tool) => {
-            const isActive = activeTool === tool.id;
-            return (
-              <button
-                key={tool.id}
-                draggable
-                onDragStart={(e) => onDragStart(e, tool.id)}
-                onClick={(e) => {
-                  if (isActive) {
-                    setActiveTool(null);
-                  } else {
-                    const btn = e.currentTarget;
-                    const toolbar = toolbarRef.current;
-                    if (toolbar) {
-                      const btnRect = btn.getBoundingClientRect();
-                      const toolbarRect = toolbar.getBoundingClientRect();
-                      setActiveToolLeft(btnRect.left - toolbarRect.left);
-                    }
-                    setActiveTool(tool.id);
-                  }
-                }}
-                className={`builder-tool-btn ${isActive ? "active" : ""}`}
-              >
-                <tool.icon className="w-4 h-4" />
-                <span className="hidden sm:inline">{t(tool.labelKey)}</span>
-              </button>
-            );
-          })}
-        </div>
+      {/* Canvas + AI Chat */}
+      <div className="flex-1 flex flex-row min-h-0">
+        <div className="flex-1 relative min-w-0 flex flex-col" ref={reactFlowWrapper}>
+        <div className="flex-1 relative">
+          <ReactFlow
+            nodes={nodesWithCallbacks}
+            edges={edges}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onConnect={onConnect}
+            onDragOver={onDragOver}
+            onDrop={onDrop}
+            nodeTypes={nodeTypes}
+            selectionMode={SelectionMode.Partial}
+            fitView
+            minZoom={0.05}
+            maxZoom={2}
+            className="builder-canvas"
+            proOptions={{ hideAttribution: true }}
+          >
+            <Background variant={BackgroundVariant.Dots} gap={18} size={0.8} color="rgba(255, 255, 255, 0.06)" />
+            <Controls className="!rounded-xl !bottom-4 !left-4" position="bottom-left" />
+            <MiniMap
+              className="hidden sm:block"
+              maskColor="transparent"
+              style={{ width: 140, height: 90, borderRadius: '12px' }}
+              position="bottom-right"
+              nodeColor={(n) => {
+                if (n.type === "groupNode") return "rgba(139, 92, 246, 0.3)";
+                if (n.type === "competitorVideoNode") return "rgba(52, 211, 153, 0.6)";
+                if (n.type === "textNode") return "rgba(255, 255, 255, 0.2)";
+                return "rgba(139, 92, 246, 0.5)";
+              }}
+            />
 
-        {/* Floating tool panel */}
-        <AnimatePresence>
-          {activeTool && (
-            <motion.div
-              initial={{ opacity: 0, y: -8, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.96 }}
-              transition={{ duration: 0.15 }}
-              className="absolute top-full mt-1 z-50 w-[360px] builder-panel p-3 space-y-2.5"
-              style={{ left: `${activeToolLeft}px` }}
-            >
+            {nodes.length === 0 && (
+              <Panel position="top-center" className="!top-1/3">
+                <div className="text-center space-y-4 max-w-sm">
+                  <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/8 flex items-center justify-center mx-auto backdrop-blur-sm">
+                    <Sparkles className="w-7 h-7 text-primary/70" />
+                  </div>
+                  <h2 className="text-lg font-heading font-semibold text-white/80">{t("builder.start_building")}</h2>
+                  <p className="text-sm text-white/30">
+                    {t("builder.start_desc")}
+                  </p>
+                </div>
+              </Panel>
+            )}
+          </ReactFlow>
+
+          {/* ── Floating Centered Toolbar ── */}
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20">
+            <div ref={toolbarRef} className="builder-floating-toolbar flex items-center gap-1 px-2 py-1.5">
+              {toolDefs.map((tool) => {
+                const isActive = activeTool === tool.id;
+                return (
+                  <button
+                    key={tool.id}
+                    draggable
+                    onDragStart={(e) => onDragStart(e, tool.id)}
+                    onClick={(e) => {
+                      if (isActive) {
+                        setActiveTool(null);
+                      } else {
+                        const btn = e.currentTarget;
+                        const toolbar = toolbarRef.current;
+                        if (toolbar) {
+                          const btnRect = btn.getBoundingClientRect();
+                          const toolbarRect = toolbar.getBoundingClientRect();
+                          setActiveToolLeft(btnRect.left - toolbarRect.left);
+                        }
+                        setActiveTool(tool.id);
+                      }
+                    }}
+                    className={`builder-tool-btn ${isActive ? "active" : ""}`}
+                  >
+                    <tool.icon className="w-4 h-4" />
+                    <span className="hidden sm:inline">{t(tool.labelKey)}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Floating tool panel (below toolbar) */}
+            <AnimatePresence>
+              {activeTool && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                  transition={{ duration: 0.15 }}
+                  className="mt-2 builder-panel p-3 space-y-2.5 w-[360px] mx-auto"
+                >
                 {activeTool === "link" && (
                   <>
                     <p className="text-[11px] text-white/40">{t("builder.link_desc")}</p>
@@ -1264,59 +1313,10 @@ function BuilderInner() {
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
+          </div>
 
-      {/* Canvas + AI Chat */}
-      <div className="flex-1 flex flex-row min-h-0">
-        <div className="flex-1 relative min-w-0 flex flex-col" ref={reactFlowWrapper}>
-        <div className="flex-1 relative">
-          <ReactFlow
-            nodes={nodesWithCallbacks}
-            edges={edges}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onConnect={onConnect}
-            onDragOver={onDragOver}
-            onDrop={onDrop}
-            nodeTypes={nodeTypes}
-            selectionMode={SelectionMode.Partial}
-            fitView
-            minZoom={0.05}
-            maxZoom={2}
-            className="builder-canvas"
-            proOptions={{ hideAttribution: true }}
-          >
-            <Background variant={BackgroundVariant.Dots} gap={18} size={0.8} color="rgba(255, 255, 255, 0.06)" />
-            <Controls className="!rounded-xl !bottom-4 !left-4" position="bottom-left" />
-            <MiniMap
-              className="hidden sm:block"
-              maskColor="transparent"
-              style={{ width: 160, height: 100, borderRadius: '12px' }}
-              nodeColor={(n) => {
-                if (n.type === "groupNode") return "rgba(139, 92, 246, 0.3)";
-                if (n.type === "competitorVideoNode") return "rgba(52, 211, 153, 0.6)";
-                if (n.type === "textNode") return "rgba(255, 255, 255, 0.2)";
-                return "rgba(139, 92, 246, 0.5)";
-              }}
-            />
-
-            {nodes.length === 0 && (
-              <Panel position="top-center" className="!top-1/3">
-                <div className="text-center space-y-4 max-w-sm">
-                  <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/8 flex items-center justify-center mx-auto backdrop-blur-sm">
-                    <Sparkles className="w-7 h-7 text-primary/70" />
-                  </div>
-                  <h2 className="text-lg font-heading font-semibold text-white/80">{t("builder.start_building")}</h2>
-                  <p className="text-sm text-white/30">
-                    {t("builder.start_desc")}
-                  </p>
-                </div>
-              </Panel>
-            )}
-          </ReactFlow>
-
-          {/* Floating Progetta button */}
-          <div className="absolute bottom-4 right-4 z-10">
+          {/* Floating Progetta button - positioned above minimap */}
+          <div className="absolute bottom-32 right-4 z-10">
             <button
               onClick={() => setChatOpen(true)}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm builder-float-btn text-primary hover:text-white transition-colors"
@@ -1329,7 +1329,7 @@ function BuilderInner() {
 
           {/* Floating group button when 2+ selected */}
           {nodes.filter((n) => n.selected && n.type !== "groupNode" && !n.parentId).length >= 2 && (
-            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10">
+            <div className="absolute top-20 left-1/2 -translate-x-1/2 z-10">
               <button
                 onClick={groupSelectedNodes}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl font-medium text-sm builder-float-btn text-white/80 animate-scale-in"
