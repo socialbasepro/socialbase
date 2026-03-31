@@ -328,7 +328,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       clientKey = keyData?.client_key || "";
     }
     if (!clientKey) { alert("TikTok Client Key non configurato."); return; }
-    const scopes = "user.info.basic,user.info.stats,video.list";
+    const scopes = "user.info.basic,user.info.stats,video.list,video.publish";
     window.open(`https://www.tiktok.com/v2/auth/authorize/?client_key=${clientKey}&scope=${scopes}&response_type=code&redirect_uri=${redirectUri}&state=${state}`, "_blank", "noopener,noreferrer");
   }, [user, selectedClient, currentWorkspace, bootstrapWorkspace]);
 
