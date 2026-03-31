@@ -41,7 +41,7 @@ interface UserContent {
   id: string;
   inspiredBy: string | null; // analysis ID
   hook: string;
-  body: string;
+  cuts: { text: string }[]; // content divided by cuts
   cta: string;
   hashtags: string;
   music: string;
@@ -119,7 +119,18 @@ export default function PEDWorkspace() {
   useEffect(() => {
     if (!selectedClient?.id) return;
     const saved = localStorage.getItem(STORAGE_KEY(selectedClient.id));
-    if (saved) try { setContents(JSON.parse(saved)); } catch {}
+    if (saved) try {
+      const parsed = JSON.parse(saved);
+      // Migrate old format: body -> cuts
+      const migrated = parsed.map((c: any) => {
+        if (c.body !== undefined && !c.cuts) {
+          return { ...c, cuts: [{ text: c.body || "" }], body: undefined };
+        }
+        if (!c.cuts) return { ...c, cuts: [{ text: "" }] };
+        return c;
+      });
+      setContents(migrated);
+    } catch {}
   }, [selectedClient?.id]);
 
   useEffect(() => {
@@ -144,13 +155,26 @@ export default function PEDWorkspace() {
       return;
     }
     const analysis = analysisId ? getAnalysis(analysisId) : null;
-    const contentBlocks = analysis?.content_and_cuts?.filter(c => c.type === "content").map(c => c.text) || [];
+    // Build cuts from content_and_cuts, splitting at each "cut" type
+    const rawCuts = analysis?.content_and_cuts || [];
+    const cuts: { text: string }[] = [];
+    let currentText = "";
+    for (const item of rawCuts) {
+      if (item.type === "cut") {
+        cuts.push({ text: currentText.trim() });
+        currentText = "";
+      } else {
+        currentText += (currentText ? "\n" : "") + item.text;
+      }
+    }
+    if (currentText.trim()) cuts.push({ text: currentText.trim() });
+    if (cuts.length === 0) cuts.push({ text: "" });
 
     const newContent: UserContent = {
       id: crypto.randomUUID(),
       inspiredBy: analysisId,
       hook: analysis?.hook || "",
-      body: contentBlocks.join("\n\n") || "",
+      cuts,
       cta: analysis?.cta || "",
       hashtags: analysis?.hashtags?.map(h => `#${h}`).join(" ") || "",
       music: analysis?.music || "",
@@ -166,41 +190,128 @@ export default function PEDWorkspace() {
     setContents(prev => prev.map(c => c.id === id ? { ...c, [field]: value } : c));
   };
 
+  const updateCut = (contentId: string, cutIndex: number, text: string) => {
+    setContents(prev => prev.map(c => {
+      if (c.id !== contentId) return c;
+      const newCuts = [...c.cuts];
+      newCuts[cutIndex] = { text };
+      return { ...c, cuts: newCuts };
+    }));
+  };
+
+  const addCut = (contentId: string) => {
+    setContents(prev => prev.map(c => {
+      if (c.id !== contentId) return c;
+      return { ...c, cuts: [...c.cuts, { text: "" }] };
+    }));
+  };
+
+  const removeCut = (contentId: string, cutIndex: number) => {
+    setContents(prev => prev.map(c => {
+      if (c.id !== contentId) return c;
+      if (c.cuts.length <= 1) return c; // keep at least 1
+      return { ...c, cuts: c.cuts.filter((_, i) => i !== cutIndex) };
+    }));
+  };
+
   const deleteContent = (id: string) => {
     setContents(prev => prev.filter(c => c.id !== id));
     if (editingId === id) setEditingId(null);
   };
 
-  const exportPDF = (content: UserContent) => {
+  const exportPDF = async (content: UserContent) => {
+    const { jsPDF } = await import("jspdf");
+    const doc = new jsPDF({ unit: "mm", format: "a4" });
     const analysis = getAnalysis(content.inspiredBy);
     const brand = selectedClient?.name || "Brand";
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>PED - ${brand}</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 40px; max-width: 700px; margin: 0 auto; color: #1a1a1a; }
-  h1 { font-size: 18px; margin-bottom: 4px; }
-  .sub { font-size: 12px; color: #888; margin-bottom: 24px; }
-  .section { margin-bottom: 20px; }
-  .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; color: #888; margin-bottom: 6px; }
-  .value { font-size: 14px; line-height: 1.7; white-space: pre-wrap; background: #f8f8f8; border-radius: 8px; padding: 12px; }
-  .hashtags { color: #2563eb; }
-  .inspo { font-size: 11px; color: #999; margin-top: 20px; padding-top: 12px; border-top: 1px solid #eee; }
-  @media print { body { padding: 20px; } }
-</style></head><body>
-<h1>${brand} — Contenuto PED</h1>
-<p class="sub">Creato il ${new Date(content.createdAt).toLocaleDateString("it-IT")}${analysis ? ` · Ispirato da @${analysis.username}` : ""}</p>
-<div class="section"><div class="label">Hook</div><div class="value">${content.hook || "—"}</div></div>
-<div class="section"><div class="label">Contenuto</div><div class="value">${content.body || "—"}</div></div>
-<div class="section"><div class="label">CTA</div><div class="value">${content.cta || "—"}</div></div>
-<div class="section"><div class="label">Hashtag</div><div class="value hashtags">${content.hashtags || "—"}</div></div>
-${content.music ? `<div class="section"><div class="label">Musica</div><div class="value">${content.music}</div></div>` : ""}
-${content.notes ? `<div class="section"><div class="label">Note</div><div class="value">${content.notes}</div></div>` : ""}
-${analysis ? `<div class="inspo">Ispirato da: @${analysis.username} · ${analysis.platform} · "${analysis.hook?.slice(0, 60)}..."</div>` : ""}
-</body></html>`;
-    const blob = new Blob([html], { type: "text/html" });
-    const url = URL.createObjectURL(blob);
-    const w = window.open(url, "_blank");
-    if (w) w.onload = () => setTimeout(() => { w.print(); URL.revokeObjectURL(url); }, 300);
+    const margin = 20;
+    const pageW = 170; // usable width
+    let y = 25;
+
+    const addSection = (label: string, text: string) => {
+      if (!text) return;
+      doc.setFontSize(9);
+      doc.setTextColor(120);
+      doc.text(label.toUpperCase(), margin, y);
+      y += 5;
+      doc.setFontSize(11);
+      doc.setTextColor(30);
+      const lines = doc.splitTextToSize(text, pageW);
+      for (const line of lines) {
+        if (y > 275) { doc.addPage(); y = 20; }
+        doc.text(line, margin, y);
+        y += 5.5;
+      }
+      y += 4;
+    };
+
+    doc.setFontSize(16);
+    doc.setTextColor(30);
+    doc.text(`${brand} — Contenuto PED`, margin, y);
+    y += 7;
+    doc.setFontSize(9);
+    doc.setTextColor(120);
+    doc.text(`Creato il ${new Date(content.createdAt).toLocaleDateString("it-IT")}${analysis ? ` · Ispirato da @${analysis.username}` : ""}`, margin, y);
+    y += 10;
+
+    addSection("Hook", content.hook);
+    content.cuts.forEach((cut, i) => addSection(`Taglio ${i + 1}`, cut.text));
+    addSection("CTA", content.cta);
+    addSection("Hashtag", content.hashtags);
+    if (content.music) addSection("Musica", content.music);
+    if (content.notes) addSection("Note", content.notes);
+
+    doc.save(`PED_${brand}_${new Date(content.createdAt).toLocaleDateString("it-IT").replace(/\//g, "-")}.pdf`);
+  };
+
+  const exportAllPDF = async () => {
+    if (contents.length === 0) return;
+    const { jsPDF } = await import("jspdf");
+    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    const brand = selectedClient?.name || "Brand";
+    const margin = 20;
+    const pageW = 170;
+
+    contents.forEach((content, idx) => {
+      if (idx > 0) doc.addPage();
+      let y = 25;
+      const analysis = getAnalysis(content.inspiredBy);
+
+      const addSection = (label: string, text: string) => {
+        if (!text) return;
+        doc.setFontSize(9);
+        doc.setTextColor(120);
+        doc.text(label.toUpperCase(), margin, y);
+        y += 5;
+        doc.setFontSize(11);
+        doc.setTextColor(30);
+        const lines = doc.splitTextToSize(text, pageW);
+        for (const line of lines) {
+          if (y > 275) { doc.addPage(); y = 20; }
+          doc.text(line, margin, y);
+          y += 5.5;
+        }
+        y += 4;
+      };
+
+      doc.setFontSize(16);
+      doc.setTextColor(30);
+      doc.text(`${brand} — Contenuto ${idx + 1}/${contents.length}`, margin, y);
+      y += 7;
+      doc.setFontSize(9);
+      doc.setTextColor(120);
+      doc.text(`Creato il ${new Date(content.createdAt).toLocaleDateString("it-IT")}${analysis ? ` · Ispirato da @${analysis.username}` : ""}`, margin, y);
+      y += 10;
+
+      addSection("Hook", content.hook);
+      content.cuts.forEach((cut, i) => addSection(`Taglio ${i + 1}`, cut.text));
+      addSection("CTA", content.cta);
+      addSection("Hashtag", content.hashtags);
+      if (content.music) addSection("Musica", content.music);
+      if (content.notes) addSection("Note", content.notes);
+    });
+
+    doc.save(`PED_${brand}_Tutti.pdf`);
   };
 
   if (!selectedClient) {
@@ -329,6 +440,11 @@ ${analysis ? `<div class="inspo">Ispirato da: @${analysis.username} · ${analysi
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">I miei contenuti</h2>
           <div className="flex items-center gap-2">
+            {contents.length > 0 && (
+              <Button variant="outline" size="sm" className="gap-1.5 h-8 px-3 text-xs" onClick={exportAllPDF} data-testid="download-all-pdf-btn">
+                <Download className="w-3 h-3" /> Scarica tutti PDF
+              </Button>
+            )}
             {!planLoading && <span className="text-[10px] text-muted-foreground">{contents.length}/{maxPedContents} ({planLabel})</span>}
             <Button size="sm" className="gap-1.5 rounded-full h-8 px-4" onClick={() => setShowPicker(true)} disabled={contents.length >= maxPedContents} data-testid="create-content-btn">
               <Plus className="w-3.5 h-3.5" /> Crea contenuto
@@ -408,6 +524,7 @@ ${analysis ? `<div class="inspo">Ispirato da: @${analysis.username} · ${analysi
                         <p className="text-sm font-medium line-clamp-1">{content.hook || "Contenuto senza hook"}</p>
                         <div className="flex items-center gap-2 mt-0.5 text-[10px] text-muted-foreground">
                           <span>{new Date(content.createdAt).toLocaleDateString("it-IT")}</span>
+                          <span>{content.cuts.length} {content.cuts.length === 1 ? "taglio" : "tagli"}</span>
                           {analysis && <span className="text-primary/60">Ispirato da @{analysis.username}</span>}
                         </div>
                       </div>
@@ -446,42 +563,64 @@ ${analysis ? `<div class="inspo">Ispirato da: @${analysis.username} · ${analysi
                               </div>
                             )}
 
-                            {/* Form fields */}
+                            {/* Hook */}
                             <div>
                               <label className="text-[11px] uppercase font-semibold text-muted-foreground flex items-center gap-1 mb-1">
-                                <MessageSquare className="w-3 h-3" /> Il mio Hook
+                                <MessageSquare className="w-3 h-3" /> Hook
                               </label>
                               <Textarea
                                 value={content.hook}
                                 onChange={e => updateContent(content.id, "hook", e.target.value)}
                                 placeholder="Scrivi il tuo hook accattivante..."
-                                className="min-h-[60px] text-sm resize-none"
+                                className="min-h-[60px] text-sm resize-y"
                                 data-testid={`hook-${content.id}`}
                               />
                             </div>
 
+                            {/* Cuts / Tagli */}
                             <div>
-                              <label className="text-[11px] uppercase font-semibold text-muted-foreground flex items-center gap-1 mb-1">
-                                <Pencil className="w-3 h-3" /> Il mio Contenuto
-                              </label>
-                              <Textarea
-                                value={content.body}
-                                onChange={e => updateContent(content.id, "body", e.target.value)}
-                                placeholder="Scrivi il corpo del contenuto..."
-                                className="min-h-[100px] text-sm resize-none"
-                                data-testid={`body-${content.id}`}
-                              />
+                              <div className="flex items-center justify-between mb-2">
+                                <label className="text-[11px] uppercase font-semibold text-muted-foreground flex items-center gap-1">
+                                  <Pencil className="w-3 h-3" /> Tagli del video
+                                </label>
+                                <Button variant="outline" size="sm" className="h-6 px-2 text-[10px] gap-1" onClick={() => addCut(content.id)} data-testid={`add-cut-${content.id}`}>
+                                  <Plus className="w-3 h-3" /> Aggiungi taglio
+                                </Button>
+                              </div>
+                              <div className="space-y-2">
+                                {content.cuts.map((cut, ci) => (
+                                  <div key={ci} className="relative group/cut">
+                                    <div className="flex items-center gap-1 mb-1">
+                                      <span className="text-[10px] text-muted-foreground font-medium">Taglio {ci + 1}</span>
+                                      {content.cuts.length > 1 && (
+                                        <Button variant="ghost" size="icon" className="h-4 w-4 opacity-0 group-hover/cut:opacity-100 transition-opacity text-destructive/50 hover:text-destructive"
+                                          onClick={() => removeCut(content.id, ci)} data-testid={`remove-cut-${content.id}-${ci}`}>
+                                          <X className="w-3 h-3" />
+                                        </Button>
+                                      )}
+                                    </div>
+                                    <Textarea
+                                      value={cut.text}
+                                      onChange={e => updateCut(content.id, ci, e.target.value)}
+                                      placeholder={`Scrivi il contenuto del taglio ${ci + 1}...`}
+                                      className="min-h-[70px] text-sm resize-y"
+                                      data-testid={`cut-${content.id}-${ci}`}
+                                    />
+                                  </div>
+                                ))}
+                              </div>
                             </div>
 
+                            {/* CTA */}
                             <div>
                               <label className="text-[11px] uppercase font-semibold text-muted-foreground flex items-center gap-1 mb-1">
-                                <Target className="w-3 h-3" /> La mia CTA
+                                <Target className="w-3 h-3" /> CTA
                               </label>
                               <Textarea
                                 value={content.cta}
                                 onChange={e => updateContent(content.id, "cta", e.target.value)}
                                 placeholder="Call to action..."
-                                className="min-h-[50px] text-sm resize-none"
+                                className="min-h-[50px] text-sm resize-y"
                                 data-testid={`cta-${content.id}`}
                               />
                             </div>
@@ -518,8 +657,8 @@ ${analysis ? `<div class="inspo">Ispirato da: @${analysis.username} · ${analysi
                               <Textarea
                                 value={content.notes}
                                 onChange={e => updateContent(content.id, "notes", e.target.value)}
-                                placeholder="Appunti su tagli, timing, visual concept..."
-                                className="min-h-[50px] text-sm resize-none"
+                                placeholder="Appunti su timing, visual concept..."
+                                className="min-h-[50px] text-sm resize-y"
                                 data-testid={`notes-${content.id}`}
                               />
                             </div>
