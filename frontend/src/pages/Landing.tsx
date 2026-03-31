@@ -126,26 +126,6 @@ export default function Landing() {
   const heroY = useTransform(scrollYProgress, [0, 1], [0, 150]);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
 
-  React.useEffect(() => {
-    const script = document.createElement("script");
-    script.type = "text/javascript";
-    script.async = true;
-    script.src = "https://embed.tawk.to/69ab625d44500c1c344695d7/1jj2ngfob";
-    script.charset = "UTF-8";
-    script.setAttribute("crossorigin", "*");
-    document.body.appendChild(script);
-    return () => {
-      script.remove();
-      const tawkWidget = document.querySelector('[id^="tawk-"]');
-      if (tawkWidget) tawkWidget.remove();
-      const tawkIframes = document.querySelectorAll('iframe[title*="chat"]');
-      tawkIframes.forEach(el => el.remove());
-      if ((window as any).Tawk_API) {
-        try { (window as any).Tawk_API = undefined; } catch {}
-      }
-    };
-  }, []);
-
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white overflow-x-hidden selection:bg-white/20">
       {/* ─── NAV ─── */}

@@ -2,7 +2,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { 
   BarChart3, PenTool, CalendarCheck,
   Wallet, ChevronLeft, LogOut, Globe, UserCircle, UsersRound, X,
-  Info, KanbanSquare, Trophy, FileText
+  KanbanSquare, Trophy, FileText
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
@@ -155,22 +155,6 @@ export function AppSidebar({ mobileOpen, onMobileClose }: { mobileOpen?: boolean
 
       {/* Fixed bottom section */}
       <div className="mt-auto px-3 pt-2 pb-3 space-y-0.5">
-        {/* Assistenza */}
-        <NavLink
-          to="/assistenza"
-          onClick={isMobile ? onMobileClose : undefined}
-          className={cn(
-            "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all",
-            location.pathname === "/assistenza"
-              ? "bg-primary/10 text-primary"
-              : "text-sidebar-foreground/70 hover:text-sidebar-accent-foreground hover:bg-white/[0.04]",
-            collapsed && !isMobile && "justify-center px-0"
-          )}
-        >
-          <Info className="w-[18px] h-[18px] shrink-0" />
-          {(!collapsed || isMobile) && <span>{t("nav.support" as any) || "Assistenza"}</span>}
-        </NavLink>
-
         {/* Credits */}
         <NavLink
           to="/credits"
